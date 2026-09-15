@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "dev": "node scripts/dev.mjs",
     "dev:api": "tsx watch apps/api/src/main.ts",
     "dev:worker": "tsx apps/worker/src/main.ts",
     "start:api": "tsx apps/api/src/main.ts",
