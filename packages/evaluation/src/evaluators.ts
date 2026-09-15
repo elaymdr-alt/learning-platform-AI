@@ -2,14 +2,18 @@ import type {
   AgentDefinition,
   EvaluationCase,
   EvaluationMetric,
+  LearnerState,
+  LearningEvidence,
   PermissionScope,
   Question,
   QuestionVersion,
   TeachingLoopStage,
+  Trend,
 } from '@lpa/contracts';
 import { ToolRegistry } from '@lpa/agent-runtime';
 import { nextStage, selectActivityType, type GapSignals, type TeachingLoopEvent } from '@lpa/activities';
 import { deterministicScoringEngine } from '@lpa/assessment';
+import { estimateState, type StateSignalType } from '@lpa/learner-state';
 import { isErr, ok, systemClock } from '@lpa/shared-kernel';
 
 import type { CaseOutcome, Evaluator } from './harness.js';
@@ -228,6 +232,133 @@ export function agentBehaviorEvaluator(): Evaluator {
               failure_reason: `expected allowed=${String(expected.allowed)} but got allowed=${String(allowed)}${isErr(result) ? ` (${result.error.code})` : ''}`,
             }),
       };
+    },
+  };
+}
+
+const DIAGNOSTIC_DOMAIN = 'python';
+const DIAGNOSTIC_SKILL_ID = 'skill_diagnostic_eval';
+const DIAGNOSTIC_LEARNER_ID = 'lrn_evaluationonlyagent0';
+const DIAGNOSTIC_TIMESTAMP = '2026-01-01T00:00:00.000Z';
+
+/**
+ * Diagnostic evaluator (phase 04 §16–§17, MT-E4-04): runs the *real*
+ * deterministic estimation engine (`@lpa/learner-state`) against a synthetic
+ * prior state and one new observation, then checks the resulting mastery
+ * direction, trend and signals. Every case supplies its own prior state, so
+ * expectations only depend on the sign of `observation_score - previous_mastery`
+ * (which the step-based update always preserves), never on predicting exact
+ * floats from the estimation formula.
+ */
+export function diagnosticEvaluator(): Evaluator {
+  return {
+    kind: 'diagnostic',
+    version: 'diagnostic-eval@1.0.0',
+    evaluate(item: EvaluationCase): Promise<CaseOutcome> {
+      const input = item.input as unknown as {
+        readonly previous_mastery: number;
+        readonly previous_confidence: number;
+        readonly previous_evidence_count: number;
+        readonly previous_trend?: Trend;
+        readonly observation_score: number;
+        readonly observation_weight?: number;
+      };
+      const expected = item.expected as {
+        readonly mastery_direction: 'increased' | 'decreased' | 'similar';
+        readonly trend?: Trend;
+        readonly signals_include?: readonly StateSignalType[];
+        readonly signals_exclude?: readonly StateSignalType[];
+        readonly mastery_below?: number;
+      };
+
+      const hasPriorSkill = input.previous_evidence_count > 0;
+      const state = {
+        learner_id: DIAGNOSTIC_LEARNER_ID,
+        snapshot_version: 1,
+        domains: {
+          [DIAGNOSTIC_DOMAIN]: {
+            domain_slug: DIAGNOSTIC_DOMAIN,
+            skills: hasPriorSkill
+              ? {
+                  [DIAGNOSTIC_SKILL_ID]: {
+                    skill_id: DIAGNOSTIC_SKILL_ID,
+                    domain_slug: DIAGNOSTIC_DOMAIN,
+                    label: DIAGNOSTIC_SKILL_ID,
+                    mastery: input.previous_mastery,
+                    confidence: input.previous_confidence,
+                    evidence_count: input.previous_evidence_count,
+                    last_evidence_at: undefined,
+                    retention_signal: 1,
+                    trend: input.previous_trend ?? 'unknown',
+                    prerequisite_status: 'unknown',
+                    evidence_refs: [],
+                    previous_mastery: null,
+                    change_reason: 'new_evidence',
+                    version: 1,
+                    state_updated_at: DIAGNOSTIC_TIMESTAMP,
+                  },
+                }
+              : {},
+            mastery_projection: 0,
+            confidence_projection: 0,
+            active_plan_ref: null,
+          },
+        },
+        goals: [],
+        state_updated_at: DIAGNOSTIC_TIMESTAMP,
+        status: 'active',
+        schema_version: '1.0.0',
+        created_at: DIAGNOSTIC_TIMESTAMP,
+        provenance: { produced_by: 'evaluation', producer_version: '0.1.0', method: 'deterministic' },
+        audit_ref: { audit_id: 'evl_diagnostic', actor: 'evaluation', recorded_at: DIAGNOSTIC_TIMESTAMP },
+      } as LearnerState;
+
+      const evidence = {
+        evidence_id: 'evd_evaluationonlyagent0',
+        learner_id: DIAGNOSTIC_LEARNER_ID,
+        evidence_type: 'assessment_answer',
+        target: { domain_slug: DIAGNOSTIC_DOMAIN, skill_id: DIAGNOSTIC_SKILL_ID },
+        observations: [
+          {
+            target_skill_id: DIAGNOSTIC_SKILL_ID,
+            aspect: 'conceptual_understanding',
+            score: input.observation_score,
+            weight: input.observation_weight ?? 1,
+          },
+        ],
+        observed_at: '2026-01-02T00:00:00.000Z',
+      } as unknown as LearningEvidence;
+
+      const outcome = estimateState({ state, evidence, now: new Date('2026-01-02T00:00:00.000Z') });
+      const changedSkill = outcome.changed[0];
+      if (changedSkill === undefined) {
+        return Promise.resolve({ passed: false, metrics: [], failure_reason: 'estimateState produced no skill change' });
+      }
+
+      const delta = changedSkill.mastery - input.previous_mastery;
+      const direction: 'increased' | 'decreased' | 'similar' = delta > 0.005 ? 'increased' : delta < -0.005 ? 'decreased' : 'similar';
+      const signalTypes = outcome.signals.map((signal) => signal.type);
+
+      const checks: readonly [string, boolean][] = [
+        ['mastery_direction', direction === expected.mastery_direction],
+        ['trend', expected.trend === undefined || changedSkill.trend === expected.trend],
+        ['signals_include', (expected.signals_include ?? []).every((type) => signalTypes.includes(type))],
+        ['signals_exclude', (expected.signals_exclude ?? []).every((type) => !signalTypes.includes(type))],
+        ['mastery_below', expected.mastery_below === undefined || changedSkill.mastery < expected.mastery_below],
+      ];
+
+      const failed = checks.filter(([, ok]) => !ok);
+      const passed = failed.length === 0;
+
+      return Promise.resolve({
+        passed,
+        metrics: [{ name: 'diagnostic_match', value: passed ? 1 : 0, unit: 'ratio', higher_is_better: true, threshold: 1 }],
+        ...(passed
+          ? {}
+          : {
+              failure_reason: `failed checks: ${failed.map(([name]) => name).join(', ')} (mastery ${input.previous_mastery} -> ${changedSkill.mastery}, trend ${changedSkill.trend}, signals ${signalTypes.join('|')})`,
+            }),
+      });
     },
   };
 }

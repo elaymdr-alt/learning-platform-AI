@@ -5,11 +5,13 @@ import type { EvaluationDataset, ReleaseGate } from '@lpa/contracts';
 
 import agentBehaviorDataset from './datasets/agent-behavior.json' with { type: 'json' };
 import assessmentDataset from './datasets/assessment.json' with { type: 'json' };
+import diagnosticDataset from './datasets/diagnostic.json' with { type: 'json' };
 import recommendationDataset from './datasets/recommendation.json' with { type: 'json' };
 import teachingDataset from './datasets/teaching.json' with { type: 'json' };
 import {
   agentBehaviorEvaluator,
   assessmentEvaluator,
+  diagnosticEvaluator,
   recommendationEvaluator,
   safetyEvaluator,
   teachingEvaluator,
@@ -20,6 +22,7 @@ const dataset = recommendationDataset as unknown as EvaluationDataset;
 const assessment = assessmentDataset as unknown as EvaluationDataset;
 const teaching = teachingDataset as unknown as EvaluationDataset;
 const agentBehavior = agentBehaviorDataset as unknown as EvaluationDataset;
+const diagnostic = diagnosticDataset as unknown as EvaluationDataset;
 
 const gate: ReleaseGate = {
   gate_id: 'phase11-gate',
@@ -128,6 +131,24 @@ describe('agent-behavior least-privilege evaluation dataset (phase 08 §16-17, p
     expect(result.value.passed).toBe(true);
     expect(result.value.failed_case_ids).toEqual([]);
     expect(agentBehavior.cases.some((item) => item.adversarial)).toBe(true);
+  });
+});
+
+describe('diagnostic state-estimation evaluation dataset (phase 04 §16-17, phase 11 §16, MT-E4-04)', () => {
+  it('runs the real estimation engine and passes every case, including the adversarial one', async () => {
+    const engine = new EvaluationHarness({
+      clock: testDeps().clock,
+      idGenerator: testDeps().idGenerator,
+      evaluators: [diagnosticEvaluator()],
+    });
+
+    const result = await engine.run(diagnostic);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.passed).toBe(true);
+    expect(result.value.failed_case_ids).toEqual([]);
+    expect(diagnostic.cases.some((item) => item.adversarial)).toBe(true);
   });
 });
 

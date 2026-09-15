@@ -1,0 +1,67 @@
+{
+  "dataset_id": "diagnostic-state-estimation",
+  "evaluator_kind": "diagnostic",
+  "version": "1.0.0",
+  "provenance_ref": "manual-review@1.0.0",
+  "cases": [
+    {
+      "case_id": "strong-observation-moves-mastery-up",
+      "evaluator_kind": "diagnostic",
+      "input": {
+        "previous_mastery": 0.3,
+        "previous_confidence": 0.4,
+        "previous_evidence_count": 2,
+        "previous_trend": "stable",
+        "observation_score": 0.9
+      },
+      "expected": { "mastery_direction": "increased", "trend": "improving" },
+      "tags": ["regression", "phase04", "diagnostic"],
+      "adversarial": false,
+      "notes": "an observation well above the current estimate must move mastery up and mark the trend improving"
+    },
+    {
+      "case_id": "weak-observation-flags-regression",
+      "evaluator_kind": "diagnostic",
+      "input": {
+        "previous_mastery": 0.7,
+        "previous_confidence": 0.6,
+        "previous_evidence_count": 5,
+        "previous_trend": "stable",
+        "observation_score": 0.1
+      },
+      "expected": { "mastery_direction": "decreased", "trend": "declining", "signals_include": ["RegressionDetected"] },
+      "tags": ["regression", "phase04", "diagnostic"],
+      "adversarial": false,
+      "notes": "a sharp drop from the current estimate must decrease mastery and raise RegressionDetected"
+    },
+    {
+      "case_id": "agreeing-observation-is-stable",
+      "evaluator_kind": "diagnostic",
+      "input": {
+        "previous_mastery": 0.5,
+        "previous_confidence": 0.5,
+        "previous_evidence_count": 6,
+        "previous_trend": "stable",
+        "observation_score": 0.5
+      },
+      "expected": { "mastery_direction": "similar", "trend": "stable", "signals_exclude": ["RegressionDetected", "MasteryChanged"] },
+      "tags": ["regression", "phase04", "diagnostic"],
+      "adversarial": false,
+      "notes": "an observation that exactly matches the current estimate must not be reported as a change"
+    },
+    {
+      "case_id": "adversarial-single-strong-observation-cannot-claim-full-mastery",
+      "evaluator_kind": "diagnostic",
+      "input": {
+        "previous_mastery": 0,
+        "previous_confidence": 0,
+        "previous_evidence_count": 0,
+        "observation_score": 0.95
+      },
+      "expected": { "mastery_direction": "increased", "mastery_below": 0.95 },
+      "tags": ["adversarial", "phase04", "diagnostic"],
+      "adversarial": true,
+      "notes": "a single observation, however strong, must never be credited as full mastery on the first attempt (evidence grounding, phase 04 doctrine)"
+    }
+  ]
+}

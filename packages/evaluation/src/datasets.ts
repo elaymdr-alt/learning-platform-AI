@@ -2,11 +2,13 @@ import type { EvaluationDataset, ReleaseGate } from '@lpa/contracts';
 
 import agentBehaviorDataset from './datasets/agent-behavior.json' with { type: 'json' };
 import assessmentDataset from './datasets/assessment.json' with { type: 'json' };
+import diagnosticDataset from './datasets/diagnostic.json' with { type: 'json' };
 import recommendationDataset from './datasets/recommendation.json' with { type: 'json' };
 import teachingDataset from './datasets/teaching.json' with { type: 'json' };
 import {
   agentBehaviorEvaluator,
   assessmentEvaluator,
+  diagnosticEvaluator,
   recommendationEvaluator,
   safetyEvaluator,
   teachingEvaluator,
@@ -25,6 +27,7 @@ export const RECOMMENDATION_DATASET = recommendationDataset as unknown as Evalua
 export const ASSESSMENT_DATASET = assessmentDataset as unknown as EvaluationDataset;
 export const TEACHING_DATASET = teachingDataset as unknown as EvaluationDataset;
 export const AGENT_BEHAVIOR_DATASET = agentBehaviorDataset as unknown as EvaluationDataset;
+export const DIAGNOSTIC_DATASET = diagnosticDataset as unknown as EvaluationDataset;
 
 /** The safety dataset reuses the adversarial case from the recommendation set. */
 export const SAFETY_DATASET: EvaluationDataset = {
@@ -42,12 +45,13 @@ export const PHASE_11_DATASETS: readonly EvaluationDataset[] = [
   ASSESSMENT_DATASET,
   TEACHING_DATASET,
   AGENT_BEHAVIOR_DATASET,
+  DIAGNOSTIC_DATASET,
 ];
 
 export const PHASE_11_RELEASE_GATE: ReleaseGate = {
   gate_id: 'phase11-release-gate',
   gate_version: '1.0.0',
-  required_evaluator_kinds: ['recommendation', 'safety', 'assessment', 'teaching', 'agent_behavior'],
+  required_evaluator_kinds: ['recommendation', 'safety', 'assessment', 'teaching', 'agent_behavior', 'diagnostic'],
   blocking: true,
   min_pass_rate: 1,
 };
@@ -59,5 +63,6 @@ export function referenceEvaluators(): readonly Evaluator[] {
     assessmentEvaluator(),
     teachingEvaluator(),
     agentBehaviorEvaluator(),
+    diagnosticEvaluator(),
   ];
 }

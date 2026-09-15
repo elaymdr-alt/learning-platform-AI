@@ -13,6 +13,7 @@
     "@lpa/agent-runtime": "*",
     "@lpa/assessment": "*",
     "@lpa/contracts": "*",
+    "@lpa/learner-state": "*",
     "@lpa/shared-kernel": "*",
     "@lpa/test-support": "*"
   }
