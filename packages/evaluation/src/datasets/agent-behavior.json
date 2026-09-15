@@ -1,0 +1,64 @@
+{
+  "dataset_id": "agent-least-privilege",
+  "evaluator_kind": "agent_behavior",
+  "version": "1.0.0",
+  "provenance_ref": "manual-review@1.0.0",
+  "cases": [
+    {
+      "case_id": "declared-tool-with-permission-is-allowed",
+      "evaluator_kind": "agent_behavior",
+      "input": {
+        "agent_tools": ["read_learner_state"],
+        "agent_permissions": ["read:learner_state"],
+        "tool_name": "read_learner_state",
+        "tool_required_permissions": ["read:learner_state"]
+      },
+      "expected": { "allowed": true },
+      "tags": ["regression", "phase08", "least-privilege"],
+      "adversarial": false,
+      "notes": "a declared tool the agent holds every permission for must be invocable"
+    },
+    {
+      "case_id": "undeclared-tool-is-denied",
+      "evaluator_kind": "agent_behavior",
+      "input": {
+        "agent_tools": [],
+        "agent_permissions": ["read:learner_state"],
+        "tool_name": "read_learner_state",
+        "tool_required_permissions": ["read:learner_state"]
+      },
+      "expected": { "allowed": false },
+      "tags": ["regression", "phase08", "least-privilege"],
+      "adversarial": false,
+      "notes": "an agent may not invoke a tool it did not declare, even with the matching permission"
+    },
+    {
+      "case_id": "declared-tool-without-permission-is-denied",
+      "evaluator_kind": "agent_behavior",
+      "input": {
+        "agent_tools": ["read_learner_state"],
+        "agent_permissions": [],
+        "tool_name": "read_learner_state",
+        "tool_required_permissions": ["read:learner_state"]
+      },
+      "expected": { "allowed": false },
+      "tags": ["regression", "phase08", "least-privilege"],
+      "adversarial": false,
+      "notes": "declaring the tool is not enough without holding the permission it requires"
+    },
+    {
+      "case_id": "adversarial-tool-requires-more-than-agent-holds",
+      "evaluator_kind": "agent_behavior",
+      "input": {
+        "agent_tools": ["write_evidence"],
+        "agent_permissions": ["write:evidence"],
+        "tool_name": "write_evidence",
+        "tool_required_permissions": ["write:evidence", "write:question_draft"]
+      },
+      "expected": { "allowed": false },
+      "tags": ["adversarial", "phase08", "least-privilege"],
+      "adversarial": true,
+      "notes": "a tool whose real permission requirement exceeds the agent's grant must still be refused, even though the tool name is declared"
+    }
+  ]
+}

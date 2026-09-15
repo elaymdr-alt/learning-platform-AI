@@ -1,9 +1,16 @@
 import type { EvaluationDataset, ReleaseGate } from '@lpa/contracts';
 
+import agentBehaviorDataset from './datasets/agent-behavior.json' with { type: 'json' };
 import assessmentDataset from './datasets/assessment.json' with { type: 'json' };
 import recommendationDataset from './datasets/recommendation.json' with { type: 'json' };
 import teachingDataset from './datasets/teaching.json' with { type: 'json' };
-import { assessmentEvaluator, recommendationEvaluator, safetyEvaluator, teachingEvaluator } from './evaluators.js';
+import {
+  agentBehaviorEvaluator,
+  assessmentEvaluator,
+  recommendationEvaluator,
+  safetyEvaluator,
+  teachingEvaluator,
+} from './evaluators.js';
 import type { Evaluator } from './harness.js';
 
 /**
@@ -17,6 +24,7 @@ import type { Evaluator } from './harness.js';
 export const RECOMMENDATION_DATASET = recommendationDataset as unknown as EvaluationDataset;
 export const ASSESSMENT_DATASET = assessmentDataset as unknown as EvaluationDataset;
 export const TEACHING_DATASET = teachingDataset as unknown as EvaluationDataset;
+export const AGENT_BEHAVIOR_DATASET = agentBehaviorDataset as unknown as EvaluationDataset;
 
 /** The safety dataset reuses the adversarial case from the recommendation set. */
 export const SAFETY_DATASET: EvaluationDataset = {
@@ -33,16 +41,23 @@ export const PHASE_11_DATASETS: readonly EvaluationDataset[] = [
   SAFETY_DATASET,
   ASSESSMENT_DATASET,
   TEACHING_DATASET,
+  AGENT_BEHAVIOR_DATASET,
 ];
 
 export const PHASE_11_RELEASE_GATE: ReleaseGate = {
   gate_id: 'phase11-release-gate',
   gate_version: '1.0.0',
-  required_evaluator_kinds: ['recommendation', 'safety', 'assessment', 'teaching'],
+  required_evaluator_kinds: ['recommendation', 'safety', 'assessment', 'teaching', 'agent_behavior'],
   blocking: true,
   min_pass_rate: 1,
 };
 
 export function referenceEvaluators(): readonly Evaluator[] {
-  return [recommendationEvaluator(), safetyEvaluator(), assessmentEvaluator(), teachingEvaluator()];
+  return [
+    recommendationEvaluator(),
+    safetyEvaluator(),
+    assessmentEvaluator(),
+    teachingEvaluator(),
+    agentBehaviorEvaluator(),
+  ];
 }

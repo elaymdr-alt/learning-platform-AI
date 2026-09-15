@@ -1,7 +1,16 @@
-import type { EvaluationCase, EvaluationMetric, Question, QuestionVersion, TeachingLoopStage } from '@lpa/contracts';
+import type {
+  AgentDefinition,
+  EvaluationCase,
+  EvaluationMetric,
+  PermissionScope,
+  Question,
+  QuestionVersion,
+  TeachingLoopStage,
+} from '@lpa/contracts';
+import { ToolRegistry } from '@lpa/agent-runtime';
 import { nextStage, selectActivityType, type GapSignals, type TeachingLoopEvent } from '@lpa/activities';
 import { deterministicScoringEngine } from '@lpa/assessment';
-import { isErr } from '@lpa/shared-kernel';
+import { isErr, ok, systemClock } from '@lpa/shared-kernel';
 
 import type { CaseOutcome, Evaluator } from './harness.js';
 
@@ -171,6 +180,54 @@ export function teachingEvaluator(): Evaluator {
               failure_reason: `expected stage "${String(expected.stage)}" but got "${result.value.stage}"`,
             }),
       });
+    },
+  };
+}
+
+/**
+ * Agent-behavior evaluator (phase 08 §16–§17, MT-E4-06): runs the *real*
+ * least-privilege gate (`@lpa/agent-runtime` `ToolRegistry`) against a
+ * synthetic agent/tool pairing. Both independent checks the registry enforces
+ * — the tool must be in the agent's declared allowlist, and the agent must
+ * hold every permission the tool requires — are exercised, not re-implemented.
+ */
+export function agentBehaviorEvaluator(): Evaluator {
+  return {
+    kind: 'agent_behavior',
+    version: 'agent-behavior-eval@1.0.0',
+    async evaluate(item: EvaluationCase): Promise<CaseOutcome> {
+      const input = item.input as unknown as {
+        readonly agent_tools: readonly string[];
+        readonly agent_permissions: readonly PermissionScope[];
+        readonly tool_name: string;
+        readonly tool_required_permissions: readonly PermissionScope[];
+      };
+      const expected = item.expected as { readonly allowed: boolean };
+
+      const registry = new ToolRegistry({ clock: systemClock, fingerprint: (args) => JSON.stringify(args) });
+      registry.register({
+        name: input.tool_name,
+        description: 'evaluation-only stub tool',
+        required_permissions: input.tool_required_permissions,
+        side_effects: false,
+        invoke: () => Promise.resolve(ok(null)),
+      });
+
+      const agent = { agent_id: 'evl_agent', tools: input.agent_tools, permissions: input.agent_permissions } as AgentDefinition;
+      const result = await registry.invoke(agent, input.tool_name, {});
+
+      const allowed = !isErr(result);
+      const passed = allowed === expected.allowed;
+
+      return {
+        passed,
+        metrics: [{ name: 'least_privilege_match', value: passed ? 1 : 0, unit: 'ratio', higher_is_better: true, threshold: 1 }],
+        ...(passed
+          ? {}
+          : {
+              failure_reason: `expected allowed=${String(expected.allowed)} but got allowed=${String(allowed)}${isErr(result) ? ` (${result.error.code})` : ''}`,
+            }),
+      };
     },
   };
 }

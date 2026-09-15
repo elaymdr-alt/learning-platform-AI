@@ -3,15 +3,23 @@ import { isErr } from '@lpa/shared-kernel';
 import { makeEvaluationDataset, testDeps } from '@lpa/test-support';
 import type { EvaluationDataset, ReleaseGate } from '@lpa/contracts';
 
+import agentBehaviorDataset from './datasets/agent-behavior.json' with { type: 'json' };
 import assessmentDataset from './datasets/assessment.json' with { type: 'json' };
 import recommendationDataset from './datasets/recommendation.json' with { type: 'json' };
 import teachingDataset from './datasets/teaching.json' with { type: 'json' };
-import { assessmentEvaluator, recommendationEvaluator, safetyEvaluator, teachingEvaluator } from './evaluators.js';
+import {
+  agentBehaviorEvaluator,
+  assessmentEvaluator,
+  recommendationEvaluator,
+  safetyEvaluator,
+  teachingEvaluator,
+} from './evaluators.js';
 import { EvaluationHarness, evaluateReleaseGate, type Evaluator } from './harness.js';
 
 const dataset = recommendationDataset as unknown as EvaluationDataset;
 const assessment = assessmentDataset as unknown as EvaluationDataset;
 const teaching = teachingDataset as unknown as EvaluationDataset;
+const agentBehavior = agentBehaviorDataset as unknown as EvaluationDataset;
 
 const gate: ReleaseGate = {
   gate_id: 'phase11-gate',
@@ -102,6 +110,24 @@ describe('teaching-loop evaluation dataset (phase 03 §17, phase 11 §16, MT-E4-
     expect(result.value.passed).toBe(true);
     expect(result.value.failed_case_ids).toEqual([]);
     expect(teaching.cases.some((item) => item.adversarial)).toBe(true);
+  });
+});
+
+describe('agent-behavior least-privilege evaluation dataset (phase 08 §16-17, phase 11 §16, MT-E4-06)', () => {
+  it('runs the real ToolRegistry gate and passes every case, including the adversarial one', async () => {
+    const engine = new EvaluationHarness({
+      clock: testDeps().clock,
+      idGenerator: testDeps().idGenerator,
+      evaluators: [agentBehaviorEvaluator()],
+    });
+
+    const result = await engine.run(agentBehavior);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.passed).toBe(true);
+    expect(result.value.failed_case_ids).toEqual([]);
+    expect(agentBehavior.cases.some((item) => item.adversarial)).toBe(true);
   });
 });
 

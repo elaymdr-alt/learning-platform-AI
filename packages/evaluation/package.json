@@ -10,6 +10,8 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@lpa/activities": "*",
+    "@lpa/agent-runtime": "*",
+    "@lpa/assessment": "*",
     "@lpa/contracts": "*",
     "@lpa/shared-kernel": "*",
     "@lpa/test-support": "*"
