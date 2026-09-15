@@ -1,0 +1,244 @@
+# Phase status and requirement traceability
+
+Every phase document in the repository root (`sub-doc-phase01` … `sub-doc-phase13`)
+is a specification. This file records, for each phase, what is implemented today,
+where it lives, and which test proves it.
+
+Legend: **Implemented** (works and is tested) · **Contract only** (schema/interface
+exists, behaviour is deliberately stubbed) · **Deferred** (awaiting approval, see
+`docs/adr/ADR-0006`).
+
+Run `npm run verify` to reproduce every claim below.
+
+---
+
+## Phase 01 — Adaptive Learning Decision Architecture
+
+Sub-doc scope: learning-need detection, multidimensional priority, prerequisite-aware
+decisioning, next-best-learning-action selection, replanning triggers, uncertainty
+handling, explainable decisions; the `LearningDecision` object (§16) and its
+traceability chain (§19).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| `LearningDecision` contract with rationale, evidence refs, confidence, constraints, policy version, state reference, outcome reference | Implemented | `packages/contracts/src/decision.ts` | `packages/contracts/src/contracts.test.ts` |
+| Learning-need detection from learner state | Implemented | `packages/intelligence/src/features.ts` | `intelligence.test.ts` → "derives bounded signals…" |
+| Multidimensional priority (gap, importance, prerequisite, goal, retention, regression, uncertainty, repeated failure, staleness, impact) | Implemented | `packages/intelligence/src/priority.ts` | `intelligence.test.ts` → "is a weighted mean…", "ranks an unmet prerequisite above a healthy skill" |
+| Candidate actions → policy filter → next best action | Implemented | `packages/intelligence/src/candidates.ts`, `engine.ts` | `intelligence.test.ts` → "selects the highest-priority skill…", "records a non-blocking constraint…" |
+| Prerequisite-aware decisioning with recorded constraints | Implemented | `engine.ts`, `@lpa/curriculum` gates | `intelligence.test.ts`, `curriculum.test.ts` |
+| Uncertainty handling: gather evidence instead of teaching | Implemented | `engine.ts` (`assessment` decision) | `intelligence.test.ts` → "asks for evidence instead of teaching when nothing is known" |
+| "Do not replan after every trivial interaction" → hold decision below the policy floor | Implemented | `engine.ts` (`hold`) | `intelligence.test.ts` → "holds instead of interrupting…" |
+| Decision traceability: outcome reference recorded when the recommendation is evaluated | Implemented | `packages/intelligence/src/outcome.ts`, `apps/worker/src/jobs.ts` | `jobs.test.ts` → `evaluate_decision_outcomes` |
+| Decision quality metrics (§18) | Implemented | `outcome.ts` (`computeDecisionQualityMetrics`) | `intelligence.test.ts` |
+| Independent `LearningDecision` records persisted with the cited state version | Implemented | migration `0002`, `@lpa/persistence` | `persistence.test.ts`, `api.test.ts` |
+| Replanning-trigger catalogue (master §14 events) | Contract only | `packages/contracts/src/events.ts` | `packages/events/src/events.test.ts` |
+
+## Phase 02 — Learning Path & Curriculum Architecture
+
+Sub-doc scope: curriculum graph, prerequisites, mastery gates, path generation and
+revision, sequencing/pacing/review (§16–§18).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Directed prerequisite graph with cycle rejection | Implemented | `packages/curriculum/src/graph.ts` | `curriculum.test.ts` → topological order, cycle rejection, self-edge, divergence detection |
+| Mastery gates that are not satisfied by content consumption | Implemented | `graph.ts` (`evaluateMasteryGate`) | `curriculum.test.ts` → "requires mastery, confidence and evidence count together", "rejects a unit that declares no skills" |
+| Path generation blocked by unmet hard prerequisites, with reasons | Implemented | `packages/curriculum/src/path.ts` | `curriculum.test.ts` → "blocks a unit whose hard prerequisite is not mastered" |
+| Path revision preserving completed evidence | Implemented | `path.ts` (`revisePath`) | `curriculum.test.ts` → "preserves completed evidence and only advances the remaining plan" |
+| Review policy (spaced review, intervals, retention floor) | Implemented | `packages/learning-flow/src/review.ts` (`buildReviewSchedule`), unit `review_policy` from `packages/contracts/src/curriculum.ts` | `review.test.ts` (8 cases) → retention-floor breach, interval elapse, interval escalation per successful review, reset after a failed review; API `GET /v1/learners/{id}/reviews` in `api.test.ts` |
+| Pacing | Implemented | `review.ts` (`buildSessionPlan`) driven by `LearningPlan.pacing` | `review.test.ts` → pays review debt first, falls back to schema defaults, caps review so new material is never starved; API `GET /v1/learners/{id}/session-plan` in `api.test.ts` |
+
+## Phase 03 — Learning Activity & Teaching Flow
+
+Sub-doc scope: activity taxonomy, Teacher Agent teaching lifecycle, lesson/practice/
+problem/review loops, evidence capture, mastery checks, learner-facing UX flow
+(§16–§17).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Nine activity types with capability aspect and evidence ownership | Implemented | `packages/activities/src/taxonomy.ts` | `activities.test.ts` |
+| "Choose activity type from the gap rather than always explaining" | Implemented | `selectActivityType` (11 ordered rules R1–R11) | `activities.test.ts` (5 selection cases) |
+| Teaching loop state machine with legal-transition enforcement | Implemented | `packages/activities/src/teaching-loop.ts` | `activities.test.ts` → full loop, failed check → adapt, skip refusal, close refusal |
+| Checkpoint stages so a flow can resume after disconnect | Implemented | `CHECKPOINT_STAGES` | `activities.test.ts` |
+| Evidence capture from an activity | Implemented | `apps/worker` + `@lpa/learner-state` path; workflow `capture_evidence` | `api.test.ts`, `learner-state.test.ts` |
+| Executable teaching loop over HTTP (enroll → start → answer → feedback) | Implemented | `packages/learning-flow`, `apps/api` flow routes | `learning-flow.test.ts`, `api.test.ts` |
+| Authored content packs feeding activities, the question bank and retrieval | Implemented | `packages/content` (Python, Mathematics) | `content.test.ts` |
+| Learner-facing visual UX | Deferred | experience plane is API/streaming only; no web client yet | — |
+
+## Phase 04 — Learner Model & Learning State Evolution
+
+Sub-doc scope: canonical learner state, skill/concept mastery representation,
+confidence and uncertainty, retention and regression, state update rules and history
+(§16–§17).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Canonical, versioned, immutable state snapshots | Implemented | `packages/learner-state/src/service.ts`, migration `0001` | `learner-state.test.ts`, `persistence.test.ts` |
+| Skill state fields: mastery, confidence, evidence count, last evidence, retention, trend, prerequisite status, version, change reason | Implemented | `packages/contracts/src/learner-state.ts` | `contracts.test.ts` |
+| Deterministic estimation with evidence-attributed updates | Implemented | `packages/learner-state/src/estimation.ts` | `learner-state.test.ts` (step size, adaptation, no-certainty) |
+| Uncertainty from thin or conflicting evidence | Implemented | `saturate` + disagreement discount | `learner-state.test.ts` → "discounts confidence when the observation disagrees" |
+| Retention decay | Implemented (idempotent) | `applyRetentionDecay` | `learner-state.test.ts` → halving, idempotency |
+| Regression detection | Implemented | `signalsFor` → `RegressionDetected` | `learner-state.test.ts` |
+| Change reason taxonomy | Implemented | `ChangeReasonSchema` | `contracts.test.ts` |
+
+## Phase 05 — Learning Intelligence & Decision Engine
+
+Sub-doc scope: intelligence signals, decision features and ranking, recommendation
+explanations, prediction boundaries, feedback loops and quality metrics (§16–§17).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Six separated layers | Implemented | features → state (phase 04) → priority → candidates → rationale → outcome | `intelligence.test.ts` |
+| Decision features as bounded, documented signals | Implemented | `packages/intelligence/src/features.ts` | `intelligence.test.ts` (all signals in [0,1]) |
+| Recommendation explanation from score contributions | Implemented | `priority.ts` (`buildRationale`) | `intelligence.test.ts` |
+| Prediction boundary: no model in the decision path | Implemented | `engine.ts` imports no gateway; `provenance.method = deterministic` | `api.test.ts` → decision provenance assertion |
+| Decision feedback: every recommendation eventually evaluated | Implemented | `outcome.ts` + worker job | `jobs.test.ts` |
+| Calibration metric | Implemented | `confidence_calibration_error` | `intelligence.test.ts` |
+
+## Phase 06 — Platform / System Architecture Refinement
+
+Sub-doc scope: service boundaries, control/data plane, sync/async boundaries, APIs,
+workflows and event contracts, resilience, scaling topology (§16–§17).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Service/plane boundaries | Implemented | `docs/architecture/module-map.md`, workspace packages | `tsc` dependency graph + tests |
+| Synchronous vs asynchronous boundary declared per workflow | Implemented | `WorkflowDefinition.synchronous_boundary` (11 workflows) | `orchestration.test.ts` |
+| Durable workflow engine with checkpoint/retry/idempotency/dead-letter | Implemented | `packages/orchestration/src/workflow-engine.ts` | `orchestration.test.ts` (8 cases) |
+| Policy boundary and domain routing | Implemented | `packages/orchestration/src/policy.ts` | `orchestration.test.ts` |
+| Event contracts | Implemented | `packages/contracts/src/events.ts`, `@lpa/events` | `events.test.ts` |
+| Horizon of events not emitted, because their producers are not built yet: full 11 workflows declared, 4 wired end-to-end | Contract only | `packages/orchestration/src/definitions.ts` | `orchestration.test.ts` (definition validation) |
+
+## Phase 07 — Data Architecture & Persistence
+
+Sub-doc scope: canonical entities, relational/document/search/vector
+responsibilities, event and history storage, lifecycle and versioning, indexes,
+consistency and recovery (§16–§18).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Canonical entities and cross-phase data contract | Implemented | `packages/contracts/src/*`, `docs/architecture/module-map.md` | `contracts.test.ts` |
+| Repository contracts with explicit ownership | Implemented | `packages/persistence/src/repositories.ts` | `persistence.test.ts` |
+| Append-only evidence and event stores | Implemented | in-memory adapter invariants | `persistence.test.ts` |
+| Versioned state snapshots (history never overwritten) | Implemented | `learner_state_snapshot` | `persistence.test.ts` |
+| Transactional outbox (no phantom events) | Implemented (ordering contract) | `packages/persistence/src/unit-of-work.ts` | `persistence.test.ts` → commit/failure/serialisation |
+| Physical schema for all 20+ canonical entities | Implemented (DDL) | `packages/persistence/migrations/0001–0004` | applied by the PostgreSQL adapter |
+| PostgreSQL adapter (row mappings, append-only invariants, erasure) | Implemented behind ADR-0006 | `packages/persistence/src/postgres.ts` (`createPostgresDataStore`) | `postgres.test.ts` (13 cases: gate, round-trips, DDL/mapping agreement, SQL invariants, purge); `platform.test.ts` |
+| Postgres **driver** binding and live-database verification | Deferred | `prv_persistence-postgres` stays `deferred`; the adapter takes a `SqlClient` port | `platform.test.ts` → approved set asserted |
+| Vector storage (pgvector, HNSW) | Deferred (DDL present, commented) | migration `0003` end block | `platform.test.ts` |
+| Retention/archival/deletion policy (§17) | Implemented (in-memory; dry-run by default) | `packages/contracts/src/lifecycle.ts`, `apps/worker/src/jobs.ts` (`data_lifecycle_scan`), `InMemoryDataStore.purgeLearner`, `LearnerStateService.archiveLearner` | `jobs.test.ts` → lifecycle cases, `persistence.test.ts` → erasure, `platform.test.ts` → policy guard |
+| Lifecycle policy versioned and validated at boot | Implemented | `DataLifecyclePolicySchema`, `LPA_LIFECYCLE_*` config + cross-field guard | `contracts.test.ts`, `platform.test.ts` |
+| Erasure auditable after the data is gone | Implemented | append-only `lifecycle` repository + `LearnerDataErased` event | `persistence.test.ts`, `jobs.test.ts` |
+
+## Phase 08 — AI / Agent Runtime Architecture
+
+Sub-doc scope: agent contracts, runtime and orchestration, tools and permissions,
+context/memory strategy, model routing and guardrails (§16–§18).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Full agent contract (mission, schemas, tools, memory, permissions, model policy, guardrails, failure behaviour) | Implemented | `packages/contracts/src/agent.ts` | `contracts.test.ts` |
+| 34 Teacher Agents generated from the domain catalogue | Implemented | `packages/agent-runtime/src/teacher-agents.ts` | `agent-runtime.test.ts` |
+| Least-privilege tool access (allowlist + permissions, both checked) | Implemented | `packages/agent-runtime/src/tools.ts` | `agent-runtime.test.ts` (4 cases) |
+| Runtime with input/output schema validation and retry | Implemented | `packages/agent-runtime/src/runtime.ts` | `agent-runtime.test.ts` (9 cases) |
+| Degradation to a deterministic response when a provider fails | Implemented | `runtime.ts` + `StubModelGateway` | `agent-runtime.test.ts` → "degrades to a deterministic response…" |
+| Every attempt audited, including refusals and failures | Implemented | `onExecution` hook, `AgentExecution` | `agent-runtime.test.ts` |
+| Validated handoff envelope | Contract only | `packages/contracts/src/agent.ts` | `contracts.test.ts` |
+| Agent memory/context implementation | Contract only | `AgentDefinition.memory_policy` | — |
+| Teacher Agent *content* behaviour (explain/practice generation) | Not started | requires an approved model provider | — |
+
+## Phase 09 — Technology Stack & Infrastructure Decision
+
+Sub-doc scope: implementation stack, database/search/vector, model/provider
+strategy, deployment/runtime, cost and operational trade-offs (§16–§19).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Technology decision record consumed by phase 10 | Implemented | `packages/platform/src/technology-decisions.ts` | `platform.test.ts` |
+| Approval vs deferral per dependency | Implemented | same + ADR-0006 | `platform.test.ts` → approved set asserted |
+| Cost observability separate from cost policy | Implemented | `packages/contracts/src/cost.ts`, `@lpa/observability` | `observability.test.ts` |
+| Model routing by task class | Implemented | `routeTask` | `observability.test.ts` |
+| Provider/model selection itself | Deferred by design | `prv_model-provider` | `platform.test.ts` |
+
+## Phase 10 — Implementation Architecture
+
+Sub-doc scope: repository/module architecture, API contracts, implementation
+boundaries, testing architecture, CI/CD and development standards (§16–§19).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Repository structure and module boundaries | Implemented | 19 production packages + `test-support` + 2 apps, `docs/adr/ADR-0003` | `npm run typecheck` |
+| API contracts | Implemented | `apps/api/src/app.ts` routes | `api.test.ts` (15 cases) |
+| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 260 tests |
+| CI/CD | Implemented | `.github/workflows/ci.yml` | CI run |
+| Cross-phase contract verification (§19) | Implemented | `packages/contracts` + phase tests | `contracts.test.ts` |
+| Migration strategy | Implemented (forward-only SQL) | `packages/persistence/migrations` | — |
+
+## Phase 11 — Evaluation, Quality & Safety
+
+Sub-doc scope: offline datasets, online metrics, assessment/question evaluation,
+agent/RAG evaluation, safety and release gates (§16–§17).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Offline evaluation datasets as versioned artefacts | Implemented | `packages/evaluation/src/datasets*` | `evaluation.test.ts` |
+| Evaluation harness recording every run | Implemented | `packages/evaluation/src/harness.ts` | `evaluation.test.ts` |
+| Adversarial case included in the dataset | Implemented | `recommendation.json` → `adversarial: true` | `evaluation.test.ts` |
+| Release gate failing closed | Implemented | `evaluateReleaseGate` | `evaluation.test.ts` (3 cases) |
+| Reference evaluators for recommendation and safety | Implemented | `packages/evaluation/src/evaluators.ts` | `evaluation.test.ts`, `jobs.test.ts` |
+| Assessment validity / question-quality datasets | Not started | needs generated items | — |
+| Online metrics and dashboards | Not started | — | — |
+
+## Phase 12 — Deployment, SRE & Operations
+
+Sub-doc scope: environments, deployment topology, monitoring/alerting,
+backup/recovery, incident management and SLOs, plus the interaction/streaming
+contract (§16–§18).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Environment-specific configuration and secrets | Implemented | `packages/platform/src/config.ts`, `.env.example` | `platform.test.ts` (7 cases) |
+| Local topology | Implemented | `ops/docker-compose.yml` | — |
+| Streaming contract: session vs state separation, cancellation, finalization | Implemented | `apps/api/src/streaming.ts` | `api.test.ts` (3 cases) |
+| Reconnect never duplicates durable evidence | Implemented | `SessionRegistry.finalize` claim | `api.test.ts` |
+| Recovery of incomplete workflows after restart | Implemented (engine + scheduled sweeper) | `WorkflowEngine.resume`, `packages/orchestration/src/recovery.ts`, worker job `workflow_recovery` | `orchestration.test.ts`, `recovery.test.ts` (6 cases), `jobs.test.ts` |
+| Concurrency and load behaviour of the read path (§16) | Implemented (in-process, no deployed environment) | `apps/api/src/load.test.ts` | `load.test.ts` (6 cases) → operational burst, bulk authorization, learner-state isolation under concurrent enrolment, duplicate evidence never double-counted, end-to-end teaching loop for several learners at once |
+| SLOs, alerting, backup/restore procedures | Documented only | `docs/operations/runbook.md` | — |
+| Admission of a production database | Deferred | `prv_persistence-postgres` (driver binding only; the adapter is implemented and tested) | `platform.test.ts`, `postgres.test.ts` |
+
+## Phase 13 — MLOps, Continuous Improvement & System Evolution
+
+Sub-doc scope: model/prompt/version lifecycle, continuous evaluation,
+experimentation, feedback-driven improvement, architecture evolution and ADR
+lifecycle (§16–§17).
+
+| Requirement | Status | Where | Proof |
+|---|---|---|---|
+| Versioned artefacts (prompt, agent definition, model, knowledge, assessment, policy, dataset, scoring formula) | Implemented | `packages/governance/src/registries.ts` | `governance.test.ts` |
+| No silent overwrite: identical content idempotent, different content rejected | Implemented | `VersionedRegistry.register` | `governance.test.ts` |
+| One active version, explicit activation, rollback | Implemented | `activate`, `rollback` | `governance.test.ts` |
+| ADR lifecycle with supersession | Implemented | `packages/governance/src/adr.ts` | `governance.test.ts` |
+| Continuous improvement jobs | Implemented | `apps/worker/src/jobs.ts` | `jobs.test.ts` |
+| Experimentation framework (A/B, shadow traffic) | Implemented | `packages/experimentation` (`ExperimentRouter`, `ShadowEvaluator`, `ExperimentationService`) | `experimentation.test.ts` (15 cases) |
+| Experiments never alter the learner-visible decision | Implemented | shadow comparisons are observations; `routePolicy` is the only traffic-affecting path | `experimentation.test.ts` → "compares a candidate policy without touching the served decision", "does not assign traffic for a non-running experiment"; ADR-0010 |
+| Policy routing on live decisions (shadow traffic) | Implemented | `apps/api/src/app.ts` (`decideWithRouting`) → `ExperimentationService.routePolicy` / `observe`; no experiment registered at boot | `api.test.ts` → "serves the assigned policy and records a shadow comparison of the candidate" |
+| Model/prompt lifecycle automation | Not started | needs an approved provider | — |
+
+---
+
+## Honest summary of what is not built
+
+1. **Any real model provider.** Every AI-capable path is contract + deterministic
+   stub. Teacher Agents cannot yet teach; assessment items cannot yet be generated.
+2. **A live PostgreSQL.** The adapter, row mappings, SQL invariants and erasure now
+   exist and are tested against a fake `SqlClient`, and the DDL is complete — but no
+   real `pg` driver is bound and no database has been exercised. `withTx` gives
+   atomicity only when the client provides `transaction`. pgvector remains deferred.
+3. **A learner-facing UI.** The experience plane is HTTP + SSE only.
+4. **Production SRE.** No deployed environment, no dashboards, no alerting, no
+   backup/restore rehearsal. `docs/operations/runbook.md` documents the intent.
+5. **Load and soak testing against a deployed environment.** The read path has
+   in-process concurrency tests; nothing has been measured under real traffic, so
+   every SLO remains a target.
+6. **Experiment traffic.** A/B assignment and shadow comparison are implemented and
+   tested, but no experiment is registered against live decisions yet — that waits on
+   an approved model provider (ADR-0010).

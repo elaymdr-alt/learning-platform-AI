@@ -1,0 +1,17 @@
+{
+  "name": "@lpa/evaluation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Evaluation harness, datasets and release gates (phase 11)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/activities": "*",
+    "@lpa/contracts": "*",
+    "@lpa/shared-kernel": "*",
+    "@lpa/test-support": "*"
+  }
+}

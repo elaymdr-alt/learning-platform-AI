@@ -1,0 +1,24 @@
+{
+  "name": "@lpa/learning-flow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Activity execution: start activities, record answers, advance the teaching loop (phase 03)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/activities": "*",
+    "@lpa/assessment": "*",
+    "@lpa/content": "*",
+    "@lpa/contracts": "*",
+    "@lpa/curriculum": "*",
+    "@lpa/learner-state": "*",
+    "@lpa/persistence": "*",
+    "@lpa/shared-kernel": "*"
+  },
+  "devDependencies": {
+    "@lpa/test-support": "*"
+  }
+}

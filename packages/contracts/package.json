@@ -1,0 +1,15 @@
+{
+  "name": "@lpa/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-plane schemas: evidence, learner state, decisions, curriculum, activities, agents, events, governance",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/shared-kernel": "*",
+    "zod": "^4.6.5"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@lpa/agent-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent definitions, tool allowlists, model gateway and execution runtime (phase 08)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/shared-kernel": "*",
+    "@lpa/test-support": "*",
+    "zod": "^4.6.5"
+  }
+}

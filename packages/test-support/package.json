@@ -1,0 +1,16 @@
+{
+  "name": "@lpa/test-support",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic fixtures for contract types (phase 10 §16 testing architecture)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/events": "*",
+    "@lpa/shared-kernel": "*"
+  }
+}

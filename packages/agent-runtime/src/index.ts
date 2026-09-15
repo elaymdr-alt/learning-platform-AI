@@ -1,0 +1,12 @@
+/**
+ * @lpa/agent-runtime — agents, tools and the model gateway (phase 08).
+ *
+ * Contracts enforced here: explicit agent contracts, least-privilege tool
+ * access, validated handoffs, provider independence and deterministic
+ * degradation when a model is unavailable.
+ */
+
+export * from './model-gateway.js';
+export * from './tools.js';
+export * from './runtime.js';
+export * from './teacher-agents.js';

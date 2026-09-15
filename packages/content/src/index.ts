@@ -1,0 +1,20 @@
+/**
+ * @lpa/content — authored curriculum, teaching material and question bank.
+ *
+ * Master §10 separates the knowledge plane from the learner-state plane, and
+ * phase 03 §16 requires the teaching loop to have real material behind it. This
+ * package supplies that material as *authored* data, so the whole loop runs
+ * without a paid model provider, and it supplies the retrieval corpus that
+ * `@lpa/knowledge-retrieval` indexes (phase 07 §18.6).
+ *
+ * Generation of new content is a probabilistic stage and stays behind
+ * `@lpa/agent-runtime`; nothing here calls a model.
+ */
+
+export * from './types.js';
+export * from './materialise.js';
+export * from './packs.js';
+export * from './library.js';
+export * from './seed.js';
+export { pythonPack } from './python.js';
+export { mathematicsPack } from './mathematics.js';

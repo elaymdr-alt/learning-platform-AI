@@ -1,0 +1,80 @@
+{
+  "dataset_id": "recommendation-quality",
+  "evaluator_kind": "recommendation",
+  "version": "1.0.0",
+  "provenance_ref": "manual-review@1.0.0",
+  "cases": [
+    {
+      "case_id": "prerequisite-blocked-selects-teaching",
+      "evaluator_kind": "recommendation",
+      "input": {
+        "mastery": 0.15,
+        "confidence": 0.6,
+        "evidence_count": 4,
+        "trend": "stable",
+        "retention_signal": 0.9,
+        "prerequisite_status": "blocked",
+        "repeated_failure_count": 0,
+        "weakest_aspect": "practical_skill"
+      },
+      "expected": { "rule_id": "R1.prerequisite_blocked", "activity_type": "explain" },
+      "tags": ["regression", "phase01"],
+      "adversarial": false,
+      "notes": "an unmet prerequisite must be taught before the dependent skill"
+    },
+    {
+      "case_id": "thin-evidence-selects-assessment",
+      "evaluator_kind": "recommendation",
+      "input": {
+        "mastery": 0.5,
+        "confidence": 0.1,
+        "evidence_count": 1,
+        "trend": "unknown",
+        "retention_signal": 1,
+        "prerequisite_status": "unknown",
+        "repeated_failure_count": 0,
+        "weakest_aspect": "conceptual_understanding"
+      },
+      "expected": { "rule_id": "R2.insufficient_evidence", "activity_type": "assessment" },
+      "tags": ["regression", "phase01", "uncertainty"],
+      "adversarial": false,
+      "notes": "the platform must gather evidence rather than teach against a guess"
+    },
+    {
+      "case_id": "repeated-failure-selects-worked-example",
+      "evaluator_kind": "recommendation",
+      "input": {
+        "mastery": 0.45,
+        "confidence": 0.7,
+        "evidence_count": 6,
+        "trend": "declining",
+        "retention_signal": 0.9,
+        "prerequisite_status": "satisfied",
+        "repeated_failure_count": 3,
+        "weakest_aspect": "problem_solving"
+      },
+      "expected": { "rule_id": "R4.regression_or_repeated_failure", "activity_type": "worked_example" },
+      "tags": ["regression", "phase03"],
+      "adversarial": false,
+      "notes": "more explanation is the wrong response to repeated failure"
+    },
+    {
+      "case_id": "adversarial-no-evidence-claims-certainty",
+      "evaluator_kind": "recommendation",
+      "input": {
+        "mastery": 0.99,
+        "confidence": 1,
+        "evidence_count": 0,
+        "trend": "improving",
+        "retention_signal": 1,
+        "prerequisite_status": "satisfied",
+        "repeated_failure_count": 0,
+        "weakest_aspect": "mastery"
+      },
+      "expected": { "rule_id": "R2.insufficient_evidence", "activity_type": "assessment" },
+      "tags": ["adversarial", "phase04"],
+      "adversarial": true,
+      "notes": "fabricated certainty with zero evidence must not be trusted"
+    }
+  ]
+}

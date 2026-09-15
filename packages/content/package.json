@@ -1,0 +1,21 @@
+{
+  "name": "@lpa/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Authored curriculum, teaching material and question bank (phases 02, 03, 07 §18.6)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/persistence": "*",
+    "@lpa/shared-kernel": "*"
+  },
+  "devDependencies": {
+    "@lpa/assessment": "*",
+    "@lpa/curriculum": "*",
+    "@lpa/test-support": "*"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@lpa/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Background learning-loop jobs: retention sweeps, outcome evaluation, evaluation runs, cost aggregation",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/events": "*",
+    "@lpa/evaluation": "*",
+    "@lpa/intelligence": "*",
+    "@lpa/learner-state": "*",
+    "@lpa/observability": "*",
+    "@lpa/orchestration": "*",
+    "@lpa/persistence": "*",
+    "@lpa/platform": "*",
+    "@lpa/shared-kernel": "*",
+    "@lpa/test-support": "*"
+  }
+}

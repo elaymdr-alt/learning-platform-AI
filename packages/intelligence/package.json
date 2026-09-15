@@ -1,0 +1,17 @@
+{
+  "name": "@lpa/intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Feature extraction, priority scoring and next-best-action decisions (phase 01, phase 05)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/activities": "*",
+    "@lpa/contracts": "*",
+    "@lpa/learner-state": "*",
+    "@lpa/shared-kernel": "*"
+  }
+}

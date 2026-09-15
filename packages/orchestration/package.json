@@ -1,0 +1,17 @@
+{
+  "name": "@lpa/orchestration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable workflow engine, policy boundary and routing (phase 06)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/events": "*",
+    "@lpa/persistence": "*",
+    "@lpa/shared-kernel": "*"
+  }
+}

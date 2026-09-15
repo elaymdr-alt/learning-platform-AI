@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      # Phase 11 §17: the release gate is part of the pipeline, not a manual step.
+      # It runs the reference evaluation datasets and fails the build on a
+      # regression, so a scoring or activity-selection change cannot slip through.
+      - name: Release gate (phase 11 evaluation datasets)
+        run: npx vitest run packages/evaluation
+
+      - name: Migration files present
+        run: |
+          test -f packages/persistence/migrations/0001_core_learning_graph.sql
+          test -f packages/persistence/migrations/0002_evidence_loop_and_workflow.sql
+          test -f packages/persistence/migrations/0003_assessment_knowledge_agent_governance.sql
+          test -f packages/persistence/migrations/0004_lifecycle_and_adapter_columns.sql
+
+      # ADR-0006: the approved set of paid dependencies must not grow silently.
+      - name: Financial gate (no unapproved paid dependency)
+        run: node -e "
+          const fs = require('node:fs');
+          const source = fs.readFileSync('packages/platform/src/technology-decisions.ts', 'utf8');
+          const approved = [...source.matchAll(/decision_status: 'approved'/g)].length;
+          if (approved !== 2) {
+            console.error('expected exactly 2 approved technology decisions, found ' + approved);
+            process.exit(1);
+          }
+          console.log('approved technology decisions: ' + approved);
+        "

@@ -1,0 +1,15 @@
+{
+  "name": "@lpa/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tracing, telemetry and cost measurement (master §16, §22; phase 01 §9)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/shared-kernel": "*"
+  }
+}

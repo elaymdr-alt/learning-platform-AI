@@ -1,0 +1,15 @@
+{
+  "name": "@lpa/governance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Versioned registries, ADRs and the continuous improvement loop (phase 13)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/shared-kernel": "*"
+  }
+}

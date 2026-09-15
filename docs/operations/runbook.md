@@ -1,0 +1,169 @@
+# Operations runbook (phase 12)
+
+## Environments
+
+| Environment | Persistence | Model provider | Purpose |
+|---|---|---|---|
+| local | memory | stub | development, tests, evaluation runs |
+| development | memory or postgres (adapter ready, selection deferred) | stub | shared integration work |
+| staging | postgres (adapter ready, selection deferred) | approved provider | release candidate validation |
+| production | postgres (adapter ready, selection deferred) | approved provider | learner-facing |
+
+Configuration is environment-specific and validated at boot
+(`packages/platform/src/config.ts`). Production cannot start on the in-memory
+adapter, and `enforce` cost policy cannot start without a budget — both are boot
+failures, not runtime surprises.
+
+## Running locally
+
+```bash
+npm install
+npm run verify            # typecheck + 260 tests
+npm run start:api         # API on http://127.0.0.1:8080 (LPA_API_PORT)
+npm run jobs:once         # run the worker jobs once and exit
+```
+
+Verify the loop by hand:
+
+```bash
+curl -s localhost:8080/health
+curl -s localhost:8080/v1/domains | head -c 200
+```
+
+Learner-scoped routes require the caller to present the learner identity it acts
+for (`x-learner-id`), and reject any mismatch.
+
+## Streaming
+
+`POST /v1/learners/{id}/next-action/stream` returns `text/event-stream` frames in
+this order: `session`, `stage`, `stage`, `result`, `done`.
+
+- Partial output is never canonical learner state.
+- A client disconnect cancels the session (`finalization_status: discarded`).
+- A replayed request is claimed once; a second finalization is discarded rather than
+  persisted twice.
+
+## Target SLOs (not yet measured — no deployed environment)
+
+| Indicator | Target | Source of truth |
+|---|---|---|
+| API availability | 99.5% monthly | `@lpa/observability` spans |
+| Decision latency (p95) | < 400 ms | `decide_next_action` workflow spans |
+| Workflow completion rate | > 99% excluding dead-letters | `workflow_instance.completion_status` |
+| Dead-letter rate | < 0.5% of workflow starts | `dead_letter_reason` |
+| Assessment completion rate | > 95% of started assessments | `assessment.status` |
+| Agent/model degradation rate | recorded, no target until a provider is approved | `ModelInvocationRecord.degraded` |
+| Cost per learning session | within the approved budget policy | `CostRecord` by `learning_session` |
+
+Alerting must be derived from the telemetry fields in master §16 and must never
+carry learner content — identifiers only.
+
+## Recovery
+
+- **Interrupted workflow.** The `workflow_recovery` worker job runs the sweeper over
+  `workflows.listIncomplete()`: an instance touched inside the 5-minute grace window is
+  left alone, a stale one is resumed from its last checkpoint (skipping completed steps
+  by idempotency key), and one incomplete for more than 24 hours is dead-lettered with
+  the reason recorded. The sweep is idempotent — recovered instances leave the
+  incomplete index. Without a resume capability wired into the process it runs in
+  **report-only** mode rather than dead-lettering recoverable work.
+- **Dead-lettered workflow.** Non-retryable and requires operator action; the reason
+  is stored on the instance and returned as a `DEAD_LETTERED` error.
+- **Event delivery failure.** Subscriber failures are recorded in the dead-letter
+  queue and never roll back the state change that already happened.
+- **Unapproved spend.** `ProviderRegistry` refuses non-approved providers; the
+  registry and configuration fail loudly rather than spending silently.
+
+## Backup and restore
+
+Not implemented. The target design follows from phase 07: snapshots, evidence and
+events are append-only, so point-in-time recovery plus a rebuild of projections is
+sufficient. This is untested and must be rehearsed before real learner data exists.
+
+## Incident classes to plan for
+
+1. Model provider outage → agents degrade to deterministic responses; teaching
+   quality drops visibly rather than the request failing.
+2. Retrieval unavailable → evidence-gathering paths continue without citations;
+   source-grounded claims must be withheld.
+3. Database failover → workflow resume after the store is reachable again.
+4. Cost threshold breach in `enforce` mode → escalation path recorded in
+   `CostPolicy.escalation_conditions`.
+5. Prompt-injection attempt through learner content → guardrail `source_grounding`
+   escalates; the runtime records the refusal as an `AgentExecution`.
+
+## Data lifecycle (phase 07 §17)
+
+The `data_lifecycle_scan` worker job runs the retention policy daily:
+
+1. A learner inactive for `LPA_LIFECYCLE_ARCHIVE_AFTER_DAYS` (default 365) gets an
+   archival closing snapshot (`status: archived`). Idempotent: the second run is a
+   no-op.
+2. A learner archived for `LPA_LIFECYCLE_DELETE_AFTER_DAYS` (default 730, and it
+   must exceed the archival window — validated at boot) is erased: evidence, events,
+   decisions, activities, paths, plans, agent executions, workflows and every state
+   snapshot.
+3. Every executed action is appended to the lifecycle log and emitted as
+   `LearnerArchived` / `LearnerDataErased`, so an erasure remains auditable after
+   the data is gone.
+
+`LPA_LIFECYCLE_DRY_RUN=true` (the default) reports candidates without writing.
+Erasure is only enabled by setting it to `false` explicitly.
+
+The same policy runs against either adapter: `DataStore.purgeLearner(learnerId)` is a
+contract both the in-memory store and the PostgreSQL adapter implement, and the
+in-memory implementation is what the tests exercise today.
+
+## Experimentation (phase 13 §16, ADR-0010)
+
+No experiment is registered at boot, so every decision runs on the baseline policy.
+Registering one is a composition-root act (there is no HTTP route for it yet), and
+while an experiment is `running`:
+
+- each decision for a learner is routed onto that learner's variant policy version,
+  recorded once per (experiment, learner) — a learner never switches variant mid-run;
+- if the experiment declares a `shadow_policy_version`, the candidate is evaluated
+  against the *same* state and context as the decision that was served, and the
+  comparison is recorded. The learner never sees the shadow result;
+- pausing the experiment (`status: 'paused'`) returns every learner to the baseline
+  policy immediately, which is the stop button;
+- `ExperimentationService.report(experimentId)` reports divergence rate, priority
+  movement and per-variant sample adequacy; `ready_for_decision` stays false until
+  every variant meets `min_sample_per_variant`, so a thin sample cannot be read as a
+  result.
+
+Promoting a winning variant is a governance act — register and activate the policy
+version (`@lpa/governance`) — not something the router does by itself.
+
+## Admitting PostgreSQL (ADR-0006)
+
+The adapter is written and tested (`packages/persistence/src/postgres.ts`,
+`postgres.test.ts`): row mappings round-trip, snapshots and evidence are insert-only,
+and an erasure deletes every learner-scoped row. What is deliberately absent is
+*admission*:
+
+The adapter's mappings and the DDL are checked against each other statically (the
+DDL-vs-mapping case in `postgres.test.ts`): the check found two columns the adapter
+wrote that no migration created, and migration `0004` now declares them.
+
+1. `POSTGRES_DECISION_ID` (`prv_persistence-postgres`) is still recorded as `deferred`,
+   so `createPostgresDataStore` returns `NOT_IMPLEMENTED` unless an approval artefact —
+   decision id, approver, timestamp and rationale — is supplied. A malformed or
+   unknown artefact is refused as `VALIDATION_FAILED` / `NOT_FOUND` before the gate is
+   even consulted.
+2. Selecting `LPA_PERSISTENCE_ADAPTER=postgres` therefore fails at boot, by design.
+3. The adapter takes a `SqlClient` port, not a `pg` pool: binding the real driver,
+   running migrations `0001–0004`, and rehearsing purge/restore are the operator steps
+   that remain before a database carries learner data.
+
+## Known operational gaps
+
+- No deployed environment, so every SLO above is a target, not a measurement.
+- No dashboards or alert rules.
+- No scheduler for `apps/worker` beyond an interval loop.
+- No soak testing against a deployed environment: the read and write paths have
+  in-process concurrency tests only.
+- No live database: the PostgreSQL adapter has never run against a real `pg` client, so
+  `purgeLearner` and `withTx` atomicity are verified by contract, not by observation.
+- No experiment has been registered against live traffic; experimentation is tested
+  in-process only.

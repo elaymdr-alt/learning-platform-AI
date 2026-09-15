@@ -1,0 +1,15 @@
+{
+  "name": "@lpa/curriculum",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Curriculum graph, mastery gates and personalised path generation (phase 02)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@lpa/contracts": "*",
+    "@lpa/shared-kernel": "*"
+  }
+}

@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { isErr } from '@lpa/shared-kernel';
+
+import { DEFAULT_MODEL_PROVIDER, loadConfig, redactConfig } from './config.js';
+import { TECHNOLOGY_DECISIONS, deferredDependencies, technologyDecision } from './technology-decisions.js';
+
+describe('platform configuration (phase 12 §16)', () => {
+  it('defaults to a fully local, zero-cost configuration', () => {
+    const config = loadConfig({});
+    expect(config.ok).toBe(true);
+    if (!config.ok) return;
+    expect(config.value.persistence_adapter).toBe('memory');
+    expect(config.value.model_provider).toBe(DEFAULT_MODEL_PROVIDER);
+    expect(config.value.cost_policy_mode).toBe('observe');
+  });
+
+  it('rejects a production deployment on the in-memory adapter', () => {
+    const config = loadConfig({ LPA_ENV: 'production' });
+    expect(isErr(config)).toBe(true);
+    if (isErr(config)) expect(String(config.error.details?.['violations'])).toMatch(/in-memory/);
+  });
+
+  it('requires a connection string for a real persistence adapter', () => {
+    expect(isErr(loadConfig({ LPA_PERSISTENCE_ADAPTER: 'postgres' }))).toBe(true);
+    expect(
+      loadConfig({
+        LPA_ENV: 'production',
+        LPA_PERSISTENCE_ADAPTER: 'postgres',
+        DATABASE_URL: 'postgres://lpa:lpa@localhost:5432/lpa',
+      }).ok,
+    ).toBe(true);
+  });
+
+  it('requires a budget before cost policy can be enforced', () => {
+    expect(isErr(loadConfig({ LPA_COST_POLICY_MODE: 'enforce' }))).toBe(true);
+    expect(loadConfig({ LPA_COST_POLICY_MODE: 'enforce', LPA_MONTHLY_BUDGET_USD: '20' }).ok).toBe(true);
+  });
+
+  it('requires a key before a non-default model provider can be used', () => {
+    expect(isErr(loadConfig({ LPA_MODEL_PROVIDER: 'some-vendor' }))).toBe(true);
+    expect(loadConfig({ LPA_MODEL_PROVIDER: 'some-vendor', LPA_MODEL_API_KEY: 'k' }).ok).toBe(true);
+  });
+
+  it('rejects malformed values without throwing', () => {
+    expect(isErr(loadConfig({ LPA_API_PORT: 'not-a-port' }))).toBe(true);
+    expect(isErr(loadConfig({ LPA_ENV: 'somewhere' }))).toBe(true);
+  });
+
+  it('defaults the data lifecycle to a conservative dry-run policy', () => {
+    const config = loadConfig({});
+    expect(config.ok).toBe(true);
+    if (!config.ok) return;
+    expect(config.value.lifecycle_archive_after_days).toBe(365);
+    expect(config.value.lifecycle_delete_after_days).toBe(730);
+    expect(config.value.lifecycle_dry_run).toBe(true);
+  });
+
+  it('refuses a deletion window that does not exceed the archival window', () => {
+    const config = loadConfig({
+      LPA_LIFECYCLE_ARCHIVE_AFTER_DAYS: '400',
+      LPA_LIFECYCLE_DELETE_AFTER_DAYS: '400',
+    });
+    expect(isErr(config)).toBe(true);
+    if (isErr(config)) expect(String(config.error.details?.['violations'])).toMatch(/LIFECYCLE/);
+  });
+
+  it('never logs secrets', () => {
+    const config = loadConfig({
+      LPA_PERSISTENCE_ADAPTER: 'postgres',
+      DATABASE_URL: 'postgres://user:pass@host/db',
+      LPA_MODEL_PROVIDER: 'some-vendor',
+      LPA_MODEL_API_KEY: 'super-secret',
+    });
+    if (!config.ok) throw new Error('config failed');
+    const redacted = redactConfig(config.value);
+    expect(JSON.stringify(redacted)).not.toContain('super-secret');
+    expect(JSON.stringify(redacted)).not.toContain('user:pass');
+  });
+});
+
+describe('technology decisions (phase 09 §18)', () => {
+  it('records every decision with the full phase 09 contract', () => {
+    for (const decision of TECHNOLOGY_DECISIONS) {
+      expect(decision.decision_id).toMatch(/^prv_/);
+      expect(decision.functional_reason.length).toBeGreaterThan(10);
+      expect(decision.alternatives_considered.length).toBeGreaterThan(1);
+      expect(decision.migration_path.length).toBeGreaterThan(10);
+      expect(decision.lock_in_considerations.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('approves only zero-cost choices and keeps paid dependencies deferred', () => {
+    const approved = TECHNOLOGY_DECISIONS.filter((decision) => decision.cost_approval_status === 'approved');
+    expect(approved.map((decision) => decision.decision_id)).toEqual([
+      'prv_language-runtime',
+      'prv_schema-validation',
+    ]);
+    expect(deferredDependencies().length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('keeps model provider selection open (master §P10)', () => {
+    const modelDecision = technologyDecision('prv_model-provider');
+    expect(modelDecision?.decision_status).toBe('deferred');
+    expect(modelDecision?.provider).toBeNull();
+  });
+});
