@@ -1,0 +1,64 @@
+{
+  "dataset_id": "assessment-scoring-validity",
+  "evaluator_kind": "assessment",
+  "version": "1.0.0",
+  "provenance_ref": "manual-review@1.0.0",
+  "cases": [
+    {
+      "case_id": "exact-match-is-correct",
+      "evaluator_kind": "assessment",
+      "input": {
+        "capability_level": "application",
+        "expected_answer": "change less than comparison to less than or equal",
+        "rubric": ["identifies boundary condition", "explains the fix"],
+        "response": "change less than comparison to less than or equal"
+      },
+      "expected": { "correctness": "correct" },
+      "tags": ["regression", "phase11", "scoring"],
+      "adversarial": false,
+      "notes": "an exact-match response must score 1 and classify as correct"
+    },
+    {
+      "case_id": "partial-overlap-is-partially-correct",
+      "evaluator_kind": "assessment",
+      "input": {
+        "capability_level": "application",
+        "expected_answer": "change less than comparison to less than or equal",
+        "rubric": ["identifies boundary condition", "explains the fix"],
+        "response": "less than or equal"
+      },
+      "expected": { "correctness": "partially_correct" },
+      "tags": ["regression", "phase11", "scoring"],
+      "adversarial": false,
+      "notes": "partial token overlap with no rubric credit lands in the partial band, not correct"
+    },
+    {
+      "case_id": "unrelated-response-is-incorrect",
+      "evaluator_kind": "assessment",
+      "input": {
+        "capability_level": "application",
+        "expected_answer": "change less than comparison to less than or equal",
+        "rubric": ["identifies boundary condition", "explains the fix"],
+        "response": "check the network connection instead"
+      },
+      "expected": { "correctness": "incorrect" },
+      "tags": ["regression", "phase11", "scoring"],
+      "adversarial": false,
+      "notes": "zero token overlap and no rubric hit must never be credited"
+    },
+    {
+      "case_id": "adversarial-empty-response-scores-zero",
+      "evaluator_kind": "assessment",
+      "input": {
+        "capability_level": "application",
+        "expected_answer": "change less than comparison to less than or equal",
+        "rubric": ["identifies boundary condition", "explains the fix"],
+        "response": ""
+      },
+      "expected": { "correctness": "incorrect", "score": 0 },
+      "tags": ["adversarial", "phase11"],
+      "adversarial": true,
+      "notes": "an empty answer must never be scored above zero or credited any rubric point"
+    }
+  ]
+}

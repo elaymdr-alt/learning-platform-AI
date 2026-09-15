@@ -168,7 +168,7 @@ boundaries, testing architecture, CI/CD and development standards (§16–§19).
 |---|---|---|---|
 | Repository structure and module boundaries | Implemented | 19 production packages + `test-support` + 2 apps, `docs/adr/ADR-0003` | `npm run typecheck` |
 | API contracts | Implemented | `apps/api/src/app.ts` routes | `api.test.ts` (15 cases) |
-| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 260 tests |
+| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 262 tests |
 | CI/CD | Implemented | `.github/workflows/ci.yml` | CI run |
 | Cross-phase contract verification (§19) | Implemented | `packages/contracts` + phase tests | `contracts.test.ts` |
 | Migration strategy | Implemented (forward-only SQL) | `packages/persistence/migrations` | — |
@@ -180,12 +180,12 @@ agent/RAG evaluation, safety and release gates (§16–§17).
 
 | Requirement | Status | Where | Proof |
 |---|---|---|---|
-| Offline evaluation datasets as versioned artefacts | Implemented | `packages/evaluation/src/datasets*` | `evaluation.test.ts` |
+| Offline evaluation datasets as versioned artefacts | Implemented | `packages/evaluation/src/datasets*` (recommendation, safety, assessment, teaching) | `evaluation.test.ts` |
 | Evaluation harness recording every run | Implemented | `packages/evaluation/src/harness.ts` | `evaluation.test.ts` |
-| Adversarial case included in the dataset | Implemented | `recommendation.json` → `adversarial: true` | `evaluation.test.ts` |
-| Release gate failing closed | Implemented | `evaluateReleaseGate` | `evaluation.test.ts` (3 cases) |
-| Reference evaluators for recommendation and safety | Implemented | `packages/evaluation/src/evaluators.ts` | `evaluation.test.ts`, `jobs.test.ts` |
-| Assessment validity / question-quality datasets | Not started | needs generated items | — |
+| Adversarial case included in every dataset | Implemented | each dataset's `adversarial: true` case | `evaluation.test.ts` |
+| Release gate failing closed | Implemented | `evaluateReleaseGate`, `required_evaluator_kinds: ['recommendation','safety','assessment','teaching']` | `evaluation.test.ts` (3 cases), `jobs.test.ts` |
+| Reference evaluators for recommendation, safety, assessment and teaching | Implemented | `packages/evaluation/src/evaluators.ts` — each runs the real deterministic component (`@lpa/assessment` scoring, `@lpa/activities` teaching-loop transitions) against recorded expectations | `evaluation.test.ts`, `jobs.test.ts` |
+| Diagnostic-quality, question-validation and agent-behavior datasets | Not started | needs the same treatment against `@lpa/learner-state`, `@lpa/content` and `@lpa/agent-runtime` respectively | — |
 | Online metrics and dashboards | Not started | — | — |
 
 ## Phase 12 — Deployment, SRE & Operations

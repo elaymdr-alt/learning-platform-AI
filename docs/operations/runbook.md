@@ -18,7 +18,7 @@ failures, not runtime surprises.
 
 ```bash
 npm install
-npm run verify            # typecheck + 260 tests
+npm run verify            # typecheck + 262 tests
 npm run start:api         # API on http://127.0.0.1:8080 (LPA_API_PORT)
 npm run jobs:once         # run the worker jobs once and exit
 ```

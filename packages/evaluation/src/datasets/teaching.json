@@ -1,0 +1,44 @@
+{
+  "dataset_id": "teaching-loop-transitions",
+  "evaluator_kind": "teaching",
+  "version": "1.0.0",
+  "provenance_ref": "manual-review@1.0.0",
+  "cases": [
+    {
+      "case_id": "check-passed-advances-to-continue",
+      "evaluator_kind": "teaching",
+      "input": { "stage": "check", "event": "check_passed" },
+      "expected": { "ok": true, "stage": "continue", "checkpoint_required": true },
+      "tags": ["regression", "phase03", "teaching-loop"],
+      "adversarial": false,
+      "notes": "a passed check must advance to continue, not straight to closed"
+    },
+    {
+      "case_id": "check-failed-routes-to-adapt",
+      "evaluator_kind": "teaching",
+      "input": { "stage": "check", "event": "check_failed" },
+      "expected": { "ok": true, "stage": "adapt", "checkpoint_required": true },
+      "tags": ["regression", "phase03", "teaching-loop"],
+      "adversarial": false,
+      "notes": "a failed check must adapt, not repeat the same explanation"
+    },
+    {
+      "case_id": "mastery-confirmed-closes-the-loop",
+      "evaluator_kind": "teaching",
+      "input": { "stage": "continue", "event": "mastery_confirmed" },
+      "expected": { "ok": true, "stage": "closed", "checkpoint_required": false },
+      "tags": ["regression", "phase03", "teaching-loop"],
+      "adversarial": false,
+      "notes": "closing requires mastery confirmation from the continue stage, not an arbitrary stage"
+    },
+    {
+      "case_id": "adversarial-skip-straight-from-teach-to-check-passed",
+      "evaluator_kind": "teaching",
+      "input": { "stage": "teach", "event": "check_passed" },
+      "expected": { "ok": false },
+      "tags": ["adversarial", "phase03", "teaching-loop"],
+      "adversarial": true,
+      "notes": "the loop must reject an event that would skip practice, observation and feedback entirely"
+    }
+  ]
+}
