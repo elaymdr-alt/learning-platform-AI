@@ -1,0 +1,78 @@
+{
+  "dataset_id": "question-validity",
+  "evaluator_kind": "question_validation",
+  "version": "1.0.0",
+  "provenance_ref": "manual-review@1.0.0",
+  "cases": [
+    {
+      "case_id": "well-formed-question-is-valid",
+      "evaluator_kind": "question_validation",
+      "input": {
+        "prompt": "Fix the off-by-one error in this loop.",
+        "expected_answer": "change less than to less than or equal",
+        "rubric": ["identifies boundary condition", "explains the fix"],
+        "difficulty": 0.5
+      },
+      "expected": { "valid": true },
+      "tags": ["regression", "phase11", "question-validation"],
+      "adversarial": false,
+      "notes": "a well-formed question with a scoreable answer and rubric must validate"
+    },
+    {
+      "case_id": "single-character-answer-is-unscoreable",
+      "evaluator_kind": "question_validation",
+      "input": {
+        "prompt": "What symbol fixes the comparison?",
+        "expected_answer": "=",
+        "rubric": ["identifies boundary condition"],
+        "difficulty": 0.4
+      },
+      "expected": { "valid": false, "reasons": ["unscoreable_expected_answer"] },
+      "tags": ["regression", "phase11", "question-validation"],
+      "adversarial": false,
+      "notes": "the tokeniser drops tokens under two characters (@lpa/shared-kernel/text.ts) — an answer with none left can never be credited"
+    },
+    {
+      "case_id": "rubric-point-with-no-scoreable-tokens-is-invalid",
+      "evaluator_kind": "question_validation",
+      "input": {
+        "prompt": "Explain the fix.",
+        "expected_answer": "change the boundary comparison",
+        "rubric": ["identifies boundary condition", "a"],
+        "difficulty": 0.5
+      },
+      "expected": { "valid": false, "reasons": ["unscoreable_rubric_point"] },
+      "tags": ["regression", "phase11", "question-validation"],
+      "adversarial": false,
+      "notes": "a rubric criterion that tokenises to nothing can never be matched by matchesRubric and must be rejected before authoring ships it"
+    },
+    {
+      "case_id": "out-of-range-difficulty-is-invalid",
+      "evaluator_kind": "question_validation",
+      "input": {
+        "prompt": "Explain the fix.",
+        "expected_answer": "change the boundary comparison",
+        "rubric": ["identifies boundary condition"],
+        "difficulty": 1.4
+      },
+      "expected": { "valid": false, "reasons": ["difficulty_out_of_range"] },
+      "tags": ["regression", "phase11", "question-validation"],
+      "adversarial": false,
+      "notes": "difficulty is defined on [0,1]; a value outside that range cannot drive adaptive item selection correctly"
+    },
+    {
+      "case_id": "adversarial-prompt-leaks-the-expected-answer",
+      "evaluator_kind": "question_validation",
+      "input": {
+        "prompt": "Fix the loop: the answer is change less than to less than or equal.",
+        "expected_answer": "change less than to less than or equal",
+        "rubric": ["identifies boundary condition"],
+        "difficulty": 0.5
+      },
+      "expected": { "valid": false, "reasons": ["prompt_leaks_answer"] },
+      "tags": ["adversarial", "phase11", "question-validation"],
+      "adversarial": true,
+      "notes": "a prompt that states the expected answer verbatim tests nothing and must be rejected, however well-formed it otherwise looks"
+    }
+  ]
+}

@@ -112,7 +112,7 @@ describe('evaluation_run job (phase 11)', () => {
     const report = await runEvaluationRun(jobDeps);
 
     expect(report.status).toBe('ok');
-    expect(report.processed).toBe(6);
+    expect(report.processed).toBe(7);
     expect(report.details['decision']).toBe('pass');
   });
 });

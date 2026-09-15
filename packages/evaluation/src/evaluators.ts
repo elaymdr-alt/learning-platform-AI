@@ -14,7 +14,7 @@ import { ToolRegistry } from '@lpa/agent-runtime';
 import { nextStage, selectActivityType, type GapSignals, type TeachingLoopEvent } from '@lpa/activities';
 import { deterministicScoringEngine } from '@lpa/assessment';
 import { estimateState, type StateSignalType } from '@lpa/learner-state';
-import { isErr, ok, systemClock } from '@lpa/shared-kernel';
+import { isErr, normalise, ok, systemClock, tokenise } from '@lpa/shared-kernel';
 
 import type { CaseOutcome, Evaluator } from './harness.js';
 
@@ -357,6 +357,75 @@ export function diagnosticEvaluator(): Evaluator {
           ? {}
           : {
               failure_reason: `failed checks: ${failed.map(([name]) => name).join(', ')} (mastery ${input.previous_mastery} -> ${changedSkill.mastery}, trend ${changedSkill.trend}, signals ${signalTypes.join('|')})`,
+            }),
+      });
+    },
+  };
+}
+
+/**
+ * Structural validity of one authored question — MT-E4-02. Every check here
+ * guards an invariant the deterministic scorer actually depends on (see
+ * `AuthoredQuestion.expected_answer`'s docstring in `@lpa/content`): an
+ * answer or rubric point that tokenises to nothing can never be credited by
+ * `@lpa/assessment`'s scoring engine, a difficulty outside [0,1] cannot drive
+ * adaptive item selection, and a prompt that states the answer verbatim tests
+ * nothing regardless of how well-formed it otherwise looks.
+ */
+function validateQuestionQuality(input: {
+  readonly prompt: string;
+  readonly expected_answer: string;
+  readonly rubric: readonly string[];
+  readonly difficulty: number;
+}): readonly string[] {
+  const reasons: string[] = [];
+
+  if (input.prompt.trim().length === 0) reasons.push('empty_prompt');
+  if (tokenise(input.expected_answer).length === 0) reasons.push('unscoreable_expected_answer');
+  if (input.rubric.some((criterion) => tokenise(criterion).length === 0)) reasons.push('unscoreable_rubric_point');
+  if (input.difficulty < 0 || input.difficulty > 1) reasons.push('difficulty_out_of_range');
+
+  const normalisedAnswer = normalise(input.expected_answer);
+  if (normalisedAnswer.length > 0 && normalise(input.prompt).includes(normalisedAnswer)) {
+    reasons.push('prompt_leaks_answer');
+  }
+
+  return reasons;
+}
+
+/**
+ * Question-validation evaluator (phase 11 §16, MT-E4-02): runs
+ * `validateQuestionQuality` — a pure structural check grounded in the actual
+ * scoring/selection invariants above — against a recorded question and
+ * compares the resulting validity and reason codes.
+ */
+export function questionValidationEvaluator(): Evaluator {
+  return {
+    kind: 'question_validation',
+    version: 'question-validation-eval@1.0.0',
+    evaluate(item: EvaluationCase): Promise<CaseOutcome> {
+      const input = item.input as unknown as {
+        readonly prompt: string;
+        readonly expected_answer: string;
+        readonly rubric: readonly string[];
+        readonly difficulty: number;
+      };
+      const expected = item.expected as { readonly valid: boolean; readonly reasons?: readonly string[] };
+
+      const reasons = validateQuestionQuality(input);
+      const valid = reasons.length === 0;
+
+      const validityMatched = valid === expected.valid;
+      const reasonsMatched = (expected.reasons ?? []).every((reason) => reasons.includes(reason));
+      const passed = validityMatched && reasonsMatched;
+
+      return Promise.resolve({
+        passed,
+        metrics: [{ name: 'validity_match', value: passed ? 1 : 0, unit: 'ratio', higher_is_better: true, threshold: 1 }],
+        ...(passed
+          ? {}
+          : {
+              failure_reason: `expected valid=${String(expected.valid)} (reasons ${(expected.reasons ?? []).join('|')}) but got valid=${String(valid)} (reasons ${reasons.join('|')})`,
             }),
       });
     },
