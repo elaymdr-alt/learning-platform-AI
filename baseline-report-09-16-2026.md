@@ -43,11 +43,25 @@ mastery-gate failure, retention decay, repeated failure, prerequisite discovery,
 goal change, staleness/inactivity, high uncertainty) is already a live, continuous
 input to `packages/intelligence/src/priority.ts` (`extractFeatures` in
 `features.ts`), so the *behavior* the sub-doc asks for ("replan on X, don't replan
-on trivial interactions") is implemented and tested. What's genuinely missing is
-only the discrete `ReplanningTriggered` / `LearningPlanReplanned` **event
-emission** for the append-only audit trail — declared in the event union and in
-one workflow's `emits` list, but never constructed anywhere in runtime code. This
-is a legitimate, narrow internal gap (see §6).
+on trivial interactions") is implemented and tested.
+
+What's missing is the discrete domain-event **emission** for the audit trail, and
+tracing it turned up a materially bigger finding than "one event type": of the 25
+event types in `packages/contracts/src/events.ts`, only 7 are ever constructed at
+runtime (`EvidenceCaptured`, `LearnerStateUpdated`, `MasteryChanged`,
+`RegressionDetected`, `RetentionDecayDetected`, `LearnerArchived`,
+`LearnerDataErased` — all in `learner-state/src/service.ts` and
+`worker/src/jobs.ts`). The other 18 — including `ReplanningTriggered`,
+`LearningDecisionCreated`, `LearningPlanCreated/Replanned`, `AssessmentCompleted`,
+every `LearningActivity*` and `AgentExecution*` event — are declared in the schema
+and referenced in workflow `emits` lists, but never constructed anywhere. This
+lines up with phase 06's own disclosure ("4 of 11 workflows wired end-to-end") —
+it is a broad, deliberately-scoped boundary, not an isolated oversight, and wiring
+it properly means deciding, per event, what "significant enough to record" means
+for each producer. That is architecture-adjacent judgment, not a confirmed
+narrow gap — it does not belong in E1-01's "implement only confirmed gaps, preserve
+existing contracts" scope. Recommend scoping it as its own reviewed task (which
+events, which producers, what payload) rather than folding it into the E1 pass.
 
 ## 5. Genuine blockers (unchanged from the audit, reconfirmed)
 
@@ -71,17 +85,19 @@ decision, not a technical one; flagged separately, not decided here.**
 
 ## 6. Confirmed internal gaps (non-financial, actionable now)
 
-1. `ReplanningTriggered` / `LearningPlanReplanned` events are declared but never
-   emitted (§4). Narrow, contained fix inside `@lpa/intelligence` /
-   `@lpa/orchestration`.
-2. Phase 11 evaluation datasets: only `recommendation.json` exists. Teaching,
+1. Phase 11 evaluation datasets: only `recommendation.json` exists. Teaching,
    diagnostic, assessment-validity and question-quality datasets are not started
    and do not require a model provider to author (same pattern as the existing
    authored `@lpa/content` packs).
-3. Online evaluation metrics/monitoring (phase 11 §18, E4-08) — not started; can be
+2. Online evaluation metrics/monitoring (phase 11 §18, E4-08) — not started; can be
    built on the existing `@lpa/observability` boundary without new infrastructure.
-4. Learner-facing UI (E5) — deferred by design, no code yet; large scope, no direct
+3. Learner-facing UI (E5) — deferred by design, no code yet; large scope, no direct
    cost.
+
+Domain-event emission (§4) is real but not "narrow" — 18 of 25 catalogued event
+types are never constructed anywhere in runtime code. It is deliberately scoped
+out alongside the 7 of 11 workflows not yet wired end-to-end, and needs its own
+reviewed pass (per-event producer + payload decisions), not a fold-in here.
 
 ## 7. Recommended execution order from here
 
@@ -90,8 +106,9 @@ decision, not a technical one; flagged separately, not decided here.**
    is green). Report PASS, no commits.
 2. E2-01/E2-02 (audit ADR-0006, prepare — not activate — an approval artefact) —
    actionable now, no cost.
-3. §6 items 1–3 above (replanning-event emission, evaluation datasets, online
-   metrics) — actionable now, no cost.
+3. §6 items 1–2 above (evaluation datasets, online metrics) — actionable now, no
+   cost. Full domain-event emission is a separate, larger initiative — scope and
+   propose it before building it.
 4. E5 (UI foundation) — actionable now, no direct cost, large scope.
 5. Everything gated by the financial decision in §5 — paused pending owner
    approval.
