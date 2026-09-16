@@ -9,11 +9,37 @@ import {
   createPolicyEngine,
   type StepHandler,
 } from '@lpa/orchestration';
-import { UnitOfWork, inMemoryDataStoreFactory } from '@lpa/persistence';
-import { loadConfig, type RawEnvironment } from '@lpa/platform';
+import { UnitOfWork, createPgSqlClient, createPostgresDataStore, inMemoryDataStoreFactory, type DataStore } from '@lpa/persistence';
+import { loadConfig, type ApprovalRegister, type RawEnvironment } from '@lpa/platform';
 import { isErr, newId, systemClock, type IdPrefix, type Result } from '@lpa/shared-kernel';
 
 import type { JobDependencies } from './jobs.js';
+
+async function loadApprovals(path: string | undefined): Promise<ApprovalRegister> {
+  if (path === undefined) return [];
+  try {
+    const raw = await (await import('node:fs/promises')).readFile(path, 'utf8');
+    return JSON.parse(raw) as ApprovalRegister;
+  } catch {
+    return [];
+  }
+}
+
+async function createStore(config: {
+  readonly persistence_adapter: 'memory' | 'postgres';
+  readonly database_url?: string;
+  readonly approvals_file?: string;
+}): Promise<Result<DataStore>> {
+  if (config.persistence_adapter === 'memory') {
+    return { ok: true, value: await inMemoryDataStoreFactory().connect() };
+  }
+  if (config.database_url === undefined) {
+    return { ok: false, error: { code: 'VALIDATION_FAILED', message: 'DATABASE_URL is required for the postgres adapter', retryable: false } };
+  }
+  const approvals = await loadApprovals(config.approvals_file);
+  const client = createPgSqlClient(config.database_url);
+  return createPostgresDataStore({ client, approvals });
+}
 
 /**
  * Worker composition root — phase 10 §16.
@@ -41,22 +67,11 @@ export async function composeWorker(
   const config = loadConfig(env);
   if (isErr(config)) return config;
 
-  if (config.value.persistence_adapter === 'postgres') {
-    return {
-      ok: false,
-      error: {
-        code: 'NOT_IMPLEMENTED',
-        message:
-          'the postgres persistence adapter is a deferred technology decision; ' +
-          'run with LPA_PERSISTENCE_ADAPTER=memory until it is approved and implemented',
-        retryable: false,
-      },
-    };
-  }
-
   const clock = systemClock;
   const idGenerator = (prefix: IdPrefix): string => newId(prefix);
-  const store = await inMemoryDataStoreFactory().connect();
+  const storeResult = await createStore(config.value);
+  if (isErr(storeResult)) return storeResult;
+  const store = storeResult.value;
   const unitOfWork = new UnitOfWork({ store });
   const logger = new JsonLogger(config.value.log_level);
   const datasets = options.datasets ?? PHASE_11_DATASETS;

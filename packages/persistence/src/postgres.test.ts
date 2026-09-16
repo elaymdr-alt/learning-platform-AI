@@ -237,7 +237,7 @@ describe('ADR-0006 approval gate', () => {
     if (isErr(refused)) {
       expect(refused.error.code).toBe('NOT_IMPLEMENTED');
       expect(refused.error.message).toContain('ADR-0006');
-      expect(refused.error.details?.['decision_status']).toBe('deferred');
+      expect(refused.error.details?.['decision_status']).toBe('approved');
     }
 
     // The factory is the path a composition root takes, and it refuses too.

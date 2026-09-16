@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { AuthService } from '@lpa/accounts';
 import { InMemoryEventBus, type EventBus } from '@lpa/events';
 import { ExperimentationService } from '@lpa/experimentation';
@@ -5,8 +7,17 @@ import { DecisionEngine, DEFAULT_DECISION_POLICY } from '@lpa/intelligence';
 import { LearningFlowService } from '@lpa/learning-flow';
 import { LearnerStateService } from '@lpa/learner-state';
 import { InMemoryTracer, JsonLogger, type Logger, type Tracer } from '@lpa/observability';
-import { inMemoryAccountStoreFactory, inMemoryDataStoreFactory, UnitOfWork, type DataStore } from '@lpa/persistence';
-import { loadConfig, type PlatformConfig, type RawEnvironment } from '@lpa/platform';
+import {
+  createPgSqlClient,
+  createPostgresAccountStore,
+  createPostgresDataStore,
+  inMemoryAccountStoreFactory,
+  inMemoryDataStoreFactory,
+  UnitOfWork,
+  type AccountStore,
+  type DataStore,
+} from '@lpa/persistence';
+import { loadConfig, type ApprovalRegister, type PlatformConfig, type RawEnvironment } from '@lpa/platform';
 import { isErr, newId, systemClock, type Clock, type IdPrefix, type Result } from '@lpa/shared-kernel';
 
 import { createApp } from './app.js';
@@ -43,29 +54,28 @@ export interface Composition {
   readonly handler: ReturnType<typeof createApp>;
 }
 
-/**
- * Adapter selection.
- *
- * The PostgreSQL adapter is deliberately absent: it is a deferred technology
- * decision (`prv_persistence-postgres`). Selecting it fails loudly rather than
- * silently falling back, because a silent fallback would put production data in
- * process memory.
- */
+async function loadApprovals(path: string | undefined): Promise<ApprovalRegister> {
+  if (path === undefined) return [];
+  try {
+    const raw = await readFile(path, 'utf8');
+    return JSON.parse(raw) as ApprovalRegister;
+  } catch {
+    return [];
+  }
+}
+
 async function createStore(config: PlatformConfig): Promise<Result<DataStore>> {
   switch (config.persistence_adapter) {
     case 'memory':
       return { ok: true, value: await inMemoryDataStoreFactory().connect() };
-    case 'postgres':
-      return {
-        ok: false,
-        error: {
-          code: 'NOT_IMPLEMENTED',
-          message:
-            'the postgres persistence adapter is a deferred technology decision; ' +
-            'run with LPA_PERSISTENCE_ADAPTER=memory until it is approved and implemented',
-          retryable: false,
-        },
-      };
+    case 'postgres': {
+      if (config.database_url === undefined) {
+        return { ok: false, error: { code: 'VALIDATION_FAILED', message: 'DATABASE_URL is required for the postgres adapter', retryable: false } };
+      }
+      const approvals = await loadApprovals(config.approvals_file);
+      const client = createPgSqlClient(config.database_url);
+      return createPostgresDataStore({ client, approvals });
+    }
     default:
       return {
         ok: false,
@@ -76,6 +86,13 @@ async function createStore(config: PlatformConfig): Promise<Result<DataStore>> {
         },
       };
   }
+}
+
+async function createAccounts(config: PlatformConfig): Promise<AccountStore> {
+  if (config.persistence_adapter === 'postgres' && config.database_url !== undefined) {
+    return createPostgresAccountStore(createPgSqlClient(config.database_url));
+  }
+  return inMemoryAccountStoreFactory().connect();
 }
 
 /** Loads configuration and builds the whole object graph. */
@@ -89,7 +106,7 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
   const clock = systemClock;
   const idGenerator = (prefix: IdPrefix): string => newId(prefix);
   const store = storeResult.value;
-  const accountStore = await inMemoryAccountStoreFactory().connect();
+  const accountStore = await createAccounts(config.value);
   const auth = new AuthService({ store: accountStore, clock, idGenerator });
   const bus = new InMemoryEventBus();
   const unitOfWork = new UnitOfWork({ store, bus });

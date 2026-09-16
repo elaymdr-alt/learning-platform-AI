@@ -33,6 +33,7 @@ export const PlatformConfigSchema = z.object({
   lifecycle_archive_after_days: z.number().int().positive(),
   lifecycle_delete_after_days: z.number().int().positive(),
   lifecycle_dry_run: z.boolean(),
+  approvals_file: z.string().min(1).optional(),
 });
 
 export type PlatformConfig = z.infer<typeof PlatformConfigSchema>;
@@ -61,6 +62,7 @@ export function loadConfig(raw: RawEnvironment): Result<PlatformConfig> {
     lifecycle_archive_after_days: toNumber(raw['LPA_LIFECYCLE_ARCHIVE_AFTER_DAYS'], 365),
     lifecycle_delete_after_days: toNumber(raw['LPA_LIFECYCLE_DELETE_AFTER_DAYS'], 730),
     lifecycle_dry_run: (raw['LPA_LIFECYCLE_DRY_RUN'] ?? 'true') !== 'false',
+    ...(raw['LPA_APPROVALS_FILE'] === undefined ? {} : { approvals_file: raw['LPA_APPROVALS_FILE'] }),
   });
 
   if (!parsed.success) {

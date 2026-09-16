@@ -12,3 +12,4 @@ coverage/
 tmp/
 data/
 .DS_Store
+config/approvals.json

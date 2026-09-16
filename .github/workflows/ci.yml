@@ -45,8 +45,8 @@ jobs:
           const fs = require('node:fs');
           const source = fs.readFileSync('packages/platform/src/technology-decisions.ts', 'utf8');
           const approved = [...source.matchAll(/decision_status: 'approved'/g)].length;
-          if (approved !== 2) {
-            console.error('expected exactly 2 approved technology decisions, found ' + approved);
+          if (approved !== 3) {
+            console.error('expected exactly 3 approved technology decisions, found ' + approved);
             process.exit(1);
           }
           console.log('approved technology decisions: ' + approved);

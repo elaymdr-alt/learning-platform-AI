@@ -64,6 +64,18 @@ describe('platform configuration (phase 12 §16)', () => {
     if (isErr(config)) expect(String(config.error.details?.['violations'])).toMatch(/LIFECYCLE/);
   });
 
+  it('reads LPA_APPROVALS_FILE when present', () => {
+    const config = loadConfig({ LPA_APPROVALS_FILE: './config/approvals.json' });
+    expect(config.ok).toBe(true);
+    if (config.ok) expect(config.value.approvals_file).toBe('./config/approvals.json');
+  });
+
+  it('leaves approvals_file undefined when not set', () => {
+    const config = loadConfig({});
+    expect(config.ok).toBe(true);
+    if (config.ok) expect(config.value.approvals_file).toBeUndefined();
+  });
+
   it('never logs secrets', () => {
     const config = loadConfig({
       LPA_PERSISTENCE_ADAPTER: 'postgres',
@@ -89,13 +101,14 @@ describe('technology decisions (phase 09 §18)', () => {
     }
   });
 
-  it('approves only zero-cost choices and keeps paid dependencies deferred', () => {
+  it('approves zero-cost choices plus the explicitly approved infra cost, and keeps the rest deferred', () => {
     const approved = TECHNOLOGY_DECISIONS.filter((decision) => decision.cost_approval_status === 'approved');
     expect(approved.map((decision) => decision.decision_id)).toEqual([
       'prv_language-runtime',
       'prv_schema-validation',
+      'prv_persistence-postgres',
     ]);
-    expect(deferredDependencies().length).toBeGreaterThanOrEqual(5);
+    expect(deferredDependencies().length).toBeGreaterThanOrEqual(4);
   });
 
   it('keeps model provider selection open (master §P10)', () => {
