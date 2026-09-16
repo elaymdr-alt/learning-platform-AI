@@ -313,6 +313,79 @@ describe('configuration gate (phase 12 §16)', () => {
   });
 });
 
+describe('auth routes (accounts)', () => {
+  function postAuth(path: string, body: unknown, token?: string): Promise<Response> {
+    return fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(token === undefined ? {} : { authorization: `Bearer ${token}` }) },
+      body: JSON.stringify(body),
+    });
+  }
+
+  function getAuth(path: string, token: string): Promise<Response> {
+    return fetch(`${baseUrl}${path}`, { headers: { authorization: `Bearer ${token}` } });
+  }
+
+  it('signup then login then me works end to end, and logout revokes the session', async () => {
+    const signup = await postAuth('/v1/auth/signup', {
+      email: 'ada@example.com',
+      password: 'a-strong-password',
+      display_name: 'Ada',
+    });
+    expect(signup.status).toBe(201);
+
+    const login = await postAuth('/v1/auth/login', { email: 'ada@example.com', password: 'a-strong-password' });
+    expect(login.status).toBe(200);
+    const { session_token: token } = await readJson<{ session_token: string }>(login);
+
+    const me = await getAuth('/v1/auth/me', token);
+    expect(me.status).toBe(200);
+    const meBody = await readJson<{ user: { email: string } }>(me);
+    expect(meBody.user.email).toBe('ada@example.com');
+
+    const logout = await fetch(`${baseUrl}/v1/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+    expect(logout.status).toBe(204);
+
+    const meAfterLogout = await getAuth('/v1/auth/me', token);
+    expect(meAfterLogout.status).toBe(401);
+  });
+
+  it('login with wrong password fails with 401', async () => {
+    await postAuth('/v1/auth/signup', { email: 'grace@example.com', password: 'right-password', display_name: 'Grace' });
+    const login = await postAuth('/v1/auth/login', { email: 'grace@example.com', password: 'wrong-password' });
+    expect(login.status).toBe(401);
+  });
+
+  it('a learner-scoped route accepts a bearer session that owns the learner', async () => {
+    const signup = await postAuth('/v1/auth/signup', {
+      email: 'hopper@example.com',
+      password: 'a-strong-password',
+      display_name: 'Hopper',
+    });
+    const { learner_profile: learnerProfile } = await readJson<{ learner_profile: { learner_id: string } }>(signup);
+
+    const login = await postAuth('/v1/auth/login', { email: 'hopper@example.com', password: 'a-strong-password' });
+    const { session_token: token } = await readJson<{ session_token: string }>(login);
+
+    const state = await getAuth(`/v1/learners/${learnerProfile.learner_id}/state`, token);
+    expect(state.status).not.toBe(401);
+  });
+
+  it('a learner-scoped route rejects a bearer session for a learner it does not own', async () => {
+    await postAuth('/v1/auth/signup', { email: 'lovelace@example.com', password: 'a-strong-password', display_name: 'Lovelace' });
+    const login = await postAuth('/v1/auth/login', { email: 'lovelace@example.com', password: 'a-strong-password' });
+    const { session_token: token } = await readJson<{ session_token: string }>(login);
+
+    const state = await getAuth(`/v1/learners/${LEARNER}/state`, token);
+    expect(state.status).toBe(401);
+  });
+
+  it('x-learner-id still works unchanged when no bearer token is presented', async () => {
+    const state = await fetch(`${baseUrl}/v1/learners/${LEARNER}/state`, { headers: auth() });
+    expect(state.status).not.toBe(401);
+  });
+});
+
 interface SkillJson {
   readonly mastery: number;
   readonly evidence_count: number;

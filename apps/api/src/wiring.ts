@@ -1,10 +1,11 @@
+import { AuthService } from '@lpa/accounts';
 import { InMemoryEventBus, type EventBus } from '@lpa/events';
 import { ExperimentationService } from '@lpa/experimentation';
 import { DecisionEngine, DEFAULT_DECISION_POLICY } from '@lpa/intelligence';
 import { LearningFlowService } from '@lpa/learning-flow';
 import { LearnerStateService } from '@lpa/learner-state';
 import { InMemoryTracer, JsonLogger, type Logger, type Tracer } from '@lpa/observability';
-import { UnitOfWork, inMemoryDataStoreFactory, type DataStore } from '@lpa/persistence';
+import { inMemoryAccountStoreFactory, inMemoryDataStoreFactory, UnitOfWork, type DataStore } from '@lpa/persistence';
 import { loadConfig, type PlatformConfig, type RawEnvironment } from '@lpa/platform';
 import { isErr, newId, systemClock, type Clock, type IdPrefix, type Result } from '@lpa/shared-kernel';
 
@@ -34,6 +35,7 @@ export interface CompositionDependencies {
   readonly clock: Clock;
   readonly idGenerator: (prefix: IdPrefix) => string;
   readonly policyVersion: string;
+  readonly auth: AuthService;
 }
 
 export interface Composition {
@@ -87,6 +89,8 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
   const clock = systemClock;
   const idGenerator = (prefix: IdPrefix): string => newId(prefix);
   const store = storeResult.value;
+  const accountStore = await inMemoryAccountStoreFactory().connect();
+  const auth = new AuthService({ store: accountStore, clock, idGenerator });
   const bus = new InMemoryEventBus();
   const unitOfWork = new UnitOfWork({ store, bus });
   const policyVersion = DEFAULT_DECISION_POLICY.policy_version;
@@ -119,6 +123,7 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
     clock,
     idGenerator,
     policyVersion,
+    auth,
   };
 
   return { ok: true, value: { deps, handler: createApp(deps) } };

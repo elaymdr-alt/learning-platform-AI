@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { AuthService } from '@lpa/accounts';
 import { DOMAIN_CATALOG, LearningEvidenceSchema, type DomainSlug, type LearningDecision } from '@lpa/contracts';
 import type { ExperimentationService } from '@lpa/experimentation';
 import { DEFAULT_DECISION_POLICY, DecisionEngine, type DecideInput, type DecideOutcome } from '@lpa/intelligence';
@@ -37,6 +38,8 @@ export interface AppDependencies {
   readonly logger: Logger;
   readonly sessions: SessionRegistry;
   readonly policyVersion: string;
+  /** Optional: without it, /v1/auth/* returns 501 and authorize() only accepts x-learner-id. */
+  readonly auth?: AuthService;
 }
 
 /**
@@ -160,6 +163,52 @@ async function routeRequest(
     return { status: 200, body: { domains: DOMAIN_CATALOG } };
   }
 
+  if (method === 'POST' && url.pathname === '/v1/auth/signup') {
+    if (deps.auth === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'auth is not configured' } } };
+    const body = await readJson(req);
+    if (isErr(body)) return { status: 400, body: { error: body.error } };
+    const { email, password, display_name: displayName } = body.value as Record<string, unknown>;
+    if (typeof email !== 'string' || typeof password !== 'string' || typeof displayName !== 'string') {
+      return { status: 400, body: { error: { code: 'VALIDATION_FAILED', message: 'email, password and display_name are required strings', retryable: false } } };
+    }
+    const result = await deps.auth.signup({ email, password, displayName });
+    return isErr(result)
+      ? { status: statusFor(result.error), body: { error: result.error } }
+      : { status: 201, body: { user: result.value.user, learner_profile: result.value.learnerProfile } };
+  }
+
+  if (method === 'POST' && url.pathname === '/v1/auth/login') {
+    if (deps.auth === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'auth is not configured' } } };
+    const body = await readJson(req);
+    if (isErr(body)) return { status: 400, body: { error: body.error } };
+    const { email, password } = body.value as Record<string, unknown>;
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return { status: 400, body: { error: { code: 'VALIDATION_FAILED', message: 'email and password are required strings', retryable: false } } };
+    }
+    const result = await deps.auth.login({ email, password });
+    return isErr(result)
+      ? { status: authStatusFor(result.error), body: { error: result.error } }
+      : { status: 200, body: { user: result.value.user, session_token: result.value.session.session_id, expires_at: result.value.session.expires_at } };
+  }
+
+  if (method === 'POST' && url.pathname === '/v1/auth/logout') {
+    if (deps.auth === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'auth is not configured' } } };
+    const token = bearerToken(req);
+    if (token === undefined) return { status: 401, body: { error: { code: 'UNAUTHORIZED', message: 'missing bearer token', retryable: false } } };
+    await deps.auth.logout(token);
+    return { status: 204, body: undefined };
+  }
+
+  if (method === 'GET' && url.pathname === '/v1/auth/me') {
+    if (deps.auth === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'auth is not configured' } } };
+    const token = bearerToken(req);
+    if (token === undefined) return { status: 401, body: { error: { code: 'UNAUTHORIZED', message: 'missing bearer token', retryable: false } } };
+    const result = await deps.auth.me(token);
+    return isErr(result)
+      ? { status: authStatusFor(result.error), body: { error: result.error } }
+      : { status: 200, body: { user: result.value.user, learner_profiles: result.value.learnerProfiles } };
+  }
+
   const learnerMatch = /^\/v1\/learners\/([^/]+)(\/.*)?$/.exec(url.pathname);
   if (learnerMatch === null) {
     return undefined;
@@ -168,7 +217,7 @@ async function routeRequest(
   const learnerId = decodeURIComponent(learnerMatch[1] as string);
   const suffix = learnerMatch[2] ?? '';
 
-  const authorized = authorize(req, learnerId);
+  const authorized = await authorize(deps, req, learnerId);
   if (isErr(authorized)) return { status: 401, body: { error: authorized.error } };
 
   const flow = await flowRoutes(deps, req, url, learnerId, suffix);
@@ -493,30 +542,59 @@ async function streamDecision(
 }
 
 /** Learner-scoped authorization: the caller must name the learner it acts for. */
-function authorize(req: IncomingMessage, learnerId: string) {
+async function authorize(
+  deps: AppDependencies,
+  req: IncomingMessage,
+  learnerId: string,
+): Promise<Result<undefined>> {
+  const token = bearerToken(req);
+  if (token !== undefined && deps.auth !== undefined) {
+    const session = await deps.auth.resolveSession(token);
+    if (!session.ok) return { ok: false, error: session.error };
+    const profiles = await deps.auth.listLearnerProfiles(session.value.user_id);
+    if (!profiles.some((profile) => profile.learner_id === learnerId)) {
+      return {
+        ok: false,
+        error: { code: 'UNAUTHORIZED' as ErrorCode, message: 'session does not own this learner', retryable: false },
+      };
+    }
+    return { ok: true, value: undefined };
+  }
+
+  // Fallback: the original header-based check, unchanged (existing tests rely on it).
   const header = req.headers['x-learner-id'];
   const presented = Array.isArray(header) ? header[0] : header;
   if (presented === undefined || presented === '') {
     return {
-      ok: false as const,
-      error: {
-        code: 'UNAUTHORIZED' as ErrorCode,
-        message: 'missing x-learner-id header',
-        retryable: false,
-      },
+      ok: false,
+      error: { code: 'UNAUTHORIZED' as ErrorCode, message: 'missing x-learner-id header', retryable: false },
     };
   }
   if (presented !== learnerId) {
     return {
-      ok: false as const,
-      error: {
-        code: 'UNAUTHORIZED' as ErrorCode,
-        message: 'x-learner-id does not match the requested learner',
-        retryable: false,
-      },
+      ok: false,
+      error: { code: 'UNAUTHORIZED' as ErrorCode, message: 'x-learner-id does not match the requested learner', retryable: false },
     };
   }
-  return { ok: true as const, value: undefined };
+  return { ok: true, value: undefined };
+}
+
+function bearerToken(req: IncomingMessage): string | undefined {
+  const header = req.headers['authorization'];
+  const presented = Array.isArray(header) ? header[0] : header;
+  if (presented === undefined || !presented.startsWith('Bearer ')) return undefined;
+  const token = presented.slice('Bearer '.length).trim();
+  return token === '' ? undefined : token;
+}
+
+/**
+ * Status mapping for `/v1/auth/*` failures: unlike `statusFor`, where
+ * `UNAUTHORIZED` means "authenticated but not permitted" (403), an
+ * `UNAUTHORIZED` error from `AuthService` (bad credentials, or an invalid,
+ * expired or revoked session) means "not authenticated" — the standard 401.
+ */
+function authStatusFor(error: LpaError): number {
+  return error.code === 'UNAUTHORIZED' ? 401 : statusFor(error);
 }
 
 function statusFor(error: LpaError): number {
@@ -572,6 +650,13 @@ async function readJson(req: IncomingMessage): Promise<{ ok: true; value: Record
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   if (res.writableEnded) return;
+  if (body === undefined) {
+    // No response body (e.g. 204 No Content): JSON.stringify(undefined) is not a
+    // string, so it must never reach Buffer.byteLength.
+    res.writeHead(status);
+    res.end();
+    return;
+  }
   const payload = JSON.stringify(body);
   res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) });
   res.end(payload);
