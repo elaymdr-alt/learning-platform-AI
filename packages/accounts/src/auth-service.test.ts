@@ -49,6 +49,19 @@ describe('AuthService', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('login returns an identical error for a wrong password and for an unregistered email (no user-enumeration signal in the response body)', async () => {
+    const auth = service();
+    await auth.signup({ email: 'ada@example.com', password: 'a-strong-password', displayName: 'Ada' });
+
+    const wrongPassword = await auth.login({ email: 'ada@example.com', password: 'wrong' });
+    const unknownEmail = await auth.login({ email: 'nobody@example.com', password: 'anything' });
+
+    expect(wrongPassword.ok).toBe(false);
+    expect(unknownEmail.ok).toBe(false);
+    if (wrongPassword.ok || unknownEmail.ok) return;
+    expect(wrongPassword.error).toEqual(unknownEmail.error);
+  });
+
   it('me resolves the account and its learner profiles from a valid session', async () => {
     const auth = service();
     await auth.signup({ email: 'ada@example.com', password: 'a-strong-password', displayName: 'Ada' });

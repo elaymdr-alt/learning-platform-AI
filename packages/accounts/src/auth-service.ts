@@ -15,6 +15,21 @@ import { hashPassword, verifyPassword } from './hashing.js';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
+/**
+ * Lazily computed, memoized once per process. `login` hashes against this
+ * when there's no real credential to check (unknown email, inactive user,
+ * or a user row with no credential row) so that path pays the same scrypt
+ * cost as a wrong-password check on a real account — otherwise the early
+ * return before hashing is a timing oracle that lets a caller enumerate
+ * registered emails by measuring response latency, even though the returned
+ * error body is already identical in both cases.
+ */
+let dummyHashPromise: Promise<string> | undefined;
+function dummyHash(): Promise<string> {
+  dummyHashPromise ??= hashPassword('dummy-password-for-timing-safety');
+  return dummyHashPromise;
+}
+
 export interface AuthServiceDependencies {
   readonly store: AccountStore;
   readonly clock: Clock;
@@ -90,27 +105,32 @@ export class AuthService {
   }
 
   public async login(input: LoginInput): Promise<Result<LoginResult>> {
-    const user = await this.deps.store.users.getByEmail(input.email);
-    if (user === undefined || user.status !== 'active') {
-      return { ok: false, error: lpaError('UNAUTHORIZED', 'invalid email or password', { retryable: false }) };
-    }
+    const found = await this.deps.store.users.getByEmail(input.email);
+    const activeUser = found !== undefined && found.status === 'active' ? found : undefined;
+    const credential =
+      activeUser !== undefined ? await this.deps.store.credentials.getByUserId(activeUser.user_id) : undefined;
 
-    const credential = await this.deps.store.credentials.getByUserId(user.user_id);
-    if (credential === undefined || !(await verifyPassword(input.password, credential.password_hash))) {
+    // Always run a full scrypt verification, against the real hash when one
+    // exists and against a fixed dummy hash otherwise, so every failure
+    // branch pays identical cost (see `dummyHash` above).
+    const hashToVerify = credential?.password_hash ?? (await dummyHash());
+    const passwordValid = await verifyPassword(input.password, hashToVerify);
+
+    if (activeUser === undefined || credential === undefined || !passwordValid) {
       return { ok: false, error: lpaError('UNAUTHORIZED', 'invalid email or password', { retryable: false }) };
     }
 
     const now = this.deps.clock.now();
     const session: AuthSession = {
       session_id: this.deps.idGenerator('ath'),
-      user_id: user.user_id,
+      user_id: activeUser.user_id,
       issued_at: now.toISOString(),
       expires_at: new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
       revoked_at: null,
     };
     await this.deps.store.sessions.create(session);
 
-    return ok({ user, session });
+    return ok({ user: activeUser, session });
   }
 
   public async logout(sessionId: string): Promise<void> {

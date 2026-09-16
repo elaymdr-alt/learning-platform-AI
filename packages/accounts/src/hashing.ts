@@ -43,6 +43,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const salt = Buffer.from(parts[1] as string, 'hex');
   const expected = Buffer.from(parts[2] as string, 'hex');
-  const derived = await scrypt(password, salt, expected.length, SCRYPT_OPTIONS);
+  // Key length must always come from the KEY_LENGTH constant, never from the
+  // stored value: `scrypt` accepts `keylen: 0` and returns an empty buffer,
+  // and `timingSafeEqual(empty, empty)` is `true` — deriving the length from
+  // `expected` would let a short/empty/malformed digest column (bad
+  // migration, data-repair, truncation) verify against ANY password.
+  if (expected.length !== KEY_LENGTH) return false;
+  const derived = await scrypt(password, salt, KEY_LENGTH, SCRYPT_OPTIONS);
   return derived.length === expected.length && timingSafeEqual(derived, expected);
 }

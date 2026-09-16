@@ -21,4 +21,12 @@ describe('password hashing (scrypt, node:crypto)', () => {
     const hash = await hashPassword('a very identifiable secret 12345');
     expect(hash).not.toContain('a very identifiable secret 12345');
   });
+
+  it('rejects any password against a stored value with a truncated/empty digest segment', async () => {
+    const real = await hashPassword('some password');
+    const [prefix, saltHex] = real.split('$');
+    const malformed = `${prefix}$${saltHex}$`;
+    expect(await verifyPassword('some password', malformed)).toBe(false);
+    expect(await verifyPassword('anything at all', malformed)).toBe(false);
+  });
 });
