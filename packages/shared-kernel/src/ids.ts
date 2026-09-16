@@ -32,6 +32,7 @@ export type IdPrefix =
   | 'evl' // evaluation result
   | 'prv' // provider decision
   | 'ses' // interaction session
+  | 'ath' // auth session (distinct from 'ses' — that's an InteractionSession)
   | 'lca' // lifecycle action record
   | 'xpr' // experiment definition
   | 'xva' // experiment variant

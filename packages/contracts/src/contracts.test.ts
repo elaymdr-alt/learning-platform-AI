@@ -14,6 +14,10 @@ import {
   LearningDecisionIdSchema,
   DataLifecyclePolicySchema,
   LifecycleActionRecordSchema,
+  UserAccountSchema,
+  UserCredentialSchema,
+  AuthSessionSchema,
+  LearnerProfileSchema,
 } from './index.js';
 
 const LEARNER = 'lrn_0123456789abcdef';
@@ -221,6 +225,70 @@ describe('learner state aggregate shape (phase 04 §16)', () => {
       provenance: { produced_by: 'learner-state', producer_version: '1.0.0', method: 'deterministic' },
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+describe('accounts (accounts.ts)', () => {
+  it('accepts a well-formed user account and rejects a bad email', () => {
+    const good = UserAccountSchema.safeParse({
+      user_id: 'usr_abc123',
+      email: 'learner@example.com',
+      display_name: 'Ada',
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+    expect(good.success).toBe(true);
+
+    const bad = UserAccountSchema.safeParse({
+      user_id: 'usr_abc123',
+      email: 'not-an-email',
+      display_name: 'Ada',
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+    expect(bad.success).toBe(false);
+  });
+
+  it('rejects a credential with no password hash', () => {
+    const parsed = UserCredentialSchema.safeParse({
+      user_id: 'usr_abc123',
+      password_hash: '',
+      password_updated_at: '2026-09-17T00:00:00.000Z',
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it('defaults a session revoked_at to null and requires the ath_ prefix', () => {
+    const parsed = AuthSessionSchema.safeParse({
+      session_id: 'ath_abc123',
+      user_id: 'usr_abc123',
+      issued_at: '2026-09-17T00:00:00.000Z',
+      expires_at: '2026-10-17T00:00:00.000Z',
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.revoked_at).toBeNull();
+
+    const wrongPrefix = AuthSessionSchema.safeParse({
+      session_id: 'ses_abc123',
+      user_id: 'usr_abc123',
+      issued_at: '2026-09-17T00:00:00.000Z',
+      expires_at: '2026-10-17T00:00:00.000Z',
+    });
+    expect(wrongPrefix.success).toBe(false);
+  });
+
+  it('defaults learner profile timezone and preferences', () => {
+    const parsed = LearnerProfileSchema.safeParse({
+      learner_id: 'lrn_abc123',
+      user_id: 'usr_abc123',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.timezone).toBe('UTC');
+      expect(parsed.data.preferences).toEqual({});
+      expect(parsed.data.status).toBe('active');
+    }
   });
 });
 
