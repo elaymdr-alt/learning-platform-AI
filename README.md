@@ -56,6 +56,7 @@ packages/
 apps/
   api                  HTTP API + SSE streaming, review/pacing routes (phase 12)
   worker               scheduled jobs: retention, outcomes, cost, evaluation,
+                       online decision-quality metrics (01 §18, 11 §16),
                        data lifecycle (07 §17), workflow recovery (12 §17)
 docs/
   adr/                 architecture decision records

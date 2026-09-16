@@ -41,7 +41,7 @@ Platform foundation     @lpa/platform  @lpa/governance  @lpa/observability  @lpa
 | `@lpa/evaluation` | evaluation | evaluation harness, versioned datasets, reference evaluators, fail-closed release gate | pass a gate when an evaluator is missing |
 | `@lpa/experimentation` | evaluation | deterministic A/B assignment onto decision policy versions, shadow comparison of a candidate policy against the decision actually served, per-variant experiment reporting | write canonical state, evidence or decisions; return a shadow decision to a learner; touch traffic for a non-running experiment |
 | `apps/api` | experience | HTTP routes, learner-scoped authorization, error mapping, SSE streaming boundary, policy routing/shadows on live decisions (`decideWithRouting`), composition root | own business rules or state |
-| `apps/worker` | experience | scheduled jobs: retention sweep, decision-outcome measurement, cost roll-up, release evaluation, data-lifecycle scan (archive/erase, dry-run by default), workflow-recovery sweep | diverge from the API's adapter selection |
+| `apps/worker` | experience | scheduled jobs: retention sweep, decision-outcome measurement, cost roll-up, release evaluation, online decision-quality metrics, data-lifecycle scan (archive/erase, dry-run by default), workflow-recovery sweep | diverge from the API's adapter selection |
 
 ## Cross-plane contracts worth knowing
 

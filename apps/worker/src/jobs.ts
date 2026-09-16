@@ -8,7 +8,7 @@ import {
 } from '@lpa/contracts';
 import { createDomainEvent } from '@lpa/events';
 import type { EvaluationHarness } from '@lpa/evaluation';
-import { evaluateDecisionOutcome } from '@lpa/intelligence';
+import { computeDecisionQualityMetrics, evaluateDecisionOutcome, type DecisionQualityRecord } from '@lpa/intelligence';
 import type { LearnerStateService } from '@lpa/learner-state';
 import type { WorkflowRecoveryReport } from '@lpa/orchestration';
 import type { DataStore } from '@lpa/persistence';
@@ -84,6 +84,11 @@ export function buildJobs(deps: JobDependencies): readonly Job[] {
       name: 'evaluation_run',
       schedule_hint: 'on release candidate',
       run: () => runEvaluationRun(deps),
+    },
+    {
+      name: 'decision_quality_metrics',
+      schedule_hint: 'hourly',
+      run: () => runDecisionQualityMetrics(deps),
     },
     {
       name: 'data_lifecycle_scan',
@@ -185,6 +190,37 @@ export async function runDecisionOutcomeEvaluation(deps: JobDependencies): Promi
     { decisions_evaluated: evaluated, decisions_still_pending: pending },
     deps.clock,
   );
+}
+
+/**
+ * Online decision-quality metrics (phase 01 §18, phase 05 §16, phase 11 §16).
+ *
+ * The offline evaluation harness gates a release candidate against a fixed
+ * dataset; this is its online counterpart, recomputed periodically from every
+ * decision actually recorded across every learner. Same metric definitions
+ * (`computeDecisionQualityMetrics`), live data instead of a static dataset —
+ * the "online monitoring after release" phase 11 §16 asks for, without adding
+ * a new telemetry category.
+ */
+export async function runDecisionQualityMetrics(deps: JobDependencies): Promise<JobReport> {
+  const learners = await deps.store.learnerStates.listLearnerIds();
+  const records: DecisionQualityRecord[] = [];
+
+  for (const learnerId of learners) {
+    const decisions = await deps.store.decisions.listByLearner(learnerId);
+    for (const decision of decisions) {
+      records.push({
+        decision,
+        outcome: decision.outcome_ref,
+        prerequisite_respected: !decision.constraints.some(
+          (constraint) => constraint.code === 'prerequisite_unmet' && constraint.blocking,
+        ),
+      });
+    }
+  }
+
+  const metrics = computeDecisionQualityMetrics(records);
+  return report('decision_quality_metrics', 'ok', metrics.decisions, { ...metrics }, deps.clock);
 }
 
 /** Cost observability roll-up by dimension (master §22, phase 09 §19). */

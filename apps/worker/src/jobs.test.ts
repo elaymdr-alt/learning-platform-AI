@@ -5,7 +5,7 @@ import { isErr } from '@lpa/shared-kernel';
 import type { DataLifecyclePolicy } from '@lpa/contracts';
 import { FIXTURE_IDS, makeEvidence, makeLearnerState, makeWorkflowInstance } from '@lpa/test-support';
 
-import { buildJobs, runCostAggregation, runDataLifecycleScan, runDecisionOutcomeEvaluation, runEvaluationRun, runRetentionScan, runWorkflowRecovery, type JobDependencies } from './jobs.js';
+import { buildJobs, runCostAggregation, runDataLifecycleScan, runDecisionOutcomeEvaluation, runDecisionQualityMetrics, runEvaluationRun, runRetentionScan, runWorkflowRecovery, type JobDependencies } from './jobs.js';
 import { composeWorker } from './wiring.js';
 
 /**
@@ -78,6 +78,40 @@ describe('evaluate_decision_outcomes job (phase 01 §18)', () => {
     expect(stored?.outcome_ref).not.toBeNull();
     expect(stored?.outcome_ref?.accepted).toBe(true);
     expect(stored?.outcome_ref?.evidence_refs).toContain(newerEvidence.evidence_id);
+  });
+});
+
+describe('decision_quality_metrics job (phase 01 §18, phase 11 §16, MT-E4-08)', () => {
+  it('computes the same quality metrics online, from every recorded decision', async () => {
+    const jobDeps = await deps();
+    await jobDeps.stateService.ingestEvidence(makeEvidence({ observed_at: AGED_EVIDENCE }));
+
+    const state = await jobDeps.store.learnerStates.getCurrent(FIXTURE_IDS.learner);
+    if (state === undefined) throw new Error('state missing');
+
+    const engine = new DecisionEngine({ idGenerator: jobDeps.idGenerator });
+    const decided = engine.decide({ learnerId: FIXTURE_IDS.learner, state, now: jobDeps.clock.now() });
+    if (!decided.ok) throw new Error('decision failed');
+    await jobDeps.store.decisions.save(decided.value.decision);
+
+    const beforeOutcome = await runDecisionQualityMetrics(jobDeps);
+    expect(beforeOutcome.status).toBe('ok');
+    expect(beforeOutcome.details['decisions']).toBe(1);
+    expect(beforeOutcome.details['evaluated']).toBe(0);
+    expect(beforeOutcome.details['acceptance_rate']).toBeNull();
+
+    const newerEvidence = makeEvidence({
+      evidence_id: 'evd_0123456789abcde9',
+      observed_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    await jobDeps.stateService.ingestEvidence(newerEvidence);
+    await runDecisionOutcomeEvaluation(jobDeps);
+
+    const afterOutcome = await runDecisionQualityMetrics(jobDeps);
+    expect(afterOutcome.details['decisions']).toBe(1);
+    expect(afterOutcome.details['evaluated']).toBe(1);
+    expect(afterOutcome.details['acceptance_rate']).toBe(1);
+    expect(afterOutcome.details['prerequisite_violation_rate']).toBe(0);
   });
 });
 
@@ -255,6 +289,7 @@ describe('job scheduling surface', () => {
       'evaluate_decision_outcomes',
       'cost_aggregation',
       'evaluation_run',
+      'decision_quality_metrics',
       'data_lifecycle_scan',
       'workflow_recovery',
     ]);
@@ -264,7 +299,7 @@ describe('job scheduling surface', () => {
     expect(report?.ran_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     // The recovery sweep is a real scheduled job, not a declaration.
-    const recovery = await jobs[5]?.run();
+    const recovery = await jobs[6]?.run();
     expect(recovery?.job).toBe('workflow_recovery');
     expect(recovery?.status).toBe('ok');
   });

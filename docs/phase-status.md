@@ -29,7 +29,7 @@ traceability chain (§19).
 | Uncertainty handling: gather evidence instead of teaching | Implemented | `engine.ts` (`assessment` decision) | `intelligence.test.ts` → "asks for evidence instead of teaching when nothing is known" |
 | "Do not replan after every trivial interaction" → hold decision below the policy floor | Implemented | `engine.ts` (`hold`) | `intelligence.test.ts` → "holds instead of interrupting…" |
 | Decision traceability: outcome reference recorded when the recommendation is evaluated | Implemented | `packages/intelligence/src/outcome.ts`, `apps/worker/src/jobs.ts` | `jobs.test.ts` → `evaluate_decision_outcomes` |
-| Decision quality metrics (§18) | Implemented | `outcome.ts` (`computeDecisionQualityMetrics`) | `intelligence.test.ts` |
+| Decision quality metrics (§18) | Implemented | `outcome.ts` (`computeDecisionQualityMetrics`); surfaced online by the `decision_quality_metrics` worker job (phase 11 §16) | `intelligence.test.ts`, `jobs.test.ts` |
 | Independent `LearningDecision` records persisted with the cited state version | Implemented | migration `0002`, `@lpa/persistence` | `persistence.test.ts`, `api.test.ts` |
 | Replanning-trigger catalogue (master §14 events) | Contract only | `packages/contracts/src/events.ts` | `packages/events/src/events.test.ts` |
 
@@ -168,7 +168,7 @@ boundaries, testing architecture, CI/CD and development standards (§16–§19).
 |---|---|---|---|
 | Repository structure and module boundaries | Implemented | 19 production packages + `test-support` + 2 apps, `docs/adr/ADR-0003` | `npm run typecheck` |
 | API contracts | Implemented | `apps/api/src/app.ts` routes | `api.test.ts` (15 cases) |
-| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 265 tests |
+| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 266 tests |
 | CI/CD | Implemented | `.github/workflows/ci.yml` | CI run |
 | Cross-phase contract verification (§19) | Implemented | `packages/contracts` + phase tests | `contracts.test.ts` |
 | Migration strategy | Implemented (forward-only SQL) | `packages/persistence/migrations` | — |
@@ -185,7 +185,8 @@ agent/RAG evaluation, safety and release gates (§16–§17).
 | Adversarial case included in every dataset | Implemented | each dataset's `adversarial: true` case | `evaluation.test.ts` |
 | Release gate failing closed | Implemented | `evaluateReleaseGate`, `required_evaluator_kinds: ['recommendation','safety','assessment','teaching','agent_behavior','diagnostic','question_validation']` | `evaluation.test.ts` (3 cases), `jobs.test.ts` |
 | Reference evaluators for all seven kinds above | Implemented | `packages/evaluation/src/evaluators.ts` — each runs the real deterministic component (`@lpa/assessment` scoring, `@lpa/activities` teaching-loop transitions, `@lpa/agent-runtime` `ToolRegistry` least-privilege gate, `@lpa/learner-state` `estimateState`, a structural question-quality check grounded in the scorer's own tokenisation invariant) against recorded expectations | `evaluation.test.ts`, `jobs.test.ts` |
-| Online metrics and dashboards | Not started | — | — |
+| Online metrics | Implemented | `apps/worker` job `decision_quality_metrics` recomputes the same phase 01 §18 metrics (acceptance, mean mastery delta, unnecessary switching, prerequisite violations, repeated-gap rate, confidence calibration) from every decision recorded across every learner, on the same schedule as the other observability jobs | `jobs.test.ts` |
+| Dashboards | Not started | metrics are reported via the job log today; no visualisation layer | — |
 
 ## Phase 12 — Deployment, SRE & Operations
 
