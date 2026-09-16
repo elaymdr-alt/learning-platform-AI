@@ -12,7 +12,9 @@
     "@lpa/contracts": "*",
     "@lpa/events": "*",
     "@lpa/platform": "*",
-    "@lpa/shared-kernel": "*"
+    "@lpa/shared-kernel": "*",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.0"
   },
   "devDependencies": {
     "@lpa/test-support": "*"
