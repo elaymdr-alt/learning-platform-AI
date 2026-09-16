@@ -9,5 +9,6 @@
 export * from './repositories.js';
 export * from './accounts-repositories.js';
 export * from './in-memory.js';
+export * from './in-memory-accounts.js';
 export * from './postgres.js';
 export * from './unit-of-work.js';
