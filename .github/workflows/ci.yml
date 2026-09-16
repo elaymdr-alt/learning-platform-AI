@@ -37,6 +37,7 @@ jobs:
           test -f packages/persistence/migrations/0002_evidence_loop_and_workflow.sql
           test -f packages/persistence/migrations/0003_assessment_knowledge_agent_governance.sql
           test -f packages/persistence/migrations/0004_lifecycle_and_adapter_columns.sql
+          test -f packages/persistence/migrations/0005_accounts.sql
 
       # ADR-0006: the approved set of paid dependencies must not grow silently.
       - name: Financial gate (no unapproved paid dependency)
