@@ -104,33 +104,33 @@ export const POSTGRES_DECISION_ID = 'prv_persistence-postgres';
 
 // -------------------------------------------------------------------- helpers
 
-const text = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value));
+export const text = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value));
 
-const textOpt = (value: unknown): string | undefined =>
+export const textOpt = (value: unknown): string | undefined =>
   value === null || value === undefined ? undefined : text(value);
 
-const timestamp = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value));
+export const timestamp = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value));
 
-const timestampOpt = (value: unknown): string | undefined =>
+export const timestampOpt = (value: unknown): string | undefined =>
   value === null || value === undefined ? undefined : timestamp(value);
 
-const numeric = (value: unknown): number => (typeof value === 'number' ? value : Number(value));
+export const numeric = (value: unknown): number => (typeof value === 'number' ? value : Number(value));
 
 const numericNullable = (value: unknown): number | null =>
   value === null || value === undefined ? null : numeric(value);
 
-const flag = (value: unknown): boolean => value === true || value === 1 || value === 't' || value === 'true';
+export const flag = (value: unknown): boolean => value === true || value === 1 || value === 't' || value === 'true';
 
 const stringList = (value: unknown): string[] =>
   Array.isArray(value) ? value.map((item) => String(item)) : [];
 
-const json = <T>(value: unknown): T => value as T;
+export const json = <T>(value: unknown): T => value as T;
 
-const isUniqueViolation = (cause: unknown): boolean =>
+export const isUniqueViolation = (cause: unknown): boolean =>
   cause instanceof Error && /duplicate key|unique/i.test(cause.message);
 
 /** Adds an optional field only when the column holds a value. */
-function present(key: string, value: unknown): SqlRow {
+export function present(key: string, value: unknown): SqlRow {
   return value === null || value === undefined ? {} : { [key]: value };
 }
 
@@ -147,7 +147,7 @@ interface TableSpec<T> {
 }
 
 /** Shared SQL behaviour for one table: parameter binding, upsert, read, count. */
-class SqlTable<T> {
+export class SqlTable<T> {
   protected readonly client: SqlClient;
   private readonly spec: TableSpec<T>;
 
