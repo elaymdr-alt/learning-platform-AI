@@ -10,7 +10,7 @@ Dependency direction is downward only. `@lpa/shared-kernel` depends on nothing;
 Experience plane        apps/api            apps/worker
                               │                  │
 Learning control plane  ──────┴── @lpa/orchestration
-                                        │
+
 Identity plane           @lpa/accounts (signup, login, session — called directly by apps/api, not through orchestration)
 Learning intelligence   @lpa/learner-state  @lpa/intelligence  @lpa/curriculum  @lpa/activities
 Application services    @lpa/learning-flow (executable teaching loop over content)   @lpa/content (authored packs)
