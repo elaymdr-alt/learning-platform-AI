@@ -33,8 +33,13 @@ packages/
   events               domain event envelope + at-least-once bus with dead letters
   observability        spans, cost meter, structured logger (master §16)
   persistence          repository contracts, in-memory adapter, approval-gated
-                       PostgreSQL adapter, SQL migrations 0001-0004,
-                       learner-erasure surface, append-only lifecycle log
+                       PostgreSQL adapter, SQL migrations 0001-0005,
+                       learner-erasure surface, append-only lifecycle log,
+                       account repositories (app_user, learner_profile,
+                       user_credential, auth_session)
+  accounts             signup, login, session auth, password hashing (scrypt),
+                       learner-profile provisioning — identity plane, distinct
+                       from learner-state
   learner-state        canonical learner model (phase 04)
   curriculum           prerequisite graph, mastery gates, path generation (phase 02)
   activities           activity taxonomy + teaching loop state machine (phase 03)
@@ -71,7 +76,7 @@ ops/docker-compose.yml local topology
 
 ```bash
 npm install
-npm run verify        # typecheck + full test suite
+npm run verify        # typecheck + full test suite (301 tests)
 npm run start:api     # API on http://127.0.0.1:8080
 npm run jobs:once     # run worker jobs once
 ```
@@ -108,10 +113,17 @@ Three properties are enforced in code rather than promised in a document:
 ## Status
 
 Phases 01–13 are scaffolded and the deterministic core is implemented and tested.
-Still deferred by design (see `docs/adr/ADR-0006` and `docs/phase-status.md`): pgvector,
-every paid model provider, and the *admission* of PostgreSQL — the adapter is written
-and tested, but selecting it fails closed until an approval artefact and an ADR record
-the decision. The same rule gates every paid dependency.
+PostgreSQL is now approved and activated for local development (`prv_persistence-postgres`;
+see `docs/governance/technology-approvals.md`): the adapter runs against a real local
+PostgreSQL 16 (Docker `lpa-postgres`, port `5532`), migrations `0001`–`0005` applied,
+signup/login verified end-to-end. Still deferred by design (see `docs/adr/ADR-0006` and
+`docs/phase-status.md`): pgvector and every paid model provider — selecting either fails
+closed until an approval artefact and an ADR record the decision. The same rule gates
+every paid dependency, and staging/production PostgreSQL provisioning remains undone.
+
+Account signup, login, session-based auth and learner-profile provisioning
+(`@lpa/accounts`, `/v1/auth/*`) are implemented and tested against both the in-memory
+and PostgreSQL adapters — see `docs/phase-status.md` (Phase 07).
 
 The phase 07 §17 data lifecycle (retention → archival → erasure) is implemented
 against both adapters: an inactive learner is archived by a versioned, boot-validated
@@ -127,6 +139,6 @@ assignment plus shadow evaluation of a candidate policy version on live decision
 read path has in-process concurrency tests.
 
 Known gaps, stated plainly: there is no learner-facing UI and no deployed environment.
-The PostgreSQL adapter exists, is tested against a fake `SqlClient`, and still refuses
-to be selected until the ADR-0006 approval artefact is recorded; no real database has
-been exercised.
+The PostgreSQL adapter is approved and activated locally (Docker `lpa-postgres`), but
+staging and production have no provisioned database yet, and backup/restore has not
+been rehearsed.

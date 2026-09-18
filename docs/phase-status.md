@@ -121,9 +121,10 @@ consistency and recovery (§16–§18).
 | Append-only evidence and event stores | Implemented | in-memory adapter invariants | `persistence.test.ts` |
 | Versioned state snapshots (history never overwritten) | Implemented | `learner_state_snapshot` | `persistence.test.ts` |
 | Transactional outbox (no phantom events) | Implemented (ordering contract) | `packages/persistence/src/unit-of-work.ts` | `persistence.test.ts` → commit/failure/serialisation |
-| Physical schema for all 20+ canonical entities | Implemented (DDL) | `packages/persistence/migrations/0001–0004` | applied by the PostgreSQL adapter |
+| Physical schema for all 20+ canonical entities | Implemented (DDL) | `packages/persistence/migrations/0001–0005` | applied by the PostgreSQL adapter |
 | PostgreSQL adapter (row mappings, append-only invariants, erasure) | Implemented behind ADR-0006 | `packages/persistence/src/postgres.ts` (`createPostgresDataStore`) | `postgres.test.ts` (13 cases: gate, round-trips, DDL/mapping agreement, SQL invariants, purge); `platform.test.ts` |
-| Postgres **driver** binding and live-database verification | Deferred | `prv_persistence-postgres` stays `deferred`; the adapter takes a `SqlClient` port | `platform.test.ts` → approved set asserted |
+| Postgres **driver** binding and live-database verification | Implemented | `prv_persistence-postgres` is `approved` (`docs/governance/technology-approvals.md`); real `pg` driver bound via `createPgSqlClient`, verified against a live local PostgreSQL (`lpa-postgres`, port `5532`) | `platform.test.ts` → approved set asserted; `pg-client.smoke.ts` |
+| Account system entities (`app_user`, `learner_profile`, `user_credential`, `auth_session`) — signup, login, session auth, learner-profile provisioning | Implemented | migration `0005`, `packages/persistence/src/postgres-accounts.ts` and `in-memory-accounts.ts`, `@lpa/accounts` (`hashing.ts`, `auth-service.ts`), `/v1/auth/*` routes | `postgres-accounts.test.ts`, `in-memory-accounts.test.ts`, `accounts` package's `hashing.test.ts` and `auth-service.test.ts`, `api.test.ts` |
 | Vector storage (pgvector, HNSW) | Deferred (DDL present, commented) | migration `0003` end block | `platform.test.ts` |
 | Retention/archival/deletion policy (§17) | Implemented (in-memory; dry-run by default) | `packages/contracts/src/lifecycle.ts`, `apps/worker/src/jobs.ts` (`data_lifecycle_scan`), `InMemoryDataStore.purgeLearner`, `LearnerStateService.archiveLearner` | `jobs.test.ts` → lifecycle cases, `persistence.test.ts` → erasure, `platform.test.ts` → policy guard |
 | Lifecycle policy versioned and validated at boot | Implemented | `DataLifecyclePolicySchema`, `LPA_LIFECYCLE_*` config + cross-field guard | `contracts.test.ts`, `platform.test.ts` |
@@ -168,7 +169,7 @@ boundaries, testing architecture, CI/CD and development standards (§16–§19).
 |---|---|---|---|
 | Repository structure and module boundaries | Implemented | 19 production packages + `test-support` + 2 apps, `docs/adr/ADR-0003` | `npm run typecheck` |
 | API contracts | Implemented | `apps/api/src/app.ts` routes | `api.test.ts` (15 cases) |
-| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 266 tests |
+| Testing pyramid | Implemented | unit (colocated), contract, workflow, integration (HTTP), concurrency/load (in-process), adversarial (evaluation dataset) | `npm test` → 301 tests |
 | CI/CD | Implemented | `.github/workflows/ci.yml` | CI run |
 | Cross-phase contract verification (§19) | Implemented | `packages/contracts` + phase tests | `contracts.test.ts` |
 | Migration strategy | Implemented (forward-only SQL) | `packages/persistence/migrations` | — |
@@ -203,7 +204,7 @@ contract (§16–§18).
 | Recovery of incomplete workflows after restart | Implemented (engine + scheduled sweeper) | `WorkflowEngine.resume`, `packages/orchestration/src/recovery.ts`, worker job `workflow_recovery` | `orchestration.test.ts`, `recovery.test.ts` (6 cases), `jobs.test.ts` |
 | Concurrency and load behaviour of the read path (§16) | Implemented (in-process, no deployed environment) | `apps/api/src/load.test.ts` | `load.test.ts` (6 cases) → operational burst, bulk authorization, learner-state isolation under concurrent enrolment, duplicate evidence never double-counted, end-to-end teaching loop for several learners at once |
 | SLOs, alerting, backup/restore procedures | Documented only | `docs/operations/runbook.md` | — |
-| Admission of a production database | Deferred | `prv_persistence-postgres` (driver binding only; the adapter is implemented and tested) | `platform.test.ts`, `postgres.test.ts` |
+| Admission of a production database | Implemented for local development | `prv_persistence-postgres` is `approved`; activated against a local PostgreSQL 16 via Docker (`lpa-postgres`, port `5532`) — staging/production database provisioning remains undone | `platform.test.ts`, `postgres.test.ts`, `docs/operations/runbook.md` |
 
 ## Phase 13 — MLOps, Continuous Improvement & System Evolution
 
@@ -229,10 +230,12 @@ lifecycle (§16–§17).
 
 1. **Any real model provider.** Every AI-capable path is contract + deterministic
    stub. Teacher Agents cannot yet teach; assessment items cannot yet be generated.
-2. **A live PostgreSQL.** The adapter, row mappings, SQL invariants and erasure now
-   exist and are tested against a fake `SqlClient`, and the DDL is complete — but no
-   real `pg` driver is bound and no database has been exercised. `withTx` gives
-   atomicity only when the client provides `transaction`. pgvector remains deferred.
+2. **A production-grade PostgreSQL deployment.** `prv_persistence-postgres` is
+   approved and activated: the real `pg` driver is bound, migrations `0001`–`0005`
+   run against a local PostgreSQL 16 (Docker `lpa-postgres`, port `5532`), and
+   signup/login have been verified end-to-end against it. What remains is
+   staging/production provisioning, backup/restore rehearsal, and pgvector, which
+   stays deferred.
 3. **A learner-facing UI.** The experience plane is HTTP + SSE only.
 4. **Production SRE.** No deployed environment, no dashboards, no alerting, no
    backup/restore rehearsal. `docs/operations/runbook.md` documents the intent.

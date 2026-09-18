@@ -11,6 +11,7 @@ Experience plane        apps/api            apps/worker
                               │                  │
 Learning control plane  ──────┴── @lpa/orchestration
                                         │
+Identity plane           @lpa/accounts (signup, login, session — called directly by apps/api, not through orchestration)
 Learning intelligence   @lpa/learner-state  @lpa/intelligence  @lpa/curriculum  @lpa/activities
 Application services    @lpa/learning-flow (executable teaching loop over content)   @lpa/content (authored packs)
 Assessment/evaluation   @lpa/assessment     @lpa/evaluation     @lpa/experimentation
@@ -25,7 +26,8 @@ Platform foundation     @lpa/platform  @lpa/governance  @lpa/observability  @lpa
 | `@lpa/contracts` | knowledge/data | every cross-plane schema from phases 01–09 and the master (evidence, state, decisions, curriculum, activity, assessment, knowledge, agent, workflow, observability, cost, governance, evaluation) | contain behaviour, I/O or persistence |
 | `@lpa/events` | knowledge/data | the domain event catalogue, envelope factory, in-memory bus with dead-lettering and per-subscriber idempotency | be the source of truth for state |
 | `@lpa/observability` | foundation | tracer/span contract, structured logger, cost meter, budget evaluation, model routing by task class | block work in `observe` mode |
-| `@lpa/persistence` | knowledge/data | repository contracts, in-memory adapter, the approval-gated PostgreSQL adapter (row mappings, SQL invariants, `purgeLearner`), unit of work with transactional outbox, SQL migrations 0001–0004, learner-erasure surface and the append-only lifecycle log | compute domain values; own connection management (the `SqlClient` port is bound by the composition root) |
+| `@lpa/persistence` | knowledge/data | repository contracts, in-memory adapter, the approval-gated PostgreSQL adapter (row mappings, SQL invariants, `purgeLearner`), unit of work with transactional outbox, SQL migrations 0001–0005, learner-erasure surface, the append-only lifecycle log, and the account repositories (`app_user`, `learner_profile`, `user_credential`, `auth_session`) in both the in-memory and PostgreSQL adapters | compute domain values; own connection management (the `SqlClient` port is bound by the composition root) |
+| `@lpa/accounts` | identity | signup, password hashing (scrypt) and verification, login, session issuance/validation/logout, learner-profile provisioning on first login | call a model; own canonical learning-domain state — that is `@lpa/learner-state`, which stays a distinct plane keyed by `learner_id` once one exists |
 | `@lpa/learner-state` | intelligence | **the only write path to canonical learner state**, deterministic estimation, retention decay, snapshot versioning, archival closing snapshots | call a model, accept a proposed state without evidence |
 | `@lpa/curriculum` | intelligence | prerequisite graph, cycle rejection, mastery gates, path generation and revision | mutate learner state, teach |
 | `@lpa/activities` | intelligence | activity taxonomy and selection rules, deterministic teaching loop | produce evidence directly |

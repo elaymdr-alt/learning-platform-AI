@@ -4,10 +4,10 @@
 
 | Environment | Persistence | Model provider | Purpose |
 |---|---|---|---|
-| local | memory | stub | development, tests, evaluation runs |
-| development | memory or postgres (adapter ready, selection deferred) | stub | shared integration work |
-| staging | postgres (adapter ready, selection deferred) | approved provider | release candidate validation |
-| production | postgres (adapter ready, selection deferred) | approved provider | learner-facing |
+| local | memory, or postgres (approved and activated — local PostgreSQL 16 via Docker, container `lpa-postgres`, port `5532`) | stub | development, tests, evaluation runs |
+| development | memory or postgres (approved; same local PostgreSQL 16 Docker setup as `local` today — no separate development database provisioned yet) | stub | shared integration work |
+| staging | postgres (approved; not yet provisioned) | approved provider | release candidate validation |
+| production | postgres (approved; not yet provisioned) | approved provider | learner-facing |
 
 Configuration is environment-specific and validated at boot
 (`packages/platform/src/config.ts`). Production cannot start on the in-memory
@@ -18,7 +18,7 @@ failures, not runtime surprises.
 
 ```bash
 npm install
-npm run verify            # typecheck + 266 tests
+npm run verify            # typecheck + 301 tests
 npm run start:api         # API on http://127.0.0.1:8080 (LPA_API_PORT)
 npm run jobs:once         # run the worker jobs once and exit
 ```
@@ -139,22 +139,32 @@ version (`@lpa/governance`) — not something the router does by itself.
 
 The adapter is written and tested (`packages/persistence/src/postgres.ts`,
 `postgres.test.ts`): row mappings round-trip, snapshots and evidence are insert-only,
-and an erasure deletes every learner-scoped row. What is deliberately absent is
-*admission*:
+and an erasure deletes every learner-scoped row.
 
 The adapter's mappings and the DDL are checked against each other statically (the
 DDL-vs-mapping case in `postgres.test.ts`): the check found two columns the adapter
 wrote that no migration created, and migration `0004` now declares them.
 
-1. `POSTGRES_DECISION_ID` (`prv_persistence-postgres`) is still recorded as `deferred`,
-   so `createPostgresDataStore` returns `NOT_IMPLEMENTED` unless an approval artefact —
-   decision id, approver, timestamp and rationale — is supplied. A malformed or
+`prv_persistence-postgres` is now `approved` (`packages/platform/src/technology-decisions.ts`:
+`decision_status` and `cost_approval_status` both `approved`; see
+`docs/governance/technology-approvals.md` for the recorded approval artefact). Admission
+still requires two independent governance acts, both now satisfied for local
+development:
+
+1. The static flip above, plus an approval artefact (decision id, approver, timestamp,
+   rationale) supplied to `createPostgresDataStore` — normally via
+   `LPA_APPROVALS_FILE` (default `./config/approvals.json`, git-ignored operational
+   data, loaded by `apps/api`/`apps/worker`'s composition root). A malformed or
    unknown artefact is refused as `VALIDATION_FAILED` / `NOT_FOUND` before the gate is
    even consulted.
-2. Selecting `LPA_PERSISTENCE_ADAPTER=postgres` therefore fails at boot, by design.
-3. The adapter takes a `SqlClient` port, not a `pg` pool: binding the real driver,
-   running migrations `0001–0004`, and rehearsing purge/restore are the operator steps
-   that remain before a database carries learner data.
+2. With both satisfied, `LPA_PERSISTENCE_ADAPTER=postgres` now boots successfully.
+   The adapter takes a `SqlClient` port; `createPgSqlClient` (`packages/persistence/src/pg-client.ts`)
+   binds the real `pg` driver. Locally this points at `lpa-postgres`
+   (Docker, PostgreSQL 16, port `5532`, `DATABASE_URL` in `.env.example`), with
+   migrations `0001–0005` applied and signup/login verified end-to-end against it.
+3. What remains before a database carries real learner data: staging/production
+   provisioning (no database exists in those environments yet), and rehearsing
+   backup/restore.
 
 ## Known operational gaps
 
@@ -163,7 +173,9 @@ wrote that no migration created, and migration `0004` now declares them.
 - No scheduler for `apps/worker` beyond an interval loop.
 - No soak testing against a deployed environment: the read and write paths have
   in-process concurrency tests only.
-- No live database: the PostgreSQL adapter has never run against a real `pg` client, so
-  `purgeLearner` and `withTx` atomicity are verified by contract, not by observation.
+- No staging/production database: the PostgreSQL adapter now runs against a real `pg`
+  client locally (`lpa-postgres`), with signup/login verified end-to-end, but
+  `purgeLearner` and `withTx` atomicity have only been observed there, not in a
+  deployed environment.
 - No experiment has been registered against live traffic; experimentation is tested
   in-process only.
