@@ -230,6 +230,13 @@ async function routeRequest(
       : { status: 200, body: { state: state.value } };
   }
 
+  if (method === 'GET' && suffix === '/evidence') {
+    const limitParam = url.searchParams.get('limit');
+    const limit = limitParam === null ? 20 : Math.min(Math.max(Number(limitParam) || 20, 1), 100);
+    const evidence = await deps.store.evidence.listByLearner(learnerId, { limit });
+    return { status: 200, body: { evidence } };
+  }
+
   if (method === 'POST' && suffix === '/evidence') {
     const body = await readJson(req);
     if (isErr(body)) return { status: 400, body: { error: body.error } };
