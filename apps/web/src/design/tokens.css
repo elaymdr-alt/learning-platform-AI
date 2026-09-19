@@ -1,0 +1,160 @@
+/*
+ * NovaLearn design tokens.
+ *
+ * Every value in this file is a transcription of
+ * `design-system/novalearn/MASTER.md` (sections "Colors", "Typography",
+ * "Spacing & radius"). This is not a design pass: do not add colors, fonts,
+ * sizes or effects here that MASTER.md does not specify, and do not change a
+ * value here without changing MASTER.md first.
+ *
+ * Tailwind v4 is CSS-first: the `@theme` block below both declares the custom
+ * properties and generates the matching utilities (`bg-background`,
+ * `text-accent`, `font-heading`, `text-display`, `p-5`, `rounded-lg`, ...).
+ * Components consume those utilities — never raw hex or px values.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* `static` (not a plain `@theme`) is deliberate: Tailwind v4 tree-shakes theme
+   variables that no generated utility happens to reference, which would drop
+   tokens that components legitimately read as `var(--text-display)` — and would
+   break the MASTER.md-name aliases below. `static` emits all of them, always. */
+@theme static {
+  /* --- Colors: dark luxury (default — this product is dark-mode-first) --- */
+  --color-background: #0a0908; /* near-black, warmer than pure #000 */
+  --color-foreground: #f5f1e8; /* warm off-white, not clinical #FFF */
+  --color-card: rgba(255, 255, 255, 0.04);
+  --color-card-foreground: #f5f1e8;
+  --color-border: rgba(245, 241, 232, 0.12);
+  --color-muted: rgba(255, 255, 255, 0.06);
+  --color-muted-foreground: #a8a197;
+
+  --color-primary: #f5f1e8; /* text-weight primary, not a saturated hue */
+  --color-on-primary: #0a0908;
+  --color-accent: #c9a227; /* gold — the one saturated color in the system */
+  --color-on-accent: #0a0908;
+  --color-secondary: #6b6459; /* de-emphasized text/icons */
+  --color-on-secondary: #f5f1e8;
+
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-ring: #c9a227;
+
+  --color-success: #4d7c0f; /* muted olive-green, stays inside the palette's warmth */
+
+  /* --- Typography: Classic Elegant (Playfair Display + Inter) --- */
+  --font-heading: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Fluid scale — holds from 375px to 1440px+. */
+  --text-display: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); /* hero-scale headings only */
+  --text-h1: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-h2: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+  --text-h3: 1.25rem;
+  --text-body: 1rem; /* 16px floor — never smaller for body copy */
+  --text-small: 0.875rem; /* metadata, captions, helper text only */
+
+  /* MASTER.md calls these --line-height-*; Tailwind v4's line-height namespace
+     is --leading-*, so they are declared here under the namespace that
+     generates `leading-heading` / `leading-body`, and aliased to the MASTER.md
+     names in the :root block below. Values are unchanged. */
+  --leading-heading: 1.2;
+  --leading-body: 1.5;
+
+  /* --- Spacing & radius: density 6/10 (dashboard-leaning) ---
+     MASTER.md calls these --space-*; Tailwind v4's spacing namespace is
+     --spacing-*, so they are declared here under the namespace that generates
+     `p-4` / `gap-5` / `mt-7`, and aliased to the MASTER.md names below. */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px; /* cards, modals */
+  --radius-full: 9999px; /* pills, avatars */
+}
+
+/* MASTER.md's own property names, aliased onto the Tailwind namespaces above
+   so hand-written CSS can use either spelling and never drift out of sync. */
+:root {
+  --line-height-heading: var(--leading-heading);
+  --line-height-body: var(--leading-body);
+
+  --space-1: var(--spacing-1);
+  --space-2: var(--spacing-2);
+  --space-3: var(--spacing-3);
+  --space-4: var(--spacing-4);
+  --space-5: var(--spacing-5);
+  --space-6: var(--spacing-6);
+  --space-7: var(--spacing-7);
+  --space-8: var(--spacing-8);
+}
+
+/* Light mode exists for accessibility preference / low-vision users, not as the
+   primary experience. Do not design screens against light values first.
+   Unlayered + higher specificity, so it overrides the @theme layer at runtime
+   without rebuilding any utility. */
+:root[data-theme='light'] {
+  --color-background: #fafaf9;
+  --color-foreground: #0c0a09;
+  --color-card: #ffffff;
+  --color-card-foreground: #0c0a09;
+  --color-border: #d6d3d1;
+  --color-muted: #e8ecf0;
+  --color-muted-foreground: #475569;
+  --color-primary: #1c1917;
+  --color-on-primary: #ffffff;
+  --color-accent: #a16207; /* the un-inverted source accent */
+  --color-on-accent: #ffffff;
+  --color-secondary: #44403c;
+  --color-on-secondary: #ffffff;
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-ring: #1c1917;
+  --color-success: #15803d;
+}
+
+/* Base layer sets the document defaults so unstyled elements never fall back to
+   browser default black-on-white. */
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    line-height: var(--leading-heading);
+  }
+  /* Accessibility gate: every interactive element keeps a visible focus ring. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

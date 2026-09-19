@@ -1,3 +1,7 @@
+/// <reference types="vite/client" />
+// Design tokens first, so every later stylesheet/utility layers on top of them.
+import './design/tokens.css';
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
