@@ -18,6 +18,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:api": "tsx watch apps/api/src/main.ts",
     "dev:worker": "tsx apps/worker/src/main.ts",
+    "dev:web": "npm run dev --workspace=@lpa/web",
     "start:api": "tsx apps/api/src/main.ts",
     "jobs:once": "tsx apps/worker/src/main.ts",
     "verify": "npm run typecheck && npm run test"
