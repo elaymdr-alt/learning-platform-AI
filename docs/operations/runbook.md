@@ -30,8 +30,12 @@ curl -s localhost:8080/health
 curl -s localhost:8080/v1/domains | head -c 200
 ```
 
-Learner-scoped routes require the caller to present the learner identity it acts
-for (`x-learner-id`), and reject any mismatch.
+Learner-scoped routes accept either an `Authorization: Bearer <session-token>` from
+`/v1/auth/login`, or the legacy `x-learner-id` header naming the learner it acts for,
+rejecting any mismatch. The header path was extended, not replaced, by the session
+mechanism: it remains a fully-privileged, unauthenticated bypass — anyone who knows
+or guesses a `learner_id` can act as that learner via the header alone, no session
+required. See Known operational gaps.
 
 ## Streaming
 
@@ -139,7 +143,10 @@ version (`@lpa/governance`) — not something the router does by itself.
 
 The adapter is written and tested (`packages/persistence/src/postgres.ts`,
 `postgres.test.ts`): row mappings round-trip, snapshots and evidence are insert-only,
-and an erasure deletes every learner-scoped row.
+and `purgeLearner` deletes the learning-domain rows it targets (evidence, events,
+decisions, activities, paths, plans, agent executions, workflows, state snapshots) —
+it does not yet delete the identity tables (`app_user`, `learner_profile`,
+`user_credential`, `auth_session`) this plan activated; see Known operational gaps.
 
 The adapter's mappings and the DDL are checked against each other statically (the
 DDL-vs-mapping case in `postgres.test.ts`): the check found two columns the adapter
@@ -179,3 +186,13 @@ development:
   deployed environment.
 - No experiment has been registered against live traffic; experimentation is tested
   in-process only.
+- Erasure (`purgeLearner`, both adapters) does not delete `app_user`, `learner_profile`,
+  `user_credential` or `auth_session` — an erased learner's account, email, password
+  hash and any live sessions survive the erasure it's supposed to complete. Tracked as
+  a follow-up; `LPA_LIFECYCLE_DRY_RUN` defaults `true` and no environment holds real
+  learner data yet, so this is not an active exposure.
+- The legacy `x-learner-id` header is a fully-privileged, unauthenticated bypass of the
+  new session-based auth: it was extended, not replaced (deliberate, see the plan's
+  Global Constraints), so any caller who supplies a `learner_id` can act as that
+  learner without ever authenticating. No kill switch exists yet to disable the header
+  path independently.

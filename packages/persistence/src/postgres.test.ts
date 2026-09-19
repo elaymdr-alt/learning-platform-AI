@@ -26,6 +26,7 @@ import {
   type SqlClient,
   type SqlRow,
 } from './postgres.js';
+import { createPostgresAccountStore } from './postgres-accounts.js';
 
 /**
  * PostgreSQL adapter — phase 07 §16, ADR-0006.
@@ -383,6 +384,7 @@ function migrationColumns(): Map<string, Set<string>> {
     '0002_evidence_loop_and_workflow.sql',
     '0003_assessment_knowledge_agent_governance.sql',
     '0004_lifecycle_and_adapter_columns.sql',
+    '0005_accounts.sql',
   ];
   const tables = new Map<string, Set<string>>();
   for (const file of files) {
@@ -419,6 +421,36 @@ describe('DDL and adapter mappings agree (phase 07 §16)', () => {
     await store.sources.saveSource(SOURCE);
     await store.costs.append(COST);
     await store.lifecycle.append(LIFECYCLE);
+
+    const accounts = createPostgresAccountStore(pg);
+    const testUser = {
+      user_id: 'usr_ddltest00000001',
+      email: 'ddltest@example.com',
+      display_name: 'DDL Test',
+      status: 'active' as const,
+      created_at: FIXTURE_INSTANT,
+    };
+    await accounts.users.create(testUser);
+    await accounts.credentials.set({
+      user_id: testUser.user_id,
+      password_hash: 'scrypt$0000$0000',
+      password_updated_at: FIXTURE_INSTANT,
+    });
+    await accounts.sessions.create({
+      session_id: 'ath_ddltest00000001',
+      user_id: testUser.user_id,
+      issued_at: FIXTURE_INSTANT,
+      expires_at: FIXTURE_INSTANT,
+      revoked_at: null,
+    });
+    await accounts.learnerProfiles.create({
+      learner_id: 'lrn_ddltest00000001',
+      user_id: testUser.user_id,
+      timezone: 'UTC',
+      preferences: {},
+      status: 'active',
+      created_at: FIXTURE_INSTANT,
+    });
 
     const schema = migrationColumns();
     expect(schema.size).toBeGreaterThan(20);

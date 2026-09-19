@@ -125,11 +125,19 @@ Account signup, login, session-based auth and learner-profile provisioning
 (`@lpa/accounts`, `/v1/auth/*`) are implemented and tested against both the in-memory
 and PostgreSQL adapters — see `docs/phase-status.md` (Phase 07).
 
+The legacy `x-learner-id` header remains an unauthenticated, fully-privileged bypass
+of this session mechanism — it was extended, not replaced (see
+`docs/operations/runbook.md`'s Known operational gaps).
+
 The phase 07 §17 data lifecycle (retention → archival → erasure) is implemented
 against both adapters: an inactive learner is archived by a versioned, boot-validated
 policy; a long-archived learner is erased, and the erasure is recorded on an
 append-only lifecycle log so it stays auditable after the data is gone. Erasure runs
 only when `LPA_LIFECYCLE_DRY_RUN=false`.
+
+Erasure does not yet delete the identity tables this plan activated (`app_user`,
+`learner_profile`, `user_credential`, `auth_session`) — only learning-domain rows are
+covered today; see `docs/operations/runbook.md`.
 
 Also implemented beyond the scaffold: the phase 02 review policy and pacing execute
 against real retention signals (`@lpa/learning-flow`), the phase 12 §17 recovery sweep
@@ -142,3 +150,6 @@ Known gaps, stated plainly: there is no learner-facing UI and no deployed enviro
 The PostgreSQL adapter is approved and activated locally (Docker `lpa-postgres`), but
 staging and production have no provisioned database yet, and backup/restore has not
 been rehearsed.
+Erasure does not yet cover the new account/session tables, and the legacy
+`x-learner-id` header remains a full authentication bypass alongside session auth —
+see `docs/operations/runbook.md` for both.
