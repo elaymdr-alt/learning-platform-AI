@@ -1,0 +1,50 @@
+/// <reference types="vite/client" />
+
+export class ApiError extends Error {
+  public readonly code: string;
+  public readonly status: number;
+  public readonly retryable: boolean;
+
+  public constructor(status: number, code: string, message: string, retryable: boolean) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
+
+const BASE_URL = import.meta.env['VITE_API_BASE_URL'] ?? 'http://localhost:8080';
+
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  // Imported lazily inside the function (not at module top) to avoid a
+  // circular-import edge case between api-client.ts and auth-store.ts should
+  // either ever need to reference the other more deeply; both are tiny
+  // modules today, so this is defensive, not currently load-bearing.
+  const { useAuthStore } = await import('./auth-store.js');
+  const token = useAuthStore.getState().token;
+
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    ...(init.headers as Record<string, string> | undefined),
+    ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+  };
+
+  const response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
+
+  if (response.status === 204) return undefined as T;
+
+  const body: unknown = await response.json().catch(() => undefined);
+
+  if (!response.ok) {
+    const error = (body as { error?: { code?: string; message?: string; retryable?: boolean } } | undefined)?.error;
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'UNKNOWN',
+      error?.message ?? `request to ${path} failed with status ${response.status}`,
+      error?.retryable ?? false,
+    );
+  }
+
+  return body as T;
+}

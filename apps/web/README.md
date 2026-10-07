@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NovaLearn Web App (`@lpa/web`)
 
-## Getting Started
+The learner-facing frontend: signup and login, the signed-in app shell, and the
+dashboard. This is the phase-1 foundation — the routing and data layer are real,
+and every screen behind the nav that isn't built yet renders `ComingSoonPage`
+rather than a dead link.
 
-First, run the development server:
+## What works today
+
+- **Auth** — signup, login, logout. The session is persisted to `localStorage`
+  by Zustand and restored on reload, so a refresh does not sign you out.
+- **Routing** — `/login` and `/signup` are public and bounce a signed-in visitor
+  to the dashboard; `/app/**` requires a session; unknown routes resolve to the
+  dashboard rather than a browser error page.
+- **Dashboard** — greeting, one mastery card per domain, an on-demand "what
+  should I do next" recommendation with its rationale, and recent evidence.
+
+`Explore`, `AI Tutor`, `Progress` and `Community` are real routes that render a
+placeholder. `My Learning` redirects to the dashboard, because in this phase the
+dashboard *is* the learner's course list.
+
+## Tech stack
+
+| Concern | Choice |
+| --- | --- |
+| Build | Vite 8 + `@vitejs/plugin-react` |
+| UI | React 19 |
+| Styling | Tailwind CSS 4 (`@tailwindcss/vite`, tokens declared in `src/design/tokens.css`) |
+| Routing | react-router-dom 7 (`BrowserRouter` + nested `Routes`) |
+| Server state | TanStack Query 5 |
+| Client state | Zustand 5 (`persist` middleware), auth only |
+| Validation | Zod 4, hand-run on submit — there is **no** React Hook Form |
+| Icons | `@phosphor-icons/react`, deep imports only |
+
+There is no shadcn/ui and no lucide. UI primitives live in `src/components/`
+and are hand-written; the only ones that exist today are `Button`, `Card`,
+`EmptyState`, `ErrorBanner`, `Spinner`, `TextField`, `AppShell`,
+`ProtectedRoute`, `MasteryCard`, `NextActionCard` and `RecentEvidenceList`. If a
+component isn't there yet, compose it from these rather than importing one.
+
+Icons are imported per-icon (`@phosphor-icons/react/BookOpen`) instead of from
+the barrel, so the bundler never walks a re-export of ~1,500 icons.
+
+## Project structure
+
+```
+apps/web/
+├── src/
+│   ├── components/       # UI primitives + feature components, most with a .test.tsx
+│   ├── pages/            # Route components (Login, Signup, Dashboard, ComingSoon)
+│   ├── lib/
+│   │   ├── api-client.ts # fetch wrapper, ApiError, retryability
+│   │   ├── auth-store.ts # Zustand persisted session
+│   │   ├── session.ts    # signIn / signUp orchestration
+│   │   ├── queries.ts    # TanStack Query hooks
+│   │   └── validation.ts # Zod schemas + error flattening
+│   ├── design/tokens.css # Tailwind 4 @theme tokens
+│   ├── App.tsx           # Route tree
+│   └── main.tsx
+└── vite.config.ts        # Vite build/dev only
+```
+Tests run from the **root** `vitest.config.ts`, which declares two projects: a
+`node` environment for the packages and `apps/api`, and a `jsdom` environment
+for `apps/web`. `apps/web/vite.config.ts` is deliberately *not* the vitest
+config — a per-app `test` block there would only ever apply to that one app.
+
+## Running it
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install          # from the repo root — this is a workspace
+npm run dev --workspace @lpa/web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Typecheck and test also run from the repo root (`npm run typecheck`,
+`npm test`); both cover every workspace, not just this app.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `http://localhost:8080` | API origin. Read once in `api-client.ts`. Matches the API's own default (`LPA_API_PORT`). |
+| `VITE_APP_NAME` | `NovaLearn` | Display name only. |
 
-## Learn More
+Copy `apps/web/.env.example` to `apps/web/.env` to override either.
 
-To learn more about Next.js, take a look at the following resources:
+## Notes for the next person
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **`GET /v1/learners/{id}/state` returns 404 for a learner with no evidence.**
+  That's the normal first-run state, not a failure: `useLearnerStateQuery`
+  folds the 404 into an empty state so the 404-vs-error decision lives in one
+  place and the page can branch on `domains.length`.
+- **`next-action` is a mutation, not a query.** It writes a server-side
+  decision, so it fires only when the user asks for a recommendation — never on
+  mount. Tests assert this.
+- **Login is two requests.** `POST /v1/auth/login` returns no learner id, and
+  every learner-scoped query needs one, so `signIn` follows up with
+  `GET /v1/auth/me`. A failed `/me` clears the session rather than leaving a
+  half-authenticated app behind.
+- **Signup returns no session either**, so `signUp` creates the account and then
+  signs in with the same credentials.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Testing
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Tests are colocated as `*.test.tsx` / `*.test.ts` next to the code they cover and
+run under Vitest + Testing Library with jsdom. The dashboard's tests stub
+`fetch` rather than mocking the query layer, so they exercise the real hooks —
+including the 404-means-empty behaviour and the requirement that a failing
+evidence feed degrades one card instead of the whole page.

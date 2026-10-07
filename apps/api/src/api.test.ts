@@ -146,6 +146,23 @@ describe('the closed learning loop over HTTP', () => {
   });
 });
 
+describe('recent evidence for the dashboard (phase 02 §16)', () => {
+  it('GET /evidence returns recent evidence for the learner, newest reasonable subset', async () => {
+    await postEvidence(makeEvidence());
+
+    const res = await fetch(`${baseUrl}/v1/learners/${LEARNER}/evidence`, { headers: auth() });
+    expect(res.status).toBe(200);
+    const body = await readJson<{ evidence: unknown[] }>(res);
+    expect(Array.isArray(body.evidence)).toBe(true);
+    expect(body.evidence.length).toBeGreaterThan(0);
+  });
+
+  it('GET /evidence rejects a learner the caller does not own', async () => {
+    const res = await fetch(`${baseUrl}/v1/learners/lrn_someoneElse/evidence`, { headers: auth() });
+    expect(res.status).toBe(401);
+  });
+});
+
 describe('review scheduling and pacing over HTTP (phase 02 §16–§17)', () => {
   /** The first authored python unit's skill — the only thing that can be reviewed. */
   const TAUGHT_SKILL = 'skl_py-values';
