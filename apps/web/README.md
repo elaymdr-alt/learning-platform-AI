@@ -46,7 +46,7 @@ the barrel, so the bundler never walks a re-export of ~1,500 icons.
 ```
 apps/web/
 ├── src/
-│   ├── components/       # UI primitives + feature components, each with a .test.tsx
+│   ├── components/       # UI primitives + feature components, most with a .test.tsx
 │   ├── pages/            # Route components (Login, Signup, Dashboard, ComingSoon)
 │   ├── lib/
 │   │   ├── api-client.ts # fetch wrapper, ApiError, retryability
@@ -57,8 +57,14 @@ apps/web/
 │   ├── design/tokens.css # Tailwind 4 @theme tokens
 │   ├── App.tsx           # Route tree
 │   └── main.tsx
-└── vite.config.ts        # Also the vitest config
+└── vite.config.ts        # Vite build/dev only
 ```
+Tests run from the **root** `vitest.config.ts`, which declares two projects: a
+`node` environment for the packages and `apps/api`, and a `jsdom` environment
+for `apps/web`. `apps/web/vite.config.ts` is deliberately *not* the vitest
+config — a per-app `test` block there would only ever apply to that one app.
+
+## Running it
 
 ## Running it
 
@@ -74,7 +80,7 @@ Typecheck and test also run from the repo root (`npm run typecheck`,
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:3000` | API origin. Read once in `api-client.ts`. |
+| `VITE_API_BASE_URL` | `http://localhost:8080` | API origin. Read once in `api-client.ts`. Matches the API's own default (`LPA_API_PORT`). |
 | `VITE_APP_NAME` | `NovaLearn` | Display name only. |
 
 Copy `apps/web/.env.example` to `apps/web/.env` to override either.
