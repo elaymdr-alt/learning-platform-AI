@@ -1,3 +1,107 @@
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+
+import { AppShell } from './components/AppShell.js';
+import { ProtectedRoute } from './components/ProtectedRoute.js';
+import { useAuthStore } from './lib/auth-store.js';
+import { ComingSoonPage } from './pages/ComingSoonPage.js';
+import { DashboardPage } from './pages/DashboardPage.js';
+import { LoginPage } from './pages/LoginPage.js';
+import { SignupPage } from './pages/SignupPage.js';
+
+/** Where a signed-in user belongs, and where an unauthenticated one does not. */
+const AUTHENTICATED_HOME = '/app/dashboard';
+const ANONYMOUS_HOME = '/login';
+
+/**
+ * Bounces a signed-in visitor away from the signed-out pages.
+ *
+ * Without this, `/login` renders a working login form to someone who already
+ * holds a token — a dead end that also risks overwriting a good session. Called
+ * as a hook rather than inlined per route so `/login` and `/signup` cannot
+ * drift apart.
+ */
+function useAnonymousOnlyRedirect(): React.JSX.Element | null {
+  const token = useAuthStore((state) => state.token);
+  return token === undefined ? null : <Navigate to={AUTHENTICATED_HOME} replace />;
+}
+
+function LoginRoute(): React.JSX.Element {
+  const navigate = useNavigate();
+  const redirect = useAnonymousOnlyRedirect();
+  if (redirect !== null) return redirect;
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
+      <LoginPage onAuthenticated={() => navigate(AUTHENTICATED_HOME, { replace: true })} />
+    </div>
+  );
+}
+
+function SignupRoute(): React.JSX.Element {
+  const navigate = useNavigate();
+  const redirect = useAnonymousOnlyRedirect();
+  if (redirect !== null) return redirect;
+
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
+      <SignupPage onAuthenticated={() => navigate(AUTHENTICATED_HOME, { replace: true })} />
+    </div>
+  );
+}
+
+/**
+ * The `*` fallback: send the user wherever their session puts them.
+ *
+ * This is also what makes the bare `/` work — there is no `/` route, so it lands
+ * here and becomes either `/login` or the dashboard. It subsumes `ProtectedRoute`
+ * for unknown URLs, which is why an unauthenticated visitor to `/app/nonsense`
+ * ends at `/login` rather than bouncing between two redirects.
+ */
+function RootRedirect(): React.JSX.Element {
+  const token = useAuthStore((state) => state.token);
+  return <Navigate to={token === undefined ? ANONYMOUS_HOME : AUTHENTICATED_HOME} replace />;
+}
+
+/**
+ * The route tree.
+ *
+ * `/app/*` is a single protected route whose element is `AppShell` wrapping a
+ * nested `<Routes>`. `AppShell` takes `children` rather than an `<Outlet />`,
+ * so the nested route table lives inside it — one `<Routes>` per level is
+ * simpler to read here than the same structure spread across layout components,
+ * and it keeps the shell renderable under a plain `MemoryRouter` in tests.
+ *
+ * `/app/learning` exists because the nav item links to it: in this phase
+ * "My Learning" *is* the dashboard, so it redirects rather than duplicating it.
+ * The four spec-deferred routes render `ComingSoonPage` instead of 404ing,
+ * because a nav item that leads nowhere reads as a broken build.
+ */
 export function App(): React.JSX.Element {
-  return <div>NovaLearn</div>;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginRoute />} />
+        <Route path="/signup" element={<SignupRoute />} />
+        <Route
+          path="/app/*"
+          element={
+            <ProtectedRoute>
+              <AppShell>
+                <Routes>
+                  <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="learning" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
+                  <Route path="explore" element={<ComingSoonPage title="Explore" />} />
+                  <Route path="tutor" element={<ComingSoonPage title="AI Tutor" />} />
+                  <Route path="progress" element={<ComingSoonPage title="Progress" />} />
+                  <Route path="community" element={<ComingSoonPage title="Community" />} />
+                  <Route path="*" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
+                </Routes>
+              </AppShell>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<RootRedirect />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
