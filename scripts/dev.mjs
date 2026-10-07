@@ -2,28 +2,57 @@
 import { execSync, spawn } from 'node:child_process';
 
 /**
- * Dev launcher: frees the target port, starts the API in watch mode on it,
- * then opens the browser once the server actually answers.
+ * Dev launcher: starts the API + the Next.js web app together,
+ * then opens the web app once both actually answer.
  *
- * The platform has no web UI yet (learner-facing UI is a deferred
- * deliverable) — this opens `/health`, the one route guaranteed to render
- * something meaningful, not a rendered app.
+ * - API  : `apps/api` via `tsx watch` on DEV_PORT (default 10000).
+ *          Health endpoint: http://localhost:<API_PORT>/health (JSON only).
+ * - WEB  : `apps/web` (Next.js) on DEV_WEB_PORT (default 3000).
+ *          Opens http://localhost:<WEB_PORT> — the real frontend.
+ *
+ * Why the old behaviour looked like a "black page":
+ * the old script only started the API and opened `/health`,
+ * which returns raw JSON, not HTML — so the browser showed
+ * a blank/dark tab instead of a UI.
  */
 
-const PORT = Number(process.env['DEV_PORT'] ?? 10000);
-const URL = `http://localhost:${PORT}/health`;
+const API_PORT = Number(process.env['DEV_PORT'] ?? process.env['LPA_API_PORT'] ?? 10000);
+const WEB_PORT = Number(process.env['DEV_WEB_PORT'] ?? 3000);
+const API_URL = `http://localhost:${API_PORT}/health`;
+const WEB_URL = `http://localhost:${WEB_PORT}`;
 
-killPort(PORT);
+killPort(API_PORT);
+killPort(WEB_PORT);
 
-const child = spawn('npx tsx watch apps/api/src/main.ts', {
+const api = spawn('npx tsx watch apps/api/src/main.ts', {
   stdio: 'inherit',
   shell: true,
-  env: { ...process.env, LPA_API_PORT: String(PORT) },
+  env: { ...process.env, LPA_API_PORT: String(API_PORT) },
 });
 
-child.on('exit', (code) => process.exit(code ?? 0));
-process.on('SIGINT', () => child.kill('SIGINT'));
-process.on('SIGTERM', () => child.kill('SIGTERM'));
+const web = spawn(`npm run dev --workspace=web -- --port=${WEB_PORT} --hostname=127.0.0.1`, {
+  stdio: 'inherit',
+  shell: true,
+  env: {
+    ...process.env,
+    NEXT_PUBLIC_API_BASE_URL: `http://localhost:${API_PORT}`,
+    VITE_API_BASE_URL: `http://localhost:${API_PORT}`,
+  },
+});
+
+for (const child of [api, web]) {
+  child.on('exit', (code) => {
+    if (code !== null && code !== 0) process.exitCode = code;
+  });
+}
+process.on('SIGINT', () => {
+  api.kill('SIGINT');
+  web.kill('SIGINT');
+});
+process.on('SIGTERM', () => {
+  api.kill('SIGTERM');
+  web.kill('SIGTERM');
+});
 
 void waitAndOpen();
 
@@ -57,21 +86,36 @@ function killPort(port) {
   }
 }
 
-async function waitAndOpen() {
-  const deadline = Date.now() + 20_000;
+async function waitFor(url, label, timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(URL);
-      if (res.ok) {
-        openBrowser(URL);
-        return;
+      const res = await fetch(url);
+      // Next.js returns HTML (200). API /health returns JSON (200).
+      if (res.ok || res.status < 500) {
+        console.log(`[dev] ${label} is up: ${url} (${res.status})`);
+        return true;
       }
     } catch {
       // server not up yet
     }
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  console.warn(`[dev] gave up waiting for ${URL} to respond; not opening the browser`);
+  console.warn(`[dev] timed out waiting for ${label}: ${url}`);
+  return false;
+}
+
+async function waitAndOpen() {
+  const apiOk = await waitFor(API_URL, 'api', 20_000);
+  if (!apiOk) {
+    console.warn(`[dev] API did not answer at ${API_URL}; still waiting for web…`);
+  }
+  const webOk = await waitFor(WEB_URL, 'web', 90_000);
+  if (webOk) {
+    openBrowser(WEB_URL);
+  } else {
+    console.warn(`[dev] gave up waiting for ${WEB_URL} to respond; not opening the browser`);
+  }
 }
 
 function openBrowser(url) {

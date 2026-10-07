@@ -11,7 +11,7 @@ import type { EvaluationHarness } from '@lpa/evaluation';
 import { computeDecisionQualityMetrics, evaluateDecisionOutcome, type DecisionQualityRecord } from '@lpa/intelligence';
 import type { LearnerStateService } from '@lpa/learner-state';
 import type { WorkflowRecoveryReport } from '@lpa/orchestration';
-import type { DataStore } from '@lpa/persistence';
+import type { AccountStore, DataStore } from '@lpa/persistence';
 import { isErr, roundTo, type Clock, type IdPrefix } from '@lpa/shared-kernel';
 
 /**
@@ -30,6 +30,7 @@ import { isErr, roundTo, type Clock, type IdPrefix } from '@lpa/shared-kernel';
 
 export interface JobDependencies {
   readonly store: DataStore;
+  readonly accounts: AccountStore;
   readonly stateService: LearnerStateService;
   readonly clock: Clock;
   readonly idGenerator: (prefix: IdPrefix) => string;
@@ -321,6 +322,7 @@ export async function runDataLifecycleScan(deps: JobDependencies): Promise<JobRe
     for (const learnerId of deleteCandidates) {
       try {
         const counts = await deps.store.purgeLearner(learnerId);
+        await deps.accounts.purgeLearner(learnerId);
         erased += 1;
         executed.push(
           lifecycleRecord(deps, {

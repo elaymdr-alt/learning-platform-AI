@@ -17,6 +17,8 @@
     "test:watch": "vitest",
     "dev": "node scripts/dev.mjs",
     "dev:api": "tsx watch apps/api/src/main.ts",
+    "dev:web": "npm run dev --workspace=web -- --port=3000 --hostname=127.0.0.1",
+    "dev:all": "node scripts/dev.mjs",
     "dev:worker": "tsx apps/worker/src/main.ts",
     "start:api": "tsx apps/api/src/main.ts",
     "jobs:once": "tsx apps/worker/src/main.ts",

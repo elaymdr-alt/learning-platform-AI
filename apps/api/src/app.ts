@@ -230,6 +230,13 @@ async function routeRequest(
       : { status: 200, body: { state: state.value } };
   }
 
+  if (method === 'GET' && suffix === '/evidence') {
+    const limitParam = url.searchParams.get('limit');
+    const limit = limitParam === null ? 20 : Math.min(Math.max(Number(limitParam) || 20, 1), 100);
+    const evidence = await deps.store.evidence.listByLearner(learnerId, { limit });
+    return { status: 200, body: { evidence } };
+  }
+
   if (method === 'POST' && suffix === '/evidence') {
     const body = await readJson(req);
     if (isErr(body)) return { status: 400, body: { error: body.error } };
@@ -559,6 +566,15 @@ async function authorize(
       };
     }
     return { ok: true, value: undefined };
+  }
+
+  // Legacy header fallback: only allowed when config explicitly permits it (default false in production).
+  // When disabled, return 401 without checking the header to close the unauthenticated bypass.
+  if (!deps.config.allow_legacy_header) {
+    return {
+      ok: false,
+      error: { code: 'UNAUTHORIZED' as ErrorCode, message: 'legacy x-learner-id header not allowed; use Authorization: Bearer <token>', retryable: false },
+    };
   }
 
   // Fallback: the original header-based check, unchanged (existing tests rely on it).

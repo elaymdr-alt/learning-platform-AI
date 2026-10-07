@@ -34,6 +34,8 @@ export const PlatformConfigSchema = z.object({
   lifecycle_delete_after_days: z.number().int().positive(),
   lifecycle_dry_run: z.boolean(),
   approvals_file: z.string().min(1).optional(),
+  /** Legacy header control — phase 07 §17, phase 10 §16. */
+  allow_legacy_header: z.boolean().optional(),
 });
 
 export type PlatformConfig = z.infer<typeof PlatformConfigSchema>;
@@ -63,6 +65,9 @@ export function loadConfig(raw: RawEnvironment): Result<PlatformConfig> {
     lifecycle_delete_after_days: toNumber(raw['LPA_LIFECYCLE_DELETE_AFTER_DAYS'], 730),
     lifecycle_dry_run: (raw['LPA_LIFECYCLE_DRY_RUN'] ?? 'true') !== 'false',
     ...(raw['LPA_APPROVALS_FILE'] === undefined ? {} : { approvals_file: raw['LPA_APPROVALS_FILE'] }),
+    ...(raw['LPA_ALLOW_LEGACY_HEADER'] === undefined
+      ? {}
+      : { allow_legacy_header: raw['LPA_ALLOW_LEGACY_HEADER'] === 'true' }),
   });
 
   if (!parsed.success) {
@@ -112,6 +117,10 @@ function crossFieldViolations(config: PlatformConfig): string[] {
   }
   if (config.lifecycle_delete_after_days <= config.lifecycle_archive_after_days) {
     violations.push('LPA_LIFECYCLE_DELETE_AFTER_DAYS must exceed LPA_LIFECYCLE_ARCHIVE_AFTER_DAYS');
+  }
+  // Production must not allow legacy x-learner-id header bypass (P0-1)
+  if (config.env === 'production' && config.allow_legacy_header === true) {
+    violations.push('production must not allow legacy x-learner-id header bypass; set LPA_ALLOW_LEGACY_HEADER=false');
   }
 
   return violations;

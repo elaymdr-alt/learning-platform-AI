@@ -21,7 +21,7 @@ let baseUrl: string;
 const LEARNER = FIXTURE_IDS.learner;
 
 beforeAll(async () => {
-  const composed = await compose({ LPA_LOG_LEVEL: 'error' });
+  const composed = await compose({ LPA_LOG_LEVEL: 'error', LPA_ALLOW_LEGACY_HEADER: 'true' });
   if (isErr(composed)) throw new Error(`composition failed: ${composed.error.message}`);
   composition = composed.value;
   running = await startServer(composition.deps, { port: 0 });
@@ -128,6 +128,21 @@ describe('the closed learning loop over HTTP', () => {
     const types = events.map((event) => event.event_type);
     expect(types).toContain('EvidenceCaptured');
     expect(types).toContain('LearnerStateUpdated');
+  });
+
+  it('GET /evidence returns recent evidence for the learner', async () => {
+    await postEvidence(makeEvidence({ evidence_id: 'evd_0123456789abcdf0' }));
+
+    const response = await fetch(`${baseUrl}/v1/learners/${LEARNER}/evidence`, { headers: auth() });
+    expect(response.status).toBe(200);
+    const body = await readJson<{ evidence: unknown[] }>(response);
+    expect(Array.isArray(body.evidence)).toBe(true);
+    expect(body.evidence.length).toBeGreaterThan(0);
+  });
+
+  it('GET /evidence rejects a learner the caller does not own', async () => {
+    const response = await fetch(`${baseUrl}/v1/learners/${FIXTURE_IDS.otherLearner}/evidence`, { headers: auth() });
+    expect(response.status).toBe(401);
   });
 });
 

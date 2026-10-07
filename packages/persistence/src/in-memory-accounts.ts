@@ -36,6 +36,15 @@ class InMemoryUserRepository implements UserRepository {
     if (current === undefined) throw new Error(`user not found: ${userId}`);
     this.byId.set(userId, { ...current, status, updated_at: new Date().toISOString() });
   }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    this.byId.delete(learnerId);
+    this.byEmail.forEach((_userId, email) => {
+      if (this.byEmail.get(email) === learnerId) {
+        this.byEmail.delete(email);
+      }
+    });
+  }
 }
 
 class InMemoryCredentialRepository implements CredentialRepository {
@@ -48,6 +57,10 @@ class InMemoryCredentialRepository implements CredentialRepository {
 
   public async getByUserId(userId: string): Promise<UserCredential | undefined> {
     return this.byUserId.get(userId);
+  }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    this.byUserId.delete(learnerId);
   }
 }
 
@@ -68,6 +81,13 @@ class InMemorySessionRepository implements SessionRepository {
     if (current === undefined) throw new Error(`session not found: ${sessionId}`);
     this.byId.set(sessionId, { ...current, revoked_at: revokedAt });
   }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    const sessions = [...this.byId.values()].filter((session) => session.user_id === learnerId);
+    for (const session of sessions) {
+      this.byId.delete(session.session_id);
+    }
+  }
 }
 
 class InMemoryLearnerProfileRepository implements LearnerProfileRepository {
@@ -85,6 +105,13 @@ class InMemoryLearnerProfileRepository implements LearnerProfileRepository {
   public async listByUser(userId: string): Promise<readonly LearnerProfile[]> {
     return [...this.byId.values()].filter((profile) => profile.user_id === userId);
   }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    const profiles = [...this.byId.values()].filter((profile) => profile.user_id === learnerId);
+    for (const profile of profiles) {
+      this.byId.delete(profile.learner_id);
+    }
+  }
 }
 
 export class InMemoryAccountStore implements AccountStore {
@@ -92,6 +119,15 @@ export class InMemoryAccountStore implements AccountStore {
   public readonly credentials = new InMemoryCredentialRepository();
   public readonly sessions = new InMemorySessionRepository();
   public readonly learnerProfiles = new InMemoryLearnerProfileRepository();
+
+  public async purgeLearner(learnerId: string): Promise<void> {
+    // Remove child rows first, then the parent; FK constraints would block deletion
+    // otherwise. `learner_id === user_id` for a learner's own account.
+    await this.sessions.purgeByLearner(learnerId);
+    await this.credentials.purgeByLearner(learnerId);
+    await this.learnerProfiles.purgeByLearner(learnerId);
+    await this.users.purgeByLearner(learnerId);
+  }
 
   public async transaction<R>(work: (store: AccountStore) => Promise<R>): Promise<R> {
     return work(this);

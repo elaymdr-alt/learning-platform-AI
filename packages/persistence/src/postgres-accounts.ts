@@ -61,6 +61,10 @@ class PostgresUserRepository extends SqlTable<UserAccount> implements UserReposi
       status,
     ]);
   }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    await this.client.query(`DELETE FROM app_user WHERE user_id = $1`, [learnerId]);
+  }
 }
 
 const CREDENTIAL_COLUMNS = ['user_id', 'password_hash', 'password_updated_at'];
@@ -91,6 +95,10 @@ class PostgresCredentialRepository extends SqlTable<UserCredential> implements C
 
   public async getByUserId(userId: string): Promise<UserCredential | undefined> {
     return this.load(userId);
+  }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    await this.client.query(`DELETE FROM user_credential WHERE user_id = $1`, [learnerId]);
   }
 }
 
@@ -134,6 +142,10 @@ class PostgresSessionRepository extends SqlTable<AuthSession> implements Session
       revokedAt,
     ]);
   }
+
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    await this.client.query(`DELETE FROM auth_session WHERE user_id = $1`, [learnerId]);
+  }
 }
 
 const LEARNER_PROFILE_COLUMNS = ['learner_id', 'user_id', 'timezone', 'preferences', 'status', 'created_at', 'updated_at'];
@@ -174,6 +186,10 @@ class PostgresLearnerProfileRepository extends SqlTable<LearnerProfile> implemen
     return this.load(learnerId);
   }
 
+  public async purgeByLearner(learnerId: string): Promise<void> {
+    await this.client.query(`DELETE FROM learner_profile WHERE user_id = $1`, [learnerId]);
+  }
+
   public async listByUser(userId: string): Promise<readonly LearnerProfile[]> {
     return this.find(`SELECT * FROM learner_profile WHERE user_id = $1`, [userId]);
   }
@@ -184,17 +200,48 @@ class PostgresAccountStore implements AccountStore {
   public readonly credentials: CredentialRepository;
   public readonly sessions: SessionRepository;
   public readonly learnerProfiles: LearnerProfileRepository;
+  private readonly supportsTransaction: boolean;
 
-  public constructor(private readonly client: SqlClient) {
+  public constructor(
+    private readonly client: SqlClient,
+    supportsTransaction: boolean = client.transaction !== undefined,
+  ) {
+    this.supportsTransaction = supportsTransaction;
     this.users = new PostgresUserRepository(client);
     this.credentials = new PostgresCredentialRepository(client);
     this.sessions = new PostgresSessionRepository(client);
     this.learnerProfiles = new PostgresLearnerProfileRepository(client);
   }
 
+  public async purgeLearner(learnerId: string): Promise<void> {
+    // Identity-plane erasure: delete child rows before the parent because the FKs
+    // in app_user point FROM credential/session/profile, and the worker invokes this
+    // method after the learning-domain `purgeLearner` has already removed learner-scoped
+    // children from other tables (cascade-friendly order, not FK-gated here).
+    await this.client.query(
+      `DELETE FROM auth_session WHERE user_id = $1`,
+      [learnerId],
+    );
+    await this.client.query(
+      `DELETE FROM user_credential WHERE user_id = $1`,
+      [learnerId],
+    );
+    await this.client.query(
+      `DELETE FROM learner_profile WHERE user_id = $1`,
+      [learnerId],
+    );
+    await this.client.query(
+      `DELETE FROM app_user WHERE user_id = $1`,
+      [learnerId],
+    );
+  }
+
   public async transaction<R>(work: (store: AccountStore) => Promise<R>): Promise<R> {
+    if (!this.supportsTransaction) return work(this);
     if (this.client.transaction === undefined) return work(this);
-    return this.client.transaction((txClient) => work(new PostgresAccountStore(txClient)));
+    return this.client.transaction((txClient) =>
+      work(new PostgresAccountStore(txClient, true)),
+    );
   }
 }
 

@@ -45,7 +45,7 @@ async function postJson(path: string, learnerId: string, body: unknown): Promise
 }
 
 beforeAll(async () => {
-  const composed = await compose({ LPA_LOG_LEVEL: 'error' });
+  const composed = await compose({ LPA_LOG_LEVEL: 'error', LPA_ALLOW_LEGACY_HEADER: 'true' });
   if (isErr(composed)) throw new Error(`composition failed: ${composed.error.message}`);
   composition = composed.value;
   running = await startServer(composition.deps, { port: 0 });

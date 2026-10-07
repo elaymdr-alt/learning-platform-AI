@@ -9,7 +9,7 @@ import {
   createPolicyEngine,
   type StepHandler,
 } from '@lpa/orchestration';
-import { UnitOfWork, createPgSqlClient, createPostgresDataStore, inMemoryDataStoreFactory, type DataStore } from '@lpa/persistence';
+import { UnitOfWork, createPgSqlClient, createPostgresAccountStore, createPostgresDataStore, inMemoryAccountStoreFactory, inMemoryDataStoreFactory, type AccountStore, type DataStore } from '@lpa/persistence';
 import { loadConfig, type ApprovalRegister, type RawEnvironment } from '@lpa/platform';
 import { isErr, newId, systemClock, type IdPrefix, type Result } from '@lpa/shared-kernel';
 
@@ -39,6 +39,16 @@ async function createStore(config: {
   const approvals = await loadApprovals(config.approvals_file);
   const client = createPgSqlClient(config.database_url);
   return createPostgresDataStore({ client, approvals });
+}
+
+async function createAccounts(config: {
+  readonly persistence_adapter: 'memory' | 'postgres';
+  readonly database_url?: string;
+}): Promise<AccountStore> {
+  if (config.persistence_adapter === 'postgres' && config.database_url !== undefined) {
+    return createPostgresAccountStore(createPgSqlClient(config.database_url));
+  }
+  return inMemoryAccountStoreFactory().connect();
 }
 
 /**
@@ -72,6 +82,7 @@ export async function composeWorker(
   const storeResult = await createStore(config.value);
   if (isErr(storeResult)) return storeResult;
   const store = storeResult.value;
+  const accounts = await createAccounts(config.value);
   const unitOfWork = new UnitOfWork({ store });
   const logger = new JsonLogger(config.value.log_level);
   const datasets = options.datasets ?? PHASE_11_DATASETS;
@@ -103,6 +114,7 @@ export async function composeWorker(
 
   const deps = {
     store,
+    accounts,
     workflowRecovery,
     stateService: new LearnerStateService({
       store,
