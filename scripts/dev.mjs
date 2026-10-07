@@ -2,12 +2,14 @@
 import { execSync, spawn } from 'node:child_process';
 
 /**
- * Dev launcher: starts the API + the Next.js web app together,
+ * Dev launcher: starts the API + the Vite web app together,
  * then opens the web app once both actually answer.
  *
- * - API  : `apps/api` via `tsx watch` on DEV_PORT (default 10000).
+ * - API  : `apps/api` via `tsx watch` on DEV_PORT (default 8080,
+ *          matching LPA_API_PORT's own default in packages/platform).
  *          Health endpoint: http://localhost:<API_PORT>/health (JSON only).
- * - WEB  : `apps/web` (Next.js) on DEV_WEB_PORT (default 3000).
+ * - WEB  : `apps/web` (Vite SPA) on DEV_WEB_PORT (default 5173,
+ *          matching vite.config.ts).
  *          Opens http://localhost:<WEB_PORT> — the real frontend.
  *
  * Why the old behaviour looked like a "black page":
@@ -16,8 +18,8 @@ import { execSync, spawn } from 'node:child_process';
  * a blank/dark tab instead of a UI.
  */
 
-const API_PORT = Number(process.env['DEV_PORT'] ?? process.env['LPA_API_PORT'] ?? 10000);
-const WEB_PORT = Number(process.env['DEV_WEB_PORT'] ?? 3000);
+const API_PORT = Number(process.env['DEV_PORT'] ?? process.env['LPA_API_PORT'] ?? 8080);
+const WEB_PORT = Number(process.env['DEV_WEB_PORT'] ?? 5173);
 const API_URL = `http://localhost:${API_PORT}/health`;
 const WEB_URL = `http://localhost:${WEB_PORT}`;
 
@@ -30,12 +32,11 @@ const api = spawn('npx tsx watch apps/api/src/main.ts', {
   env: { ...process.env, LPA_API_PORT: String(API_PORT) },
 });
 
-const web = spawn(`npm run dev --workspace=web -- --port=${WEB_PORT} --hostname=127.0.0.1`, {
+const web = spawn(`npm run dev --workspace=@lpa/web -- --port=${WEB_PORT} --host=127.0.0.1`, {
   stdio: 'inherit',
   shell: true,
   env: {
     ...process.env,
-    NEXT_PUBLIC_API_BASE_URL: `http://localhost:${API_PORT}`,
     VITE_API_BASE_URL: `http://localhost:${API_PORT}`,
   },
 });
@@ -91,7 +92,7 @@ async function waitFor(url, label, timeoutMs = 60_000) {
   while (Date.now() < deadline) {
     try {
       const res = await fetch(url);
-      // Next.js returns HTML (200). API /health returns JSON (200).
+      // Vite dev server returns the SPA shell (200). API /health returns JSON (200).
       if (res.ok || res.status < 500) {
         console.log(`[dev] ${label} is up: ${url} (${res.status})`);
         return true;
