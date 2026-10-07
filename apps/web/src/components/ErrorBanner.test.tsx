@@ -1,12 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ErrorBanner } from './ErrorBanner.js';
-
-/* See Button.test.tsx — RTL's automatic cleanup does not register without
-   `globals: true`, so each test must tear its own render down. */
-afterEach(cleanup);
 
 /*
  * The brief does not require tests for the Step-5 components. These two exist
