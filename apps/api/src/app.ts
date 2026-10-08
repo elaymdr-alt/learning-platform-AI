@@ -93,11 +93,47 @@ export const API_VERSION = '0.1.0';
 
 const MAX_BODY_BYTES = 256 * 1024;
 
+/**
+ * Cross-origin browser access (CORS).
+ *
+ * The web app is a different origin from this API (Vite on :5173, API on :8080),
+ * and every request it makes carries `content-type: application/json`, which the
+ * browser treats as non-simple and thus precedes with an `OPTIONS` preflight.
+ * Without these headers the API is perfectly reachable from curl and from its own
+ * tests while every real browser call — signup, login, dashboard queries — dies
+ * as `TypeError: Failed to fetch` before a single byte is sent.
+ *
+ * Reflecting any origin is deliberate, not laziness: authentication here is a
+ * bearer token held in JS-accessible storage, never ambient cookies, so a
+ * permissive origin hands a foreign page nothing it could not already send from
+ * its own server. If a cookie-based session is ever introduced, this must
+ * become an explicit allowlist (and `credentials: 'include'` on the client).
+ */
+const CORS_ALLOW_HEADERS = 'content-type, authorization, x-learner-id';
+const CORS_ALLOW_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
+const CORS_PREFLIGHT_MAX_AGE = '600';
+
+/**
+ * Grants the request's origin permission to read the response.
+ *
+ * Headers set here are merged into every response, because `writeHead`'s own
+ * headers win only on key collisions and these keys are never among them —
+ * including the 404/500 paths, whose bodies a browser must be able to read too.
+ */
+function applyCorsHeaders(req: IncomingMessage, res: ServerResponse): void {
+  const origin = req.headers.origin;
+  if (typeof origin !== 'string' || origin === '') return;
+  res.setHeader('access-control-allow-origin', origin);
+  // The response now varies by origin, so caches must not serve one to another.
+  res.setHeader('vary', 'origin');
+}
+
 export function createApp(deps: AppDependencies): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const generate = deps.idGenerator ?? newId;
 
   return async (req, res) => {
     const startedAt = Date.now();
+    applyCorsHeaders(req, res);
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
     const route = `${req.method ?? 'GET'} ${url.pathname}`;
 
@@ -141,6 +177,17 @@ async function routeRequest(
   url: URL,
 ): Promise<RouteOutcome | undefined> {
   const method = req.method ?? 'GET';
+
+  // Preflights are answered before routing: a browser must be able to preflight
+  // any path it is about to post to (including one that will 404) in order to
+  // read the real response that follows. The `access-control-allow-origin` half
+  // of the answer was already set by `applyCorsHeaders`.
+  if (method === 'OPTIONS') {
+    res.setHeader('access-control-allow-methods', CORS_ALLOW_METHODS);
+    res.setHeader('access-control-allow-headers', CORS_ALLOW_HEADERS);
+    res.setHeader('access-control-max-age', CORS_PREFLIGHT_MAX_AGE);
+    return { status: 204, body: undefined };
+  }
 
   if (method === 'GET' && url.pathname === '/health') {
     return { status: 200, body: { status: 'ok', env: deps.config.env, version: API_VERSION } };

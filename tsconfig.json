@@ -2,7 +2,11 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@lpa/*": ["./packages/*/src/index.ts"],
+      "@/*": ["./apps/web/src/*"]
+    }
   },
   "include": [
     "packages/*/src/**/*.ts",

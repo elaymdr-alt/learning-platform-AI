@@ -418,6 +418,52 @@ describe('auth routes (accounts)', () => {
   });
 });
 
+describe('cross-origin browser access (CORS)', () => {
+  const ORIGIN = 'http://localhost:5173';
+
+  it('answers the browser preflight for a JSON route so the real request can follow', async () => {
+    // The web app lives on another origin; a preflight that 404s (or arrives
+    // without allow-headers) makes the browser drop the actual POST silently,
+    // which is exactly how "signup does nothing" manifests in the UI.
+    const preflight = await fetch(`${baseUrl}/v1/auth/signup`, {
+      method: 'OPTIONS',
+      headers: {
+        origin: ORIGIN,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type',
+      },
+    });
+
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(preflight.headers.get('access-control-allow-methods')).toContain('POST');
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('content-type');
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('authorization');
+  });
+
+  it('lets an allowed origin read a successful response', async () => {
+    const signup = await fetch(`${baseUrl}/v1/auth/signup`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: ORIGIN },
+      body: JSON.stringify({ email: 'cors-ok@example.com', password: 'a-strong-password', display_name: 'Cors' }),
+    });
+
+    expect(signup.status).toBe(201);
+    expect(signup.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+  });
+
+  it('lets an allowed origin read an error response too', async () => {
+    const missing = await fetch(`${baseUrl}/v1/nope`, { headers: { origin: ORIGIN } });
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+  });
+
+  it('advertises no origin to requests that are not cross-origin', async () => {
+    const health = await fetch(`${baseUrl}/health`);
+    expect(health.headers.get('access-control-allow-origin')).toBeNull();
+  });
+});
+
 interface SkillJson {
   readonly mastery: number;
   readonly evidence_count: number;

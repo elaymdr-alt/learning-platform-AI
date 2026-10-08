@@ -1,6 +1,14 @@
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      // Same `@/*` alias as apps/web/vite.config.ts — tests must resolve
+      // shadcn/ui's `@/lib/utils` imports exactly like the build does.
+      '@': fileURLToPath(new URL('./apps/web/src', import.meta.url)),
+    },
+  },
   test: {
     setupFiles: ['apps/web/src/test-setup.ts'],
     reporters: ['default'],

@@ -1,4 +1,5 @@
 import { Card } from './Card.js';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table.js';
 import type { LearningEvidence } from '../lib/queries.js';
 
 function humanize(slug: string): string {
@@ -14,12 +15,17 @@ function formatDate(iso: string): string {
 }
 
 /**
- * The learner's recent observations, newest first.
+ * The learner's recent observations, newest first, as a data table.
  *
- * Shows the record type and what it measured rather than a bare timestamp —
- * `2026-02-01` alone does not tell a learner whether anything happened. The
- * `observed_at` is formatted in the browser rather than pre-formatted server
- * side, so it lands in the learner's own timezone and locale.
+ * Columns follow what a learner scans for: *what happened* (type and domain in
+ * one cell, because they are one fact — "a problem attempt in problem-solving"
+ * — and splitting them across columns would force the eye to reassemble it),
+ * *what it measured*, and *when*. The `observed_at` is formatted in the browser
+ * rather than server side, so it lands in the learner's own timezone and
+ * locale; the raw ISO survives in `datetime` for machine readers.
+ *
+ * The empty state stays prose rather than a lone table frame: a table with no
+ * rows reads as "broken", while "Nothing recorded yet." reads as "not yet".
  */
 export function RecentEvidenceList({
   evidence,
@@ -31,27 +37,40 @@ export function RecentEvidenceList({
       <h3 className="font-heading text-h3 text-foreground">Recent activity</h3>
 
       {evidence.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">Nothing recorded yet.</p>
+        <p className="mt-3 font-body text-small text-muted-foreground">Nothing recorded yet.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-border border-t border-border">
-          {evidence.map((record) => (
-            <li key={record.evidence_id} className="py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <span className="font-body text-foreground">
-                  {humanize(record.evidence_type)} · {humanize(record.target.domain_slug)}
-                </span>
-                <time dateTime={record.observed_at} className="shrink-0 text-sm text-muted-foreground">
-                  {formatDate(record.observed_at)}
-                </time>
-              </div>
-              {record.observations.length > 0 && (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {record.observations.map((observation) => `${observation.outcome} · ${observation.aspect}`).join(' — ')}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Activity</TableHead>
+                <TableHead>Observations</TableHead>
+                <TableHead className="text-right">Observed</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {evidence.map((record) => (
+                <TableRow key={record.evidence_id}>
+                  <TableCell className="whitespace-normal">
+                    {humanize(record.evidence_type)} · {humanize(record.target.domain_slug)}
+                  </TableCell>
+                  <TableCell className="whitespace-normal text-muted-foreground">
+                    {record.observations.length === 0
+                      ? '—'
+                      : record.observations
+                          .map((observation) => `${observation.outcome} · ${observation.aspect}`)
+                          .join(' — ')}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    <time dateTime={record.observed_at} className="text-muted-foreground">
+                      {formatDate(record.observed_at)}
+                    </time>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </Card>
   );

@@ -6,6 +6,9 @@ import { useAuthStore } from './lib/auth-store.js';
 import { ComingSoonPage } from './pages/ComingSoonPage.js';
 import { DashboardPage } from './pages/DashboardPage.js';
 import { LoginPage } from './pages/LoginPage.js';
+import { PricingPage } from './pages/PricingPage.js';
+import { ProfilePage } from './pages/ProfilePage.js';
+import { SettingsPage } from './pages/SettingsPage.js';
 import { SignupPage } from './pages/SignupPage.js';
 
 /** Where a signed-in user belongs, and where an unauthenticated one does not. */
@@ -25,16 +28,17 @@ function useAnonymousOnlyRedirect(): React.JSX.Element | null {
   return token === undefined ? null : <Navigate to={AUTHENTICATED_HOME} replace />;
 }
 
+/**
+ * The signed-out pages own the full viewport — a two-panel brand/form layout —
+ * so the route renders them bare instead of adding a centring wrapper the page
+ * would then have to fight.
+ */
 function LoginRoute(): React.JSX.Element {
   const navigate = useNavigate();
   const redirect = useAnonymousOnlyRedirect();
   if (redirect !== null) return redirect;
 
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
-      <LoginPage onAuthenticated={() => navigate(AUTHENTICATED_HOME, { replace: true })} />
-    </div>
-  );
+  return <LoginPage onAuthenticated={() => navigate(AUTHENTICATED_HOME, { replace: true })} />;
 }
 
 function SignupRoute(): React.JSX.Element {
@@ -42,11 +46,7 @@ function SignupRoute(): React.JSX.Element {
   const redirect = useAnonymousOnlyRedirect();
   if (redirect !== null) return redirect;
 
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
-      <SignupPage onAuthenticated={() => navigate(AUTHENTICATED_HOME, { replace: true })} />
-    </div>
-  );
+  return <SignupPage onAuthenticated={() => navigate(AUTHENTICATED_HOME, { replace: true })} />;
 }
 
 /**
@@ -74,7 +74,9 @@ function RootRedirect(): React.JSX.Element {
  * `/app/learning` exists because the nav item links to it: in this phase
  * "My Learning" *is* the dashboard, so it redirects rather than duplicating it.
  * The four spec-deferred routes render `ComingSoonPage` instead of 404ing,
- * because a nav item that leads nowhere reads as a broken build.
+ * because a nav item that leads nowhere reads as a broken build. The three
+ * utility pages (profile, settings, pricing) are the premium-layer additions:
+ * real routes, real content, same protected shell.
  */
 export function App(): React.JSX.Element {
   return (
@@ -94,6 +96,9 @@ export function App(): React.JSX.Element {
                   <Route path="tutor" element={<ComingSoonPage title="AI Tutor" />} />
                   <Route path="progress" element={<ComingSoonPage title="Progress" />} />
                   <Route path="community" element={<ComingSoonPage title="Community" />} />
+                  <Route path="profile" element={<ProfilePage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="pricing" element={<PricingPage />} />
                   <Route path="*" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
                 </Routes>
               </AppShell>
@@ -105,3 +110,4 @@ export function App(): React.JSX.Element {
     </BrowserRouter>
   );
 }
+

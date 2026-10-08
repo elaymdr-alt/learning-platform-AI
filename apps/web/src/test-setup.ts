@@ -19,3 +19,35 @@ import { afterEach } from 'vitest';
 afterEach(() => {
   cleanup();
 });
+
+/**
+ * jsdom implements neither `ResizeObserver` nor `matchMedia`, but recharts'
+ * `ResponsiveContainer` (behind shadcn's `ChartContainer`) constructs a
+ * `ResizeObserver` on mount, and Base UI probes `matchMedia` for
+ * `prefers-reduced-motion`. Without these stubs, any test that renders the
+ * dashboard chart — or any dropdown — dies with a `ReferenceError` before the
+ * component's own logic ever runs. Minimal observation-free stand-ins are
+ * enough: charts lay out from their `initialDimension`, and no component here
+ * re-reads motion preference mid-test.
+ */
+if (!('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  } as unknown as typeof ResizeObserver;
+}
+
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+}
+

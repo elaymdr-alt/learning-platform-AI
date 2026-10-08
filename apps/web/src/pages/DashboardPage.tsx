@@ -1,11 +1,15 @@
 import { BookOpenIcon } from '@phosphor-icons/react/BookOpen';
+import { SparkleIcon } from '@phosphor-icons/react/Sparkle';
 
+import { Card } from '../components/Card.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
 import { MasteryCard } from '../components/MasteryCard.js';
+import { MasteryChart } from '../components/MasteryChart.js';
 import { NextActionCard } from '../components/NextActionCard.js';
 import { RecentEvidenceList } from '../components/RecentEvidenceList.js';
 import { Spinner } from '../components/Spinner.js';
+import { StatsRow } from '../components/StatsRow.js';
 import { useAuthStore } from '../lib/auth-store.js';
 import { useLearnerStateQuery, useNextActionMutation, useRecentEvidenceQuery } from '../lib/queries.js';
 
@@ -40,63 +44,99 @@ export function DashboardPage(): React.JSX.Element {
   const domains = Object.values(state.data?.state.domains ?? {});
 
   return (
-    <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="font-heading text-h1 text-foreground">My Learning</h1>
-        {displayName !== undefined && (
-          <p className="mt-1 font-body text-body text-muted-foreground">Welcome back, {displayName}.</p>
-        )}
+    <div className="flex flex-col gap-6 animate-in fade-in duration-400">
+      {/* Page header with ambient gradient */}
+      <header className="relative flex flex-col gap-2">
+        <div className="absolute -top-24 -right-24 size-48 rounded-full bg-gradient-to-br from-accent/5 to-transparent blur-[100px] pointer-events-none" aria-hidden="true" />
+        <div className="relative flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent/20 to-amber-600/10 border border-accent/20">
+              <SparkleIcon size={22} weight="fill" className="text-accent" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="font-heading text-h1 text-foreground">My Learning</h1>
+              {displayName !== undefined && (
+                <p className="mt-0.5 font-body text-body text-muted-foreground">Welcome back, {displayName}.</p>
+              )}
+            </div>
+          </div>
+        </div>
       </header>
 
       {stateError !== undefined ? (
-        <ErrorBanner message={stateError} onRetry={() => void state.refetch()} />
+        <ErrorBanner message={stateError} onRetry={() => void state.refetch()} className="animate-in fade-in slide-in-from-top-2 duration-300" />
       ) : state.isPending ? (
-        <div className="flex items-center gap-3 py-6">
+        <div className="flex items-center justify-center gap-3 py-12 animate-in fade-in duration-300">
           <Spinner size="lg" label="Loading your learner state…" />
         </div>
       ) : domains.length === 0 ? (
-        <EmptyState
-          icon={<BookOpenIcon weight="regular" className="size-4" />}
-          title="No domains yet"
-          description="Mastery appears here once you enrol in a domain and start submitting evidence. Nothing is tracked until then."
-        />
+        <Card variant="glass" padding="xl" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <EmptyState
+            icon={<BookOpenIcon weight="regular" className="size-4" />}
+            title="No domains yet"
+            description="Mastery appears here once you enrol in a domain and start submitting evidence. Nothing is tracked until then."
+          />
+        </Card>
       ) : (
         <>
-          <section aria-labelledby="mastery-heading">
+          {/* Stats Row */}
+          <section className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '50ms' }}>
+            <StatsRow domains={domains} evidenceCount={(evidence.data?.evidence ?? []).length} />
+          </section>
+
+          {/* Mastery Chart */}
+          <section aria-labelledby="chart-heading" className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '100ms' }}>
+            <h2 id="chart-heading" className="sr-only">
+              Mastery and confidence by domain
+            </h2>
+            <Card variant="glass" padding="lg">
+              <MasteryChart domains={domains} />
+            </Card>
+          </section>
+
+          {/* Mastery Cards Grid */}
+          <section aria-labelledby="mastery-heading" className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '150ms' }}>
             <h2 id="mastery-heading" className="sr-only">
               Mastery by domain
             </h2>
             <div className="grid gap-5 sm:grid-cols-2">
-              {domains.map((domain) => (
-                <MasteryCard key={domain.domain_slug} domain={domain} />
+              {domains.map((domain, index) => (
+                <MasteryCard key={domain.domain_slug} domain={domain} className="animate-in fade-in slide-in-from-bottom-4 duration-400" style={{ animationDelay: `${200 + index * 50}ms` }} />
               ))}
             </div>
           </section>
 
-          <NextActionCard
-            decision={nextAction.data?.decision}
-            onRequest={() => nextAction.mutate()}
-            isPending={nextAction.isPending}
-            errorMessage={messageFor(nextAction.error)}
-          />
+          {/* Next Action Card */}
+          <section className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '200ms' }}>
+            <NextActionCard
+              decision={nextAction.data?.decision}
+              onRequest={() => nextAction.mutate()}
+              isPending={nextAction.isPending}
+              errorMessage={messageFor(nextAction.error)}
+            />
+          </section>
         </>
       )}
 
       {/* Evidence sits outside the `domains.length === 0` branch on purpose: a
           learner with no mastery can still have submitted evidence, and hiding
           their history would contradict the empty state above. */}
-      <section aria-labelledby="evidence-heading" aria-busy={evidence.isPending}>
-        <h2 id="evidence-heading" className="sr-only">
-          Recent activity
-        </h2>
+      <section aria-labelledby="evidence-heading" aria-busy={evidence.isPending} className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '250ms' }}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 id="evidence-heading" className="font-heading text-h3 text-foreground">
+            Recent activity
+          </h2>
+        </div>
         {evidenceError !== undefined ? (
-          <ErrorBanner message={evidenceError} onRetry={() => void evidence.refetch()} />
+          <ErrorBanner message={evidenceError} onRetry={() => void evidence.refetch()} className="animate-in fade-in slide-in-from-top-2 duration-300" />
         ) : evidence.isPending ? (
-          <div className="flex items-center gap-3 py-6">
+          <div className="flex items-center justify-center gap-3 py-12 animate-in fade-in duration-300">
             <Spinner label="Loading recent activity…" />
           </div>
         ) : (
-          <RecentEvidenceList evidence={evidence.data?.evidence ?? []} />
+          <Card variant="glass" padding="none" className="overflow-hidden">
+            <RecentEvidenceList evidence={evidence.data?.evidence ?? []} />
+          </Card>
         )}
       </section>
     </div>
