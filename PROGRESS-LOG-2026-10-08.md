@@ -260,6 +260,38 @@ EXIT CODE: 0
 Commit: `2959e94` — test: prove learner erasure removes all four identity rows
 (Task 3.3)
 
+### 3.4 — Runbook and docs catch up with the fix
+
+`docs/operations/runbook.md`, three places:
+
+1. the data-lifecycle section now documents the exact semantics — `learner_profile`
+   always deleted; `app_user`/`user_credential`/`auth_session` only when it was the
+   account's last profile (learner-scoped erasure per ADR-0009); owner resolved from
+   the profile's own `user_id`; where each regression test lives — replacing the
+   stale "the in-memory implementation is what the tests exercise today";
+2. the «Admitting PostgreSQL» section no longer claims the identity tables survive
+   `purgeLearner`;
+3. the Known operational gaps bullet moved from **open** to **Closed 2026-10-08**,
+   keeping the honest residual: identity-row deletion has only run against a fake
+   SQL client and the in-memory adapter, never a deployed database — exposure, not
+   behaviour.
+
+**Scope note:** `README.md`'s erasure paragraph and two `docs/phase-status.md` cells
+carried the identical stale claim (one even pointing at this runbook gap), so they
+were corrected in the same commit rather than left contradicting it.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  422 passed (422)
+EXIT CODE: 0
+```
+
+Commit: `a5189a3` — docs: close the identity-erasure gap in the runbook (Task 3.4)
+
 ### 3.1 — The identity purge is real now (contract + Postgres half)
 
 The audit text pointed at `postgres.ts:1640`, but the actual defect was one
