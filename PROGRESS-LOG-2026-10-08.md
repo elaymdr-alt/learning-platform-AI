@@ -201,3 +201,64 @@ EXIT CODE: 0
 ```
 
 Unchanged at 415/415 — expected, since this task touched no code.
+
+### 3.1 — The identity purge is real now (contract + Postgres half)
+
+The audit text pointed at `postgres.ts:1640`, but the actual defect was one
+layer deeper: signup provisions `usr_…` (account) and `lrn_…` (learner
+profile) as **different IDs**, while `AccountStore.purgeLearner` — the gate
+both adapters sit behind — deleted with `WHERE user_id = <learnerId>` on
+`app_user`, `user_credential` and `auth_session`. That deletes nothing, so
+every "erased" learner kept their email, password hash and live sessions. The
+contract comment (`accounts-repositories.ts`) even documented the wrong
+identity (`user_id === learner_id`) as if it were true, and the account-store
+repo methods named themselves `purgeByLearner` while actually filtering
+`user_id`.
+
+The subtask's own wording ("extend `DataStore.purgeLearner`, then decide …")
+is a misdirection: `DataStore` (learning plane) deliberately never touches
+identity tables — per its contract — and the worker already invokes
+`accounts.purgeLearner` right after the learning purge
+(`apps/worker/src/jobs.ts:325`). The real change therefore belongs at the
+`AccountStore` gate the task named, which required editing
+`postgres-accounts.ts`, `accounts-repositories.ts` **and**
+`in-memory-accounts.ts` (interface renames forced the third file).
+
+- **Design decision, now explicit in the contract docstring** (it was implied
+  nowhere): purging a learner **does** purge the owning account, but only when
+  that account exists for no one else. The learner's `learner_profile` row is
+  always deleted; `user_credential`/`auth_session`/`app_user` are deleted only
+  if that profile was the account's last (signup provisions exactly one
+  profile per account today; with sibling profiles present, erasure stays
+  learner-scoped per ADR-0009).
+- **Names made honest**: account/credential/session repos renamed
+  `purgeByLearner` → `purgeByUser` (they always keyed `user_id`);
+  `learnerProfile.purgeByLearner` keeps its name and now genuinely filters
+  `learner_id` in both adapters.
+- **Postgres adapter** resolves the owning account via
+  `learnerProfiles.getById(learnerId)`, deletes the profile, and only if no
+  sibling profiles remain removes sessions, credential and the account row
+  (child-first for FKs). Unknown learner ID: no-op, no error (as before).
+
+Honest state of this commit: the **in-memory** adapter is mechanically
+conformed to the renamed interface and its profile-row delete is fixed, but
+its `AccountStore.purgeLearner` still passes the raw learner ID to the
+account tables — so its behavior lags the contract until 3.2 lands the same
+orchestration. That one-commit mismatch is the cost of the prescribed 3.1/3.2
+split; it is closed by the very next subtask.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  415 passed (415)
+EXIT CODE: 0
+```
+
+Unchanged at 415/415 — expected: 3.1 rewired behavior without adding tests
+(tests are subtask 3.3).
+
+Commit: `fcad77b` — fix(persistence): identity purge resolves owning account
+by learner_id (Task 3.1)
