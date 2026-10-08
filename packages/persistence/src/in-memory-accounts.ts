@@ -121,15 +121,20 @@ export class InMemoryAccountStore implements AccountStore {
   public readonly learnerProfiles = new InMemoryLearnerProfileRepository();
 
   public async purgeLearner(learnerId: string): Promise<void> {
-    // Interim shape: the profile row now deletes on its real `learner_id`,
-    // while the account tables still receive the raw learner ID (a no-op,
-    // since `usr_…` !== `lrn_…`) until this adapter gains the owning-account
-    // resolution documented on `AccountStore.purgeLearner` — that parity
-    // lands with the in-memory half of the same change.
-    await this.sessions.purgeByUser(learnerId);
-    await this.credentials.purgeByUser(learnerId);
+    // Mirror of the Postgres adapter (parity, Task 3.2): signup provisions
+    // `usr_…` and `lrn_…` separately, so resolve the owning account through
+    // `learner_profile` instead of deleting on the learner key. The design
+    // decision (account erased only with its last learner profile) is
+    // documented on the `AccountStore.purgeLearner` contract.
+    const profile = await this.learnerProfiles.getById(learnerId);
+    if (profile === undefined) return; // no identity record references this learner
     await this.learnerProfiles.purgeByLearner(learnerId);
-    await this.users.purgeByUser(learnerId);
+    const siblings = await this.learnerProfiles.listByUser(profile.user_id);
+    if (siblings.length > 0) return; // the account still owns other learners
+    // Last profile of the account: erase the account too — children first.
+    await this.sessions.purgeByUser(profile.user_id);
+    await this.credentials.purgeByUser(profile.user_id);
+    await this.users.purgeByUser(profile.user_id);
   }
 
   public async transaction<R>(work: (store: AccountStore) => Promise<R>): Promise<R> {
