@@ -135,9 +135,9 @@ policy; a long-archived learner is erased, and the erasure is recorded on an
 append-only lifecycle log so it stays auditable after the data is gone. Erasure runs
 only when `LPA_LIFECYCLE_DRY_RUN=false`.
 
-Erasure does not yet delete the identity tables this plan activated (`app_user`,
-`learner_profile`, `user_credential`, `auth_session`) — only learning-domain rows are
-covered today; see `docs/operations/runbook.md`.
+Erasure deletes the identity tables this plan activated: `learner_profile` always,
+and `app_user`, `user_credential` and `auth_session` when it was the account's last
+profile; see `docs/operations/runbook.md`.
 
 Also implemented beyond the scaffold: the phase 02 review policy and pacing execute
 against real retention signals (`@lpa/learning-flow`), the phase 12 §17 recovery sweep

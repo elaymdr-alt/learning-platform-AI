@@ -115,8 +115,19 @@ The `data_lifecycle_scan` worker job runs the retention policy daily:
 Erasure is only enabled by setting it to `false` explicitly.
 
 The same policy runs against either adapter: `DataStore.purgeLearner(learnerId)` is a
-contract both the in-memory store and the PostgreSQL adapter implement, and the
-in-memory implementation is what the tests exercise today.
+contract both the in-memory store and the PostgreSQL adapter implement. Erasure covers
+the identity tables this plan activated, with sibling-aware semantics:
+
+- `learner_profile` (the row addressed by `learner_id`) is always deleted;
+- `app_user`, `user_credential` and `auth_session` are deleted only when the erased
+  profile was the account's last — an account that still owns another learner profile
+  keeps its login, password hash and live sessions (learner-scoped erasure, ADR-0009);
+- the owner account is resolved from the profile's own `user_id`. An earlier revision
+  compared `user_id` against the `lrn_…` learner id, matched no rows and silently
+  left every identity table in place. The regression tests pin the behaviour:
+  `in-memory-accounts.test.ts` and `postgres-accounts.test.ts` (three cases each, the
+  latter against a fake SQL client) plus a full `data_lifecycle_scan` in
+  `jobs.test.ts` asserting all four identity tables are gone.
 
 ## Experimentation (phase 13 §16, ADR-0010)
 
@@ -144,9 +155,10 @@ version (`@lpa/governance`) — not something the router does by itself.
 The adapter is written and tested (`packages/persistence/src/postgres.ts`,
 `postgres.test.ts`): row mappings round-trip, snapshots and evidence are insert-only,
 and `purgeLearner` deletes the learning-domain rows it targets (evidence, events,
-decisions, activities, paths, plans, agent executions, workflows, state snapshots) —
-it does not yet delete the identity tables (`app_user`, `learner_profile`,
-`user_credential`, `auth_session`) this plan activated; see Known operational gaps.
+decisions, activities, paths, plans, agent executions, workflows, state snapshots)
+as well as the identity tables this plan activated — `learner_profile` always, and
+`app_user`/`user_credential`/`auth_session` when it was the account's last profile
+(see the data-lifecycle section above and Known operational gaps).
 
 The adapter's mappings and the DDL are checked against each other statically (the
 DDL-vs-mapping case in `postgres.test.ts`): the check found two columns the adapter
@@ -186,11 +198,15 @@ development:
   deployed environment.
 - No experiment has been registered against live traffic; experimentation is tested
   in-process only.
-- Erasure (`purgeLearner`, both adapters) does not delete `app_user`, `learner_profile`,
-  `user_credential` or `auth_session` — an erased learner's account, email, password
-  hash and any live sessions survive the erasure it's supposed to complete. Tracked as
-  a follow-up; `LPA_LIFECYCLE_DRY_RUN` defaults `true` and no environment holds real
-  learner data yet, so this is not an active exposure.
+- Closed 2026-10-08 (Tasks 3.1–3.3): erasure (`purgeLearner`, both adapters) now
+  deletes `learner_profile` unconditionally and `app_user`/`user_credential`/
+  `auth_session` when it was the account's last profile, after resolving the owner
+  from the profile's own `user_id` (the original code compared `user_id` against the
+  `lrn_…` learner id, matched nothing and left every identity row behind). Behaviour
+  and regression tests are described under the data-lifecycle section above. What is
+  still open is exposure, not behaviour: identity-row deletion has only been
+  exercised against a fake SQL client and the in-memory adapter, never a deployed
+  database — see the staging/production gap above.
 - The legacy `x-learner-id` header is a fully-privileged, unauthenticated bypass of the
   new session-based auth: it was extended, not replaced (deliberate, see the plan's
   Global Constraints), so any caller who supplies a `learner_id` can act as that
