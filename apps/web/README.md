@@ -32,11 +32,23 @@ dashboard *is* the learner's course list.
 | Validation | Zod 4, hand-run on submit — there is **no** React Hook Form |
 | Icons | `@phosphor-icons/react`, deep imports only |
 
-There is no shadcn/ui and no lucide. UI primitives live in `src/components/`
-and are hand-written; the only ones that exist today are `Button`, `Card`,
-`EmptyState`, `ErrorBanner`, `Spinner`, `TextField`, `AppShell`,
-`ProtectedRoute`, `MasteryCard`, `NextActionCard` and `RecentEvidenceList`. If a
-component isn't there yet, compose it from these rather than importing one.
+App-level UI primitives live in `src/components/` and are hand-written against
+`design-system/novalearn/MASTER.md`: `Button`, `Card`, `EmptyState`,
+`ErrorBanner`, `Spinner`, `TextField`, `AppShell`, `ProtectedRoute`,
+`MasteryCard`, `NextActionCard` and `RecentEvidenceList`. **These are
+canonical** — prefer them over anything in `components/ui/`.
+
+`src/components/ui/` holds 13 shadcn/ui primitives (`components.json`,
+`style: "base-nova"`, built on `@base-ui/react`). This layer is permitted for
+*structural* primitives MASTER.md does not itself specify — `Avatar`, `Badge`,
+`Separator`, `Switch`, `Tabs`, `Table`, `Chart` — and its styling binds to the
+same `tokens.css` theme, so the two systems share one palette rather than
+drifting. Do **not** import `ui/button` or `ui/card`: the hand-written `Button`
+and `Card` above are canonical. If a component isn't available, compose it from
+the canonical set rather than running the generator for a new one.
+
+The full rationale, including which primitives are intentionally unused, is in
+[`docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md`](../../docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md).
 
 Icons are imported per-icon (`@phosphor-icons/react/BookOpen`) instead of from
 the barrel, so the bundler never walks a re-export of ~1,500 icons.
@@ -63,8 +75,6 @@ Tests run from the **root** `vitest.config.ts`, which declares two projects: a
 `node` environment for the packages and `apps/api`, and a `jsdom` environment
 for `apps/web`. `apps/web/vite.config.ts` is deliberately *not* the vitest
 config — a per-app `test` block there would only ever apply to that one app.
-
-## Running it
 
 ## Running it
 

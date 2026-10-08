@@ -116,6 +116,88 @@ profile card's terms leak into scope or a field is dropped.
 - `apps/web/src/pages/__scratch.test.tsx` was a temporary diagnostic probe from an
   earlier segment, not part of any task. It was deleted rather than committed; it was
   the third `tsc` error (`TS6133: 'expect' is declared but its value is never read`).
-- **Task 2 is not started.** `REMAINING-TASKS-2026-10-08.md` leaves a scope decision
-  on Pricing / Profile / shadcn undecided, and the instructions for this session are
-  to stop and ask rather than decide that autonomously.
+- **Task 2 was unblocked and is now complete** — see below.
+
+---
+
+## Task 2 — scope decision: Pricing / Profile / Settings / shadcn
+
+**Decision (owner, 2026-10-08):** keep everything, document it. No behaviour
+changes; documentation only.
+
+### 2.1 — What the pages actually connect to
+
+| Page | Backend / persistence | Honest? |
+| --- | --- | --- |
+| `ProfilePage` | none — reads the persisted Zustand session (`useAuthStore`) | yes, and says so at `ProfilePage.tsx:16-29`: there is no update-profile route, so the record is deliberately read-only |
+| `SettingsPage` | `localStorage` only (`lib/theme.ts`) — Appearance tab; Account read-only, Data & privacy is a statement | yes |
+| `PricingPage` | none — **no price amounts, no working Subscribe button** | yes, and says so at `PricingPage.tsx:11-27`: no plan/entitlement in `packages/contracts`, no billing route in `apps/api` |
+
+So the answer to 2.1 is: they are UI over real session state, not fake data. None
+of them invents a backend.
+
+Also covered by this decision: `MasteryChart` and `StatsRow` (named in the task
+heading but not in subtask 2.1). Both derive from `DomainState` the dashboard
+already fetches — no new requests.
+
+### 2.2 / 2.3 — Approved and written down
+
+New `docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md`
+retrospectively approves all five surfaces and the shadcn layer. It records the
+per-page data limits, and states explicitly that it grants **no** backend
+capability — no plan model, no entitlement, no billing route, no
+update-profile endpoint.
+
+### 2.4 — shadcn/ui: consolidated, both layers kept
+
+The audit's concern was two parallel systems. Findings, all verified:
+
+- `components.json` (`style: "base-nova"`) and the `shadcn` CLI are really
+  installed; `src/components/ui/` has **13** generated primitives on
+  `@base-ui/react`.
+- **7 are imported**, 6 have no importer anywhere in `src/`: `button`, `card`,
+  `dropdown-menu`, `input`, `label`, `skeleton`.
+- The shadcn layer already binds to the MASTER.md token layer
+  (`components.json` → `src/design/tokens.css`; `MasteryChart.tsx:17-25` binds
+  chart colours to `--chart-*`, not hex), so it is not a competing palette.
+
+Resolution: hand-written primitives stay **canonical** for app-level UI (they
+encode MASTER.md decisions and have tests asserting them); shadcn is **permitted**
+for structural primitives MASTER.md does not specify. `ui/button` and `ui/card`
+are explicitly called out as do-not-import.
+
+The 6 unused primitives were **left in place on purpose** — removing them is a
+mechanical no-op change that deserves its own commit, not a footnote here.
+
+### 2.5 — Committed, not discarded
+
+All files stay. Nothing was deleted or parked.
+
+### Two README defects found and fixed
+
+`apps/web/README.md` asserted **"There is no shadcn/ui and no lucide."** Both
+halves were false, and the README was contradicting `vitest.config.ts:8`, which
+exists specifically to make shadcn's `@/lib/utils` resolve. Replaced with an
+accurate description of both layers and a link to the addendum. Separately, the
+`## Running it` heading was duplicated back-to-back (lines 67 and 69); collapsed
+to one.
+
+### Also noted, not changed
+
+`docs/phase-status.md:65` and `:239` still record the learner-facing UI as
+deferred and the experience plane as "HTTP + SSE only". Those are stale but
+belong to Task 5 (documentation alignment), not here. Flagged in §6 of the
+addendum so it is not lost.
+
+### Gate
+
+```
+> npm run verify
+> tsc --noEmit
+
+ Test Files  49 passed (49)
+      Tests  415 passed (415)
+EXIT CODE: 0
+```
+
+Unchanged at 415/415 — expected, since this task touched no code.
