@@ -202,6 +202,64 @@ EXIT CODE: 0
 
 Unchanged at 415/415 — expected, since this task touched no code.
 
+### 3.2 — In-memory adapter mirrors the purge (parity restored)
+
+`InMemoryAccountStore.purgeLearner` now runs the same orchestration as
+`PostgresAccountStore.purgeLearner`: resolve the owning account through
+`learner_profile`, always delete the learner's profile row, and erase
+sessions / credential / account only when no sibling profiles remain. Both
+adapters now implement the contract documented in 3.1, and the one-commit
+mismatch flagged there is closed. No other behavior changed; tests untouched
+(that is 3.3).
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  415 passed (415)
+EXIT CODE: 0
+```
+
+Commit: `cd9f097` — fix(persistence): in-memory account store mirrors identity
+purge (Task 3.2)
+
+### 3.3 — Regression tests: erasure really erases (all four tables)
+
+Seven new tests (415 → 422) at three levels:
+
+1. **In-memory adapter** (`in-memory-accounts.test.ts`, 3 tests): a
+   only-profile purge deletes profile + account + credential + session **and
+   clears the email index**; a surviving sibling profile keeps the account
+   alive (erasure stays learner-scoped); an unknown learner ID is a safe
+   no-op that leaves the store usable.
+2. **Postgres adapter** (`postgres-accounts.test.ts`, 3 tests): the same
+   three scenarios through `PostgresAccountStore` against the fake
+   `SqlClient`, which now executes `DELETE … WHERE … = $1` (it previously
+   threw on any DELETE, which is why purge had zero coverage). Assertions hit
+   the `learner_profile` / `app_user` / `user_credential` / `auth_session`
+   row counts directly.
+3. **Worker e2e** (`jobs.test.ts`, 1 test): a full `data_lifecycle_scan`
+   run with `dry_run: false` over a seeded account (`usr_` + credential +
+   live session + `lrn_` profile) reaches `erased: 1` and leaves all four
+   identity tables empty. This test is designed to fail against the pre-fix
+   behavior, where `WHERE user_id = <learnerId>` matched zero rows and every
+   identity row survived "erasure".
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  422 passed (422)
+EXIT CODE: 0
+```
+
+Commit: `2959e94` — test: prove learner erasure removes all four identity rows
+(Task 3.3)
+
 ### 3.1 — The identity purge is real now (contract + Postgres half)
 
 The audit text pointed at `postgres.ts:1640`, but the actual defect was one
