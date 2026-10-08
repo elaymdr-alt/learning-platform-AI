@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -24,6 +24,16 @@ function renderPage(): void {
   );
 }
 
+/**
+ * The account-details `<section>`, reached by its visible-only-to-AT heading.
+ * Reached through a `region` query rather than a test id because the section is
+ * a landmark a screen-reader user can jump to; if that landmark stops working,
+ * these tests should fail with it.
+ */
+function accountDetails(): ReturnType<typeof within> {
+  return within(screen.getByRole('region', { name: 'Account details' }));
+}
+
 describe('ProfilePage', () => {
   beforeEach(() => {
     useAuthStore.getState().setSession({ token: 'ath_1', user: USER, learnerProfiles: [PROFILE] });
@@ -46,23 +56,34 @@ describe('ProfilePage', () => {
 
   it('humanises the server status and formats the signup date', () => {
     renderPage();
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.getByText(/January 1, 2026/)).toBeInTheDocument();
+    // Scoped to the account-details region: the learner-profile cards carry their
+    // own `Active` badge, so an unscoped `getByText('Active')` matches twice.
+    const details = accountDetails();
+    expect(details.getByText('Active')).toBeInTheDocument();
+    expect(details.getByText(/January 1, 2026/)).toBeInTheDocument();
   });
 
   it('pairs every account field with a term, not just a paragraph of text', () => {
     renderPage();
     // The details are a record, so they are a description list — a reader using a
     // screen reader gets "Email address: ada@novalearn.test" from the semantics.
-    for (const term of ['Display name', 'Email address', 'Account status', 'Member since', 'User ID']) {
-      expect(screen.getByRole('term', { name: term })).toBeInTheDocument();
-    }
+    //
+    // Matched by text content, not by `{ name }`: the ARIA `term` role supports
+    // "name from author" only, never "from content", so `getByRole('term', { name:
+    // 'Display name' })` can never match however the markup is written. The list
+    // is scoped to this region because each learner-profile card adds two more.
+    const terms = accountDetails()
+      .getAllByRole('term')
+      .map((term: HTMLElement) => term.textContent);
+    expect(terms).toEqual(['Display name', 'Email address', 'Account status', 'Member since', 'User ID']);
   });
 
   it('says the record is read-only rather than offering a Save with nowhere to go', () => {
     renderPage();
-    expect(screen.getByRole('button')).toBeUndefined();
-    expect(screen.getByRole('textbox')).toBeUndefined();
+    // `queryByRole`, not `getByRole`: the latter throws when nothing matches, so
+    // it can never hand back a value to assert on. Absence is the assertion.
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByText(/nothing to save to today/i)).toBeInTheDocument();
   });
 
