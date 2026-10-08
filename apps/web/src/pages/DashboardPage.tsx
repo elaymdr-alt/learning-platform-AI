@@ -70,13 +70,19 @@ export function DashboardPage(): React.JSX.Element {
           <Spinner size="lg" label="Loading your learner state…" />
         </div>
       ) : domains.length === 0 ? (
-        <Card variant="glass" padding="xl" className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <EmptyState
-            icon={<BookOpenIcon weight="regular" className="size-4" />}
-            title="No domains yet"
-            description="Mastery appears here once you enrol in a domain and start submitting evidence. Nothing is tracked until then."
-          />
-        </Card>
+        /* `EmptyState` already renders a glass `Card` of its own, so wrapping it
+           in another one nested two surfaces — two borders and two blurs — for no
+           gain, and the approved plan renders this state bare. There is also no
+           padding step to widen: MASTER.md's scale tops out at `--spacing-8`
+           (64px, already `Card`'s `lg`), so an `xl` would either repeat `lg` or
+           reach past the system onto Tailwind's defaults. The entrance animation
+           rides on `EmptyState`'s own `className` instead. */
+        <EmptyState
+          className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+          icon={<BookOpenIcon weight="regular" className="size-4" />}
+          title="No domains yet"
+          description="Mastery appears here once you enrol in a domain and start submitting evidence. Nothing is tracked until then."
+        />
       ) : (
         <>
           {/* Stats Row */}
