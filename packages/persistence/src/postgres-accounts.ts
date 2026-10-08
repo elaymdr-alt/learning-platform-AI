@@ -62,8 +62,8 @@ class PostgresUserRepository extends SqlTable<UserAccount> implements UserReposi
     ]);
   }
 
-  public async purgeByLearner(learnerId: string): Promise<void> {
-    await this.client.query(`DELETE FROM app_user WHERE user_id = $1`, [learnerId]);
+  public async purgeByUser(userId: string): Promise<void> {
+    await this.client.query(`DELETE FROM app_user WHERE user_id = $1`, [userId]);
   }
 }
 
@@ -97,8 +97,8 @@ class PostgresCredentialRepository extends SqlTable<UserCredential> implements C
     return this.load(userId);
   }
 
-  public async purgeByLearner(learnerId: string): Promise<void> {
-    await this.client.query(`DELETE FROM user_credential WHERE user_id = $1`, [learnerId]);
+  public async purgeByUser(userId: string): Promise<void> {
+    await this.client.query(`DELETE FROM user_credential WHERE user_id = $1`, [userId]);
   }
 }
 
@@ -143,8 +143,8 @@ class PostgresSessionRepository extends SqlTable<AuthSession> implements Session
     ]);
   }
 
-  public async purgeByLearner(learnerId: string): Promise<void> {
-    await this.client.query(`DELETE FROM auth_session WHERE user_id = $1`, [learnerId]);
+  public async purgeByUser(userId: string): Promise<void> {
+    await this.client.query(`DELETE FROM auth_session WHERE user_id = $1`, [userId]);
   }
 }
 
@@ -187,7 +187,7 @@ class PostgresLearnerProfileRepository extends SqlTable<LearnerProfile> implemen
   }
 
   public async purgeByLearner(learnerId: string): Promise<void> {
-    await this.client.query(`DELETE FROM learner_profile WHERE user_id = $1`, [learnerId]);
+    await this.client.query(`DELETE FROM learner_profile WHERE learner_id = $1`, [learnerId]);
   }
 
   public async listByUser(userId: string): Promise<readonly LearnerProfile[]> {
@@ -214,26 +214,21 @@ class PostgresAccountStore implements AccountStore {
   }
 
   public async purgeLearner(learnerId: string): Promise<void> {
-    // Identity-plane erasure: delete child rows before the parent because the FKs
-    // in app_user point FROM credential/session/profile, and the worker invokes this
-    // method after the learning-domain `purgeLearner` has already removed learner-scoped
-    // children from other tables (cascade-friendly order, not FK-gated here).
-    await this.client.query(
-      `DELETE FROM auth_session WHERE user_id = $1`,
-      [learnerId],
-    );
-    await this.client.query(
-      `DELETE FROM user_credential WHERE user_id = $1`,
-      [learnerId],
-    );
-    await this.client.query(
-      `DELETE FROM learner_profile WHERE user_id = $1`,
-      [learnerId],
-    );
-    await this.client.query(
-      `DELETE FROM app_user WHERE user_id = $1`,
-      [learnerId],
-    );
+    // Resolve the owning account through `learner_profile`: signup provisions
+    // `usr_…` for the account and `lrn_…` for the learner, so the two IDs are
+    // never equal. (The previous implementation deleted on
+    // `user_id = <learnerId>` and silently erased nothing.)
+    const profile = await this.learnerProfiles.getById(learnerId);
+    if (profile === undefined) return; // no identity record references this learner
+    await this.learnerProfiles.purgeByLearner(learnerId);
+    const siblings = await this.learnerProfiles.listByUser(profile.user_id);
+    if (siblings.length > 0) return; // the account still owns other learners
+    // Last profile of the account: erase the account too — children before the
+    // parent (FKs). The design decision itself is documented on
+    // `AccountStore.purgeLearner`; see the contract.
+    await this.sessions.purgeByUser(profile.user_id);
+    await this.credentials.purgeByUser(profile.user_id);
+    await this.users.purgeByUser(profile.user_id);
   }
 
   public async transaction<R>(work: (store: AccountStore) => Promise<R>): Promise<R> {

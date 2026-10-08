@@ -34,7 +34,7 @@
 
 **چرا:** کامیت قبلی ادعا کرد این کار شده، ولی کد نشان می‌دهد نشده (`AUDIT-2026-10-08.md` بخش ۳).
 
-- [ ] ۳.۱ — `packages/persistence/src/postgres.ts`'s `purgeLearner` (خط ۱۶۴۰) را گسترش بده: اول `learner_profile` را با `learner_id` پاک کن، بعد اگر این آخرین/تنها learner_profile آن `user_id` بود، تصمیم بگیر که آیا `user_credential`/`auth_session`/`app_user` هم پاک شوند (این یک تصمیم طراحی واقعی است: «پاک کردن learner» آیا به معنی «پاک کردن حساب کاربری مالک آن» هم هست؟ — باید مشخص و در کد کامنت‌گذاری شود، نه ضمنی).
+- [x] ۳.۱ — `packages/persistence/src/postgres.ts`'s `purgeLearner` (خط ۱۶۴۰) را گسترش بده: اول `learner_profile` را با `learner_id` پاک کن، بعد اگر این آخرین/تنها learner_profile آن `user_id` بود، تصمیم بگیر که آیا `user_credential`/`auth_session`/`app_user` هم پاک شوند (این یک تصمیم طراحی واقعی است: «پاک کردن learner» آیا به معنی «پاک کردن حساب کاربری مالک آن» هم هست؟ — باید مشخص و در کد کامنت‌گذاری شود، نه ضمنی).
 - [ ] ۳.۲ — همین تغییر را در نسخه‌ی in-memory (`packages/persistence/src/in-memory.ts` یا هرجا `purgeLearner` در حافظه تعریف شده) هم بزن تا رفتار دو adapter یکی بماند.
 - [ ] ۳.۳ — یک تست واقعی بنویس: یک learner را با evidence/decision/session واقعی بساز، `purgeLearner` را صدا بزن، و تأیید کن که `app_user`/`learner_profile`/`user_credential`/`auth_session` هم واقعاً پاک شده‌اند (نه فقط جداول یادگیری).
 - [ ] ۳.۴ — `docs/operations/runbook.md`'s «Known operational gaps» را به‌روزرسانی کن: این مورد را از «شکاف باز» به «حل‌شده» تغییر بده، یا اگر فقط partial حل شد (مثلاً فقط learner_profile نه کل حساب)، دقیقاً همان را بنویس — نه بیشتر نه کمتر.
