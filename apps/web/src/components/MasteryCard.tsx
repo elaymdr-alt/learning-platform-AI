@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { Card } from '../components/Card.js';
 import type { DomainState } from '../lib/queries.js';
 
@@ -45,11 +47,23 @@ function Meter({ label, value }: { readonly label: string; readonly value: numbe
  * evidence stands behind it, and a learner at 70% mastery on 4 observations is
  * in a different place from one at 70% on 40.
  */
-export function MasteryCard({ domain }: { readonly domain: DomainState }): React.JSX.Element {
+interface MasteryCardProps {
+  readonly domain: DomainState;
+  /**
+   * Forwarded to the underlying `Card`. `DashboardPage` renders a grid of these
+   * and staggers the entrance per row, which is only expressible from the
+   * caller — hence a passthrough rather than a hard-coded animation here.
+   */
+  readonly className?: string;
+  /** Same reason as `className`: `style` carries the stagger's `animationDelay`. */
+  readonly style?: CSSProperties;
+}
+
+export function MasteryCard({ domain, className, style }: MasteryCardProps): React.JSX.Element {
   const skills = Object.entries(domain.skills);
 
   return (
-    <Card>
+    <Card className={className} style={style}>
       <h3 className="font-heading text-h3 text-foreground">{humanize(domain.domain_slug)}</h3>
 
       <dl className="mt-4 space-y-4">
