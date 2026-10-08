@@ -230,6 +230,68 @@ describe('data_lifecycle_scan job (phase 07 §17)', () => {
     const events = await jobDeps.store.events.read({ learner_id: FIXTURE_IDS.learner });
     expect(events.map((event) => event.event_type)).toEqual(['LearnerDataErased']);
   });
+
+  it('erases the identity rows (account, credential, session, profile) with the learner', async () => {
+    const jobDeps = await deps(policy({ dry_run: false, delete_after_days: 730 }));
+    await jobDeps.stateService.ingestEvidence(makeEvidence({ observed_at: IDLE_SINCE }));
+
+    // A real signup leaves four identity rows: a `usr_…` account with its
+    // credential and live session, plus the `lrn_…` profile that links them.
+    // The identity-purge bug deleted with `user_id = <learnerId>`, so the
+    // three account rows all survived "erasure".
+    const userId = 'usr_lifecycle0001';
+    await jobDeps.accounts.users.create({
+      user_id: userId,
+      email: 'lifecycle@example.com',
+      display_name: 'Lifecycle',
+      status: 'active',
+      created_at: IDLE_SINCE,
+    });
+    await jobDeps.accounts.credentials.set({
+      user_id: userId,
+      password_hash: 'hash',
+      password_updated_at: IDLE_SINCE,
+    });
+    await jobDeps.accounts.sessions.create({
+      session_id: 'ath_lifecycle000001',
+      user_id: userId,
+      issued_at: IDLE_SINCE,
+      expires_at: '2020-10-01T00:00:00.000Z',
+      revoked_at: null,
+    });
+    await jobDeps.accounts.learnerProfiles.create({
+      learner_id: FIXTURE_IDS.learner,
+      user_id: userId,
+      timezone: 'UTC',
+      preferences: {},
+      status: 'active',
+      created_at: IDLE_SINCE,
+    });
+
+    // Age the state so the learner is far past the deletion window.
+    const current = await jobDeps.store.learnerStates.getCurrent(FIXTURE_IDS.learner);
+    if (current === undefined) throw new Error('state missing');
+    await jobDeps.store.learnerStates.saveSnapshot({
+      ...current,
+      status: 'archived',
+      snapshot_version: current.snapshot_version + 1,
+      state_updated_at: IDLE_SINCE,
+    });
+
+    const report = await runDataLifecycleScan(jobDeps);
+    expect(report.details['erased']).toBe(1);
+
+    // Learning plane is purged…
+    expect(await jobDeps.store.learnerStates.getCurrent(FIXTURE_IDS.learner)).toBeUndefined();
+    expect(await jobDeps.store.evidence.listByLearner(FIXTURE_IDS.learner)).toHaveLength(0);
+
+    // …and so is the identity plane: all four rows gone, email index included.
+    expect(await jobDeps.accounts.learnerProfiles.getById(FIXTURE_IDS.learner)).toBeUndefined();
+    expect(await jobDeps.accounts.users.getById(userId)).toBeUndefined();
+    expect(await jobDeps.accounts.users.getByEmail('lifecycle@example.com')).toBeUndefined();
+    expect(await jobDeps.accounts.credentials.getByUserId(userId)).toBeUndefined();
+    expect(await jobDeps.accounts.sessions.getById('ath_lifecycle000001')).toBeUndefined();
+  });
 });
 
 describe('workflow_recovery job (phase 12 §17)', () => {

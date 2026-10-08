@@ -34,6 +34,16 @@ function fakeClient(): SqlClient & { readonly tables: Map<string, SqlRow[]> } {
         const match = rowsFor(table as string).filter((row) => row[column as string] === params[0]);
         return match as unknown as R[];
       }
+      const deleteMatch = /DELETE FROM (\w+) WHERE (\w+) = \$1/i.exec(text);
+      if (deleteMatch) {
+        const [, table, column] = deleteMatch;
+        const tableRows = rowsFor(table as string);
+        tables.set(
+          table as string,
+          tableRows.filter((row) => row[column as string] !== params[0]),
+        );
+        return [] as unknown as R[];
+      }
       throw new Error(`fakeClient cannot handle query: ${text}`);
     },
   };
@@ -94,5 +104,89 @@ describe('PostgresAccountStore (mapping contract, fake driver)', () => {
     });
     expect(result).toBe('done');
     expect(await store.users.getById('usr_test0002')).toBeDefined();
+  });
+});
+
+describe('PostgresAccountStore.purgeLearner (identity erasure, lrn_ vs usr_)', () => {
+  // Regression guard for the identity-purge bug: signup provisions a `usr_…`
+  // account and a `lrn_…` profile as different IDs, so the old
+  // `WHERE user_id = <learnerId>` deletes matched zero rows and erasure was a
+  // silent no-op. The store now resolves the owning account via `learner_profile`.
+  async function seed(client: ReturnType<typeof fakeClient>, userId: string, email: string) {
+    const store = createPostgresAccountStore(client);
+    await store.users.create({
+      user_id: userId,
+      email,
+      display_name: 'Erasure',
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+    await store.credentials.set({
+      user_id: userId,
+      password_hash: 'hash',
+      password_updated_at: '2026-09-17T00:00:00.000Z',
+    });
+    await store.sessions.create({
+      session_id: 'ath_erasure1',
+      user_id: userId,
+      issued_at: '2026-09-17T00:00:00.000Z',
+      expires_at: '2026-10-17T00:00:00.000Z',
+      revoked_at: null,
+    });
+    await store.learnerProfiles.create({
+      learner_id: 'lrn_erasure1',
+      user_id: userId,
+      timezone: 'UTC',
+      preferences: {},
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+    return store;
+  }
+
+  it('erases the owning account when the learner was its only profile', async () => {
+    const client = fakeClient();
+    const store = await seed(client, 'usr_erasure1', 'erasure@example.com');
+
+    await store.purgeLearner('lrn_erasure1');
+
+    expect(client.tables.get('learner_profile')).toHaveLength(0);
+    expect(client.tables.get('app_user')).toHaveLength(0);
+    expect(client.tables.get('user_credential')).toHaveLength(0);
+    expect(client.tables.get('auth_session')).toHaveLength(0);
+    expect(await store.users.getByEmail('erasure@example.com')).toBeUndefined();
+  });
+
+  it('keeps the account when a sibling profile remains', async () => {
+    const client = fakeClient();
+    const store = await seed(client, 'usr_erasure2', 'sibling@example.com');
+    await store.learnerProfiles.create({
+      learner_id: 'lrn_erasure2',
+      user_id: 'usr_erasure2',
+      timezone: 'UTC',
+      preferences: {},
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+
+    await store.purgeLearner('lrn_erasure1');
+
+    expect(client.tables.get('learner_profile')).toHaveLength(1);
+    expect(client.tables.get('app_user')).toHaveLength(1);
+    expect(client.tables.get('user_credential')).toHaveLength(1);
+    expect(client.tables.get('auth_session')).toHaveLength(1);
+    expect((await store.learnerProfiles.getById('lrn_erasure2'))?.user_id).toBe('usr_erasure2');
+  });
+
+  it('is a no-op for an unknown learner ID', async () => {
+    const client = fakeClient();
+    const store = await seed(client, 'usr_erasure3', 'noop@example.com');
+
+    await store.purgeLearner('lrn_notseeded1');
+
+    expect(client.tables.get('app_user')).toHaveLength(1);
+    expect(client.tables.get('learner_profile')).toHaveLength(1);
+    expect(client.tables.get('user_credential')).toHaveLength(1);
+    expect(client.tables.get('auth_session')).toHaveLength(1);
   });
 });

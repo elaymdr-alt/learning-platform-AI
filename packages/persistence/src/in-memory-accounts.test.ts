@@ -85,3 +85,88 @@ describe('InMemoryAccountStore', () => {
     expect(await store.users.getById('usr_test0001')).toBeDefined();
   });
 });
+
+describe('InMemoryAccountStore.purgeLearner (identity erasure, lrn_ vs usr_)', () => {
+  // Regression guard for the identity-purge bug: signup provisions a `usr_…`
+  // account and a `lrn_…` learner profile as different IDs, so erasure must
+  // resolve the owning account through `learner_profile` — deleting on
+  // `user_id = <learnerId>` used to silently remove nothing.
+  function erasureFixture() {
+    const account = {
+      user_id: 'usr_erasure1',
+      email: 'erasure@example.com',
+      display_name: 'Erasure',
+      status: 'active' as const,
+      created_at: '2026-09-17T00:00:00.000Z',
+    };
+    const seed = async (store: InMemoryAccountStore) => {
+      await store.users.create(account);
+      await store.credentials.set({
+        user_id: account.user_id,
+        password_hash: 'hash',
+        password_updated_at: '2026-09-17T00:00:00.000Z',
+      });
+      await store.sessions.create({
+        session_id: 'ath_erasure1',
+        user_id: account.user_id,
+        issued_at: '2026-09-17T00:00:00.000Z',
+        expires_at: '2026-10-17T00:00:00.000Z',
+        revoked_at: null,
+      });
+      await store.learnerProfiles.create({
+        learner_id: 'lrn_erasure1',
+        user_id: account.user_id,
+        timezone: 'UTC',
+        preferences: {},
+        status: 'active',
+        created_at: '2026-09-17T00:00:00.000Z',
+      });
+    };
+    return { account, seed };
+  }
+
+  it('erases the owning account when the learner was its only profile', async () => {
+    const store = new InMemoryAccountStore();
+    const { account, seed } = erasureFixture();
+    await seed(store);
+
+    await store.purgeLearner('lrn_erasure1');
+
+    expect(await store.learnerProfiles.getById('lrn_erasure1')).toBeUndefined();
+    expect(await store.users.getById(account.user_id)).toBeUndefined();
+    // The email index must be cleared too, or re-signup would collide.
+    expect(await store.users.getByEmail('erasure@example.com')).toBeUndefined();
+    expect(await store.credentials.getByUserId(account.user_id)).toBeUndefined();
+    expect(await store.sessions.getById('ath_erasure1')).toBeUndefined();
+  });
+
+  it('keeps the account when another learner profile still owns it', async () => {
+    const store = new InMemoryAccountStore();
+    const { account, seed } = erasureFixture();
+    await seed(store);
+    await store.learnerProfiles.create({
+      learner_id: 'lrn_erasure2',
+      user_id: account.user_id,
+      timezone: 'UTC',
+      preferences: {},
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+
+    await store.purgeLearner('lrn_erasure1');
+
+    expect(await store.learnerProfiles.getById('lrn_erasure1')).toBeUndefined();
+    expect(await store.learnerProfiles.getById('lrn_erasure2')).toBeDefined();
+    expect(await store.users.getById(account.user_id)).toBeDefined();
+    expect(await store.users.getByEmail('erasure@example.com')).toBeDefined();
+    expect(await store.credentials.getByUserId(account.user_id)).toBeDefined();
+    expect(await store.sessions.getById('ath_erasure1')).toBeDefined();
+  });
+
+  it('is a no-op for an unknown learner ID and stays usable', async () => {
+    const store = new InMemoryAccountStore();
+    await store.purgeLearner('lrn_missing001');
+    await store.users.create(user());
+    expect(await store.users.getById('usr_test0001')).toBeDefined();
+  });
+});
