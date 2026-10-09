@@ -585,3 +585,86 @@ EXIT CODE: 0
 ```
 
 Commit: `bb77cb7` — feat(accounts): normalize email to trimmed lowercase so Ada@x.com ≡ ada@x.com (Task 4.4)
+
+---
+
+### 4.5 — ADR-0006 gate for the accounts store + no silent postgres→memory fallback
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: change `createPostgresAccountStore`
+(`packages/persistence/src/postgres-accounts.ts`) to
+`Promise<Result<AccountStore>>` locked with the same `assertTechnologyApproved`
+that `createPostgresDataStore` uses; and in `apps/api/src/wiring.ts`'s
+`createAccounts`, return a clear error when `persistence_adapter: 'postgres'`
+is configured but `database_url` is undefined, instead of silently falling
+back to memory.
+
+**Implemented:**
+
+- `createPostgresAccountStore(options: PostgresAdapterOptions)` is now async
+  and Result-wrapped, replicating `createPostgresDataStore`'s gate in the same
+  order: `validateApprovalRegister(options.approvals ?? [])` (malformed →
+  `VALIDATION_FAILED`) → `assertTechnologyApproved(POSTGRES_DECISION_ID, …)`
+  (missing → `NOT_IMPLEMENTED` carrying `decision_status: approved`) →
+  `ok(new PostgresAccountStore(client))`. It returns a `Result` instead of
+  throwing so both composition roots surface the refusal as a boot error
+  alongside the data store's.
+- API `createAccounts`: now exported (for composition-root tests), takes
+  `Pick<PlatformConfig, 'persistence_adapter' | 'database_url' | 'approvals_file'>`,
+  returns `Promise<Result<AccountStore>>`, and switches exactly like
+  `createStore` does — memory → in-memory store; postgres without
+  `database_url` → `VALIDATION_FAILED` "DATABASE_URL is required for the
+  postgres adapter"; postgres with URL → `loadApprovals` + the gated factory.
+  `compose` unwraps the Result and propagates the error.
+- **Beyond the task's named scope, disclosed deliberately:** the worker's
+  `createAccounts` had the identical silent fallback logic, and its own doc
+  comment commits to "same adapter selection rules as the API" — leaving it
+  would make that comment false and let the API and the worker disagree about
+  where accounts live. It received the same fix, plus `approvals_file` in its
+  config (otherwise an approved-postgres worker would newly fail the gate on a
+  file it never reads). If this is unwanted, `apps/worker/src/wiring.ts` can be
+  reverted in isolation.
+
+**Honest framing of impact:** `loadConfig`'s `crossFieldViolations`
+(`packages/platform/src/config.ts:100-102`) already refuses
+`persistence_adapter=postgres` without `DATABASE_URL` for environment-derived
+configs, so `compose()` could not silently fall back at boot. The
+silent-fallback branch was reachable only by calling `createAccounts` directly
+(its own tests did). This change makes the function itself honest for every
+caller — defense in depth and a truthful contract, not a live production hole.
+
+**Changed files:** `packages/persistence/src/postgres-accounts.ts` (gated
+factory + JSDoc), `apps/api/src/wiring.ts`, `apps/worker/src/wiring.ts`
+(Result-returning `createAccounts`, compose unwraps), tests:
+`packages/persistence/src/postgres-accounts.test.ts` (APPROVAL fixture +
+`approvedStore` helper, 5 call sites),
+`packages/persistence/src/postgres.test.ts` (integration call site reuses the
+file-level APPROVAL), `apps/api/src/wiring.test.ts`,
+`apps/worker/src/wiring.test.ts`.
+
+- Tests added (all new, +11): postgres-accounts — refuses with an empty
+  register (`NOT_IMPLEMENTED`, message cites ADR-0006, `decision_status:
+  approved`), validates the artefact before consulting the gate
+  (`VALIDATION_FAILED` blank note, `NOT_FOUND` unknown decision), constructs
+  with the artefact and serves a write/read round-trip; API — memory ok,
+  postgres-without-URL is an error (not a memory store), gate refusal,
+  approved construction through a temp approvals file; worker — the same four
+  mirrored.
+- No existing assertion changed; 6 existing call sites were updated purely for
+  the new signature (5 in `postgres-accounts.test.ts` via the helper, 1 in the
+  DDL-mapping integration test).
+
+Tests: 436 → 447 (+11).
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  51 passed (51)
+      Tests  447 passed (447)
+EXIT CODE: 0
+```
+
+Commit: `f81ca2e` — feat(persistence,apps): gate createPostgresAccountStore behind ADR-0006 and refuse postgres-without-URL silent memory fallback (Task 4.5)
+
