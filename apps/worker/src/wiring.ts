@@ -15,14 +15,31 @@ import { isErr, newId, systemClock, type IdPrefix, type Result } from '@lpa/shar
 
 import type { JobDependencies } from './jobs.js';
 
-async function loadApprovals(path: string | undefined): Promise<ApprovalRegister> {
+/**
+ * Loads the configured technology-approval artefact, if any.
+ *
+ * Only "the file does not exist" may be read as "no approvals": a corrupt or
+ * unreadable file must fail composition loudly, because a silently empty
+ * register would later blame the postgres gate's refusal on missing approval
+ * artefacts rather than on the unreadable file.
+ */
+export async function loadApprovals(path: string | undefined): Promise<ApprovalRegister> {
   if (path === undefined) return [];
   try {
     const raw = await (await import('node:fs/promises')).readFile(path, 'utf8');
     return JSON.parse(raw) as ApprovalRegister;
-  } catch {
-    return [];
+  } catch (error) {
+    if (isEnoent(error)) return [];
+    throw new Error(
+      `could not load technology approvals from ${path}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
   }
+}
+
+/** The one failure tolerated above: nothing exists at the configured path. */
+function isEnoent(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }
 
 async function createStore(config: {
