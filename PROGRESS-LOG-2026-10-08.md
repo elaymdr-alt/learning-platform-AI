@@ -418,6 +418,47 @@ Honest residuals of this commit:
   separation. Nothing in `AuthSessionSchema` documents that the id on the
   wire and the id at rest now differ — the distinction lives only in the
   service's comments.
+
+---
+
+### 4.2 — Signup email enumeration: documented as an accepted risk (zero-infra branch)
+
+The task offered two routes: a generic response, which only works if real
+confirmation email is sent (itself flagged in the task as a separate
+infrastructure/financial decision), or — staying zero-infra — explicitly name
+the leak as a known, accepted risk in code comments and documentation. I took
+the second, because this codebase has **no email provider at all** (no
+SMTP/SES/provider anywhere, no verification tokens), so option one would
+either mean building a mail service (scope expansion) or answering
+"check your email" without sending one — a lie that would also swallow
+legitimate duplicate signups. Behaviour is unchanged; the leak was documented,
+not silently papered over.
+
+**Changed files:** `packages/accounts/src/auth-service.ts` (comment above the
+`CONFLICT` return in `signup`), `docs/operations/runbook.md` (new bullet under
+"Known operational gaps").
+
+- The code comment states the leak (signup acts as an enumeration oracle), why
+  the generic response is blocked on email infra, why a generic *success*
+  without email would be worse than the leak, and the exact closing path:
+  add transactional email first, then answer every signup identically.
+- The runbook bullet records the same as an accepted risk with date and task
+  number, so a reviewer can find it without reading the source.
+
+Tests: no behaviour change → no new tests; 426/426 unchanged.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  426 passed (426)
+EXIT CODE: 0
+```
+
+Commit: `8b98fa4` — docs(accounts): record signup email-enumeration as an accepted risk (Task 4.2)
+
 - No session rotation or TTL sweep exists; out of scope for this subtask.
 
 ### Gate
