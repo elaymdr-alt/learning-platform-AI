@@ -1,5 +1,5 @@
 import { Card } from './Card.js';
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from './ui/chart.js';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from './Chart.js';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { DomainState } from '../lib/queries.js';
 

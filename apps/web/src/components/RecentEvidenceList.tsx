@@ -1,5 +1,5 @@
 import { Card } from './Card.js';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table.js';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table.js';
 import type { LearningEvidence } from '../lib/queries.js';
 
 function humanize(slug: string): string {

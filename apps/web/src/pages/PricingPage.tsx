@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom';
 
 import { Button, buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
-import { Badge } from '../components/ui/badge.js';
-import { Separator } from '../components/ui/separator.js';
+import { Badge } from '../components/Badge.js';
+import { Separator } from '../components/Separator.js';
 
 /**
  * "Pricing" — the destination of the shell's gold *Upgrade* link.

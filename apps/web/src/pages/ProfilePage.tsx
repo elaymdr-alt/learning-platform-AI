@@ -8,8 +8,8 @@ import { Link } from 'react-router-dom';
 import { buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { EmptyState } from '../components/EmptyState.js';
-import { Avatar, AvatarFallback } from '../components/ui/avatar.js';
-import { Badge } from '../components/ui/badge.js';
+import { Avatar, AvatarFallback } from '../components/Avatar.js';
+import { Badge } from '../components/Badge.js';
 import { useAuthStore } from '../lib/auth-store.js';
 import { formatDateLong, initialsOf } from '../lib/format.js';
 

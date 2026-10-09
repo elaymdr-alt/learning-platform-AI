@@ -7,10 +7,10 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { Button, buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
-import { Badge } from '../components/ui/badge.js';
-import { Separator } from '../components/ui/separator.js';
-import { Switch } from '../components/ui/switch.js';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs.js';
+import { Badge } from '../components/Badge.js';
+import { Separator } from '../components/Separator.js';
+import { Switch } from '../components/Switch.js';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/Tabs.js';
 import { useAuthStore } from '../lib/auth-store.js';
 import { formatDateLong } from '../lib/format.js';
 import {
