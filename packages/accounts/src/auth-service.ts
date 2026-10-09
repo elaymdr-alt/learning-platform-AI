@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { AuthSession, LearnerProfile, UserAccount } from '@lpa/contracts';
 import type { AccountStore } from '@lpa/persistence';
 import { lpaError, ok, type Clock, type IdPrefix, type Result } from '@lpa/shared-kernel';
@@ -30,6 +32,17 @@ function dummyHash(): Promise<string> {
   return dummyHashPromise;
 }
 
+/**
+ * Bearer-token at-rest rule (audit 4.1): the raw `ath_…` token exists only
+ * in the login response — the store keeps `ath_` + SHA-256(raw token). A
+ * leaked `auth_session` row is therefore useless for replay, and every
+ * lookup (`resolveSession`, `logout`) re-derives the stored id from the
+ * presented token.
+ */
+function storedSessionId(token: string): string {
+  return `ath_${createHash('sha256').update(token, 'utf8').digest('hex')}`;
+}
+
 export interface AuthServiceDependencies {
   readonly store: AccountStore;
   readonly clock: Clock;
@@ -54,6 +67,10 @@ export interface LoginInput {
 
 export interface LoginResult {
   readonly user: UserAccount;
+  /**
+   * The session as handed to the client: `session_id` here is the raw
+   * bearer token — the server persists only its SHA-256 (see `login`).
+   */
   readonly session: AuthSession;
 }
 
@@ -121,29 +138,34 @@ export class AuthService {
     }
 
     const now = this.deps.clock.now();
+    const token = this.deps.idGenerator('ath'); // 256-bit bearer secret (shared-kernel newId)
     const session: AuthSession = {
-      session_id: this.deps.idGenerator('ath'),
+      session_id: token,
       user_id: activeUser.user_id,
       issued_at: now.toISOString(),
       expires_at: new Date(now.getTime() + SESSION_TTL_MS).toISOString(),
       revoked_at: null,
     };
-    await this.deps.store.sessions.create(session);
+    // Persist only the hash; the raw token leaves the server once, in this
+    // login response, and is never stored (audit 4.1).
+    await this.deps.store.sessions.create({ ...session, session_id: storedSessionId(token) });
 
     return ok({ user: activeUser, session });
   }
 
-  public async logout(sessionId: string): Promise<void> {
-    await this.deps.store.sessions.revoke(sessionId, this.deps.clock.now().toISOString());
+  /** `token` is the raw bearer token from the client, not the stored row id. */
+  public async logout(token: string): Promise<void> {
+    await this.deps.store.sessions.revoke(storedSessionId(token), this.deps.clock.now().toISOString());
   }
 
-  public async me(sessionId: string): Promise<Result<MeResult>> {
-    const session = await this.resolveSession(sessionId);
+  public async me(token: string): Promise<Result<MeResult>> {
+    const session = await this.resolveSession(token);
     if (!session.ok) return session;
 
     const user = await this.deps.store.users.getById(session.value.user_id);
     if (user === undefined) {
-      return { ok: false, error: lpaError('NOT_FOUND', `user not found for session: ${sessionId}`) };
+      // Report the stored (hashed) session id — never the raw bearer token.
+      return { ok: false, error: lpaError('NOT_FOUND', `user not found for session: ${session.value.session_id}`) };
     }
 
     const learnerProfiles = await this.deps.store.learnerProfiles.listByUser(user.user_id);
@@ -171,9 +193,13 @@ export class AuthService {
     return this.deps.store.learnerProfiles.listByUser(userId);
   }
 
-  /** Used by apps/api's authorize() (Task 8) to resolve a bearer token. */
-  public async resolveSession(sessionId: string): Promise<Result<AuthSession>> {
-    const session = await this.deps.store.sessions.getById(sessionId);
+  /**
+   * Used by apps/api's authorize() (Task 8) to resolve a bearer token.
+   * `token` is the raw `Authorization: Bearer …` value; the stored row id is
+   * `ath_` + SHA-256(token) — see `storedSessionId` (audit 4.1).
+   */
+  public async resolveSession(token: string): Promise<Result<AuthSession>> {
+    const session = await this.deps.store.sessions.getById(storedSessionId(token));
     if (session === undefined) {
       return { ok: false, error: lpaError('UNAUTHORIZED', 'invalid session', { retryable: false }) };
     }

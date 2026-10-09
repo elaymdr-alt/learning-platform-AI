@@ -49,6 +49,16 @@ export const idPattern = (prefix: IdPrefix): RegExp =>
   new RegExp(`^${prefix}_[A-Za-z0-9][A-Za-z0-9._:-]{2,}$`);
 
 /**
+ * Token entropy per prefix, in bytes. Ordinary identifiers only need to be
+ * unguessable-as-a-sequence — 10 bytes (80 bits) — because they live in logs
+ * and events, not in anyone's Authorization header. `ath` is the exception:
+ * an auth session id is handed to the client as a bearer token (accounts
+ * spec), so it carries 32 bytes = 256 bits (audit 4.1).
+ */
+const TOKEN_BYTES: Readonly<Partial<Record<IdPrefix, number>>> = { ath: 32 };
+const DEFAULT_TOKEN_BYTES = 10;
+
+/**
  * Generates a new identifier. Implementations are injected with randomness so
  * tests can be deterministic.
  */
@@ -56,7 +66,7 @@ export function newId(
   prefix: IdPrefix,
   randomHex: (bytes: number) => string = defaultRandomHex,
 ): string {
-  return `${prefix}_${randomHex(10)}`;
+  return `${prefix}_${randomHex(TOKEN_BYTES[prefix] ?? DEFAULT_TOKEN_BYTES)}`;
 }
 
 function defaultRandomHex(bytes: number): string {

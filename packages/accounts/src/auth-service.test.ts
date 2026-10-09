@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import { InMemoryAccountStore } from '@lpa/persistence';
@@ -11,6 +13,13 @@ function service() {
     clock: systemClock,
     idGenerator: newId,
   });
+}
+
+/** Same as `service()` but exposes the store so tests can inspect it at rest. */
+function serviceWithStore() {
+  const store = new InMemoryAccountStore();
+  const auth = new AuthService({ store, clock: systemClock, idGenerator: newId });
+  return { auth, store };
 }
 
 describe('AuthService', () => {
@@ -103,5 +112,51 @@ describe('AuthService', () => {
 
     const profiles = await auth.listLearnerProfiles(signup.value.user.user_id);
     expect(profiles).toHaveLength(2);
+  });
+});
+
+describe('AuthService session tokens (audit 4.1)', () => {
+  const credentials = { email: 'ada@example.com', password: 'a-strong-password', displayName: 'Ada' };
+
+  /** The stored row id for a raw token: `ath_` + SHA-256(token). */
+  function storedId(token: string): string {
+    return `ath_${createHash('sha256').update(token, 'utf8').digest('hex')}`;
+  }
+
+  it('issues a 256-bit bearer token: ath_ followed by 64 hex characters', async () => {
+    const { auth } = serviceWithStore();
+    await auth.signup(credentials);
+    const login = await auth.login({ email: credentials.email, password: credentials.password });
+
+    expect(login.ok).toBe(true);
+    if (!login.ok) return;
+    expect(login.value.session.session_id).toMatch(/^ath_[0-9a-f]{64}$/);
+  });
+
+  it('stores only SHA-256(token): the raw token is not a valid row id, but still resolves for the client', async () => {
+    const { auth, store } = serviceWithStore();
+    await auth.signup(credentials);
+    const login = await auth.login({ email: credentials.email, password: credentials.password });
+    if (!login.ok) throw new Error('login failed');
+    const token = login.value.session.session_id;
+
+    expect(await store.sessions.getById(storedId(token))).toBeDefined();
+    expect(await store.sessions.getById(token)).toBeUndefined();
+
+    const me = await auth.me(token);
+    expect(me.ok).toBe(true);
+  });
+
+  it('logout presented with the raw token revokes the stored row', async () => {
+    const { auth, store } = serviceWithStore();
+    await auth.signup(credentials);
+    const login = await auth.login({ email: credentials.email, password: credentials.password });
+    if (!login.ok) throw new Error('login failed');
+    const token = login.value.session.session_id;
+
+    await auth.logout(token);
+
+    expect((await store.sessions.getById(storedId(token)))?.revoked_at).not.toBeNull();
+    expect((await auth.me(token)).ok).toBe(false);
   });
 });

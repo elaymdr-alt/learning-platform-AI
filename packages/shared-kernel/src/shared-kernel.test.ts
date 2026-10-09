@@ -44,6 +44,12 @@ describe('shared-kernel/ids', () => {
     expect(idPattern('lrn').test(id)).toBe(true);
     expect(idPattern('dec').test(id)).toBe(false);
   });
+
+  it('gives auth session ids 256 bits of entropy (bearer tokens carry the full 32 bytes)', () => {
+    expect(newId('ath', sequenceRandomHex())).toMatch(/^ath_[0-9a-f]{64}$/);
+    // Other prefixes keep the default 80 bits (10 bytes → 20 hex characters).
+    expect(newId('lrn', sequenceRandomHex())).toMatch(/^lrn_[0-9a-f]{20}$/);
+  });
 });
 
 describe('shared-kernel/time', () => {
