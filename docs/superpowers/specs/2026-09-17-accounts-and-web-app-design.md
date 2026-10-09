@@ -203,3 +203,35 @@ cinematic library landing are **phase 2** — scoped here, built next.
 - **Local-only Postgres**: this phase runs against `localhost:5532` via
   Docker. Staying viable long-term requires either keeping Docker running or
   moving to a managed host later (E6, its own decision).
+
+## 8. Addendum (2026-10-08): Pricing & Profile join the foundation scope
+
+Owner decision, 2026-10-08 (decision trail: `PROGRESS-LOG-2026-10-08.md`
+Task 2.2, tracked in `REMAINING-TASKS-2026-10-08.md` task 2). Two pages that
+were built after this spec was written are now **formally part of §4's
+foundation scope** — bringing them under the project's own rule that no
+feature enters without spec approval:
+
+1. **`/pricing` — PricingPage.** A static tier comparison describing real
+   platform capabilities (no invented prices, no checkout). Constraint: until
+   `packages/contracts` carries a plan/entitlement concept and `apps/api`
+   carries billing routes, this page must not display price amounts or a
+   working subscribe control — today's Subscribe button is disabled on
+   purpose and amounts read "Not announced".
+2. **`/profile` — ProfilePage.** A read-only view of the signed-in user and
+   their learner profiles, rendered from the real session (the auth store,
+   fed only by real signup/login/`GET /v1/auth/me` responses). Constraint: no
+   edit affordance until an authenticated update-profile route exists — a
+   Save button with nowhere to send its data is forbidden.
+
+Both ship with colocated Vitest suites (8 and 10 tests at the time of
+writing), like every other screen.
+
+**§4.2 addendum, same date (task 2.4):** the hand-built components on
+NovaLearn tokens (`apps/web/src/components/` — Button, Card, TextField,
+ErrorBanner, EmptyState, …) are the **single component system** for
+`apps/web`. The parallel shadcn/ui kit (`apps/web/src/components/ui/` plus
+`apps/web/components.json`) is retired: its few consumers are repointed to
+the manual components and the kit is deleted. Adding shadcn components back
+requires a new owner decision.
+
