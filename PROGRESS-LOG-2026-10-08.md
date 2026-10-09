@@ -521,3 +521,67 @@ EXIT CODE: 0
 ```
 
 Commit: `27ce913` — fix(apps): loadApprovals returns [] only on ENOENT, throws otherwise (Task 4.3)
+
+---
+
+### 4.4 — Email normalization: `Ada@x.com` ≡ `ada@x.com`
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: either add a `lower(email)` unique index in a new migration, or
+normalize in `packages/contracts/src/accounts.ts`'s schema with
+`.transform(email => email.trim().toLowerCase())` (the task's preferred route,
+"applies identically to both adapters"), plus a test that `Ada@x.com` and
+`ada@x.com` count as one account.
+
+**Key finding that shaped the implementation:** the contracts schema is not on
+the live request path. The API handler does manual `typeof` checks, passes raw
+strings into `AuthService`, and both adapters key on the exact string
+(`Map.get(email)` in memory, `WHERE email = $1` in postgres). So the task's
+transform alone would normalize nothing that flows through signup/login, and
+the required test could not pass. The schema transform was added exactly as
+specified (it is the canonical stored shape and is now verified by test), and
+the same trim+lowercase was applied where raw input actually enters the system
+— `signup` (conflict lookup + stored row) and `login` (lookup). Normalizing
+above the adapters preserves the property the task wanted from the schema
+route: both adapters receive identical normalized input on every email path
+(`signup` and `login` are the only production writers/lookers-up of email —
+verified by search; every other `users.create` caller is a test).
+
+**Changed files:** `packages/contracts/src/accounts.ts` (transform + JSDoc on
+`UserAccountSchema.email`), `packages/accounts/src/auth-service.ts`
+(module-level `normalizeEmail` helper with the cross-reference comment,
+applied in `signup` and `login`), tests in
+`packages/accounts/src/auth-service.test.ts` and
+`packages/contracts/src/contracts.test.ts`.
+
+- Deliberately **no validation added**: previously an unparseable "email"
+  passed through signup unchanged; it still does — only normalized. Running
+  the input through the schema's `.email()` check in the service would throw a
+  `ZodError` out of the Result-based flow (unhandled → 500), a behaviour
+  change beyond this task's scope.
+- The `CONFLICT` message now embeds the normalized email; it remains the same
+  accepted enumeration oracle documented in 4.2 — no change to that risk.
+- Residual (honest limitation): a real database that already contained
+  mixed-case rows would need a backfill to match normalized lookups. There is
+  no deployed data in this zero-infra state, and the task explicitly preferred
+  the no-migration route; noted here rather than silently ignored.
+- Tests added (both names cite Task 4.4): auth-service — signup `Ada@x.com`
+  stores `ada@x.com`, a second signup with `ada@x.com` fails `CONFLICT` (one
+  account, not two), login with `Ada@X.com` succeeds, at-rest row keyed by
+  normalized email; contracts — `UserAccountSchema.safeParse` of
+  `Ada@x.com` yields `ada@x.com` while the existing accept/reject test still
+  passes.
+
+Tests: 434 → 436 (+2, no existing test edited).
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  51 passed (51)
+      Tests  436 passed (436)
+EXIT CODE: 0
+```
+
+Commit: `bb77cb7` — feat(accounts): normalize email to trimmed lowercase so Ada@x.com ≡ ada@x.com (Task 4.4)
