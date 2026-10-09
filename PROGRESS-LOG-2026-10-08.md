@@ -474,3 +474,50 @@ EXIT CODE: 0
 ```
 
 Commit: `8b98fa4` — docs(accounts): record signup email-enumeration as an accepted risk (Task 4.2)
+
+---
+
+### 4.3 — loadApprovals: ENOENT → [], any other failure → throw (audit item: silent catch)
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: in `apps/api/src/wiring.ts` and `apps/worker/src/wiring.ts`,
+split `catch { return []; }` into two cases — ENOENT (file absent) → return
+`[]` silently; any other error (corrupt JSON, denied access) → throw a clear
+error instead of swallowing it.
+
+**Changed files:** both `wiring.ts` files, plus a new `wiring.test.ts` beside
+each (4 tests per app).
+
+- `loadApprovals` is now exported (so it is unit-testable directly) and gained
+  an `isEnoent` helper: `typeof error === 'object' && error !== null &&
+  'code' in error && error.code === 'ENOENT'`. The other path throws
+  `new Error("could not load technology approvals from <path>: <original>",
+  { cause: error })`. `cause` is standard ES2022 (project targets ES2022 /
+  lib ES2023, typechecked cleanly) but the repo had no prior use of it — a
+  small new pattern, deliberately kept because the original error is otherwise
+  lost; its message is also embedded in the new error's text.
+- The worker copy keeps its dynamic `import('node:fs/promises')`; both
+  composition roots now implement identical semantics, which is what the task
+  heading's "unified" requires.
+- Tests (each app): unset path → `[]`; a path under a non-existent directory →
+  `[]` (guaranteed ENOENT on every platform, no reliance on tmpdir contents);
+  valid artefact JSON → parsed register round-trips; corrupt JSON → rejects
+  with the artefact path in the message. Temp dirs via `mkdtemp`, removed in
+  `afterEach`.
+- Failure-branch reasoning: `JSON.parse` throws a `SyntaxError` (no `code`) →
+  throw; permission/directory errors carry non-ENOENT codes → throw; only true
+  absence is tolerated.
+
+Tests: 426 → 434 (+8, no existing test edited).
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  51 passed (51)
+      Tests  434 passed (434)
+EXIT CODE: 0
+```
+
+Commit: `27ce913` — fix(apps): loadApprovals returns [] only on ENOENT, throws otherwise (Task 4.3)
