@@ -668,3 +668,48 @@ EXIT CODE: 0
 
 Commit: `f81ca2e` — feat(persistence,apps): gate createPostgresAccountStore behind ADR-0006 and refuse postgres-without-URL silent memory fallback (Task 4.5)
 
+
+---
+
+### 2.1 — Review: do Pricing/Profile reach real backend data, or are they empty UI?
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: review `apps/web/src/pages/PricingPage.tsx` and
+`ProfilePage.tsx` — do they actually connect to anything in the backend that
+returns real data, or are they UI without data?
+
+**Findings:**
+
+- **PricingPage — UI without data, and deliberately so.** It makes no backend
+  call of any kind. The tiers and feature matrix are static, in-file content;
+  every row describes something the platform actually has or is specified to
+  have. Paid amounts are intentionally unset (rendered "Not announced") and
+  Subscribe is a disabled button, with a doc comment explaining why: there is
+  no plan/entitlement concept in `packages/contracts`, no billing route in the
+  API, and no checkout — publishing a price would invent an agreement the
+  codebase never made. So: no data, but honest no-data, not a mock that lies.
+- **ProfilePage — real data via the session, no dedicated fetch.** It renders
+  `useAuthStore`'s `user` and `learnerProfiles`, which are written only by
+  real API responses (signup/login/`GET /v1/auth/me` through the session
+  flow). It is read-only because no update-profile route exists — a Save
+  button with nowhere to go would be the dishonest control instead. It needs
+  no request of its own; the data it shows is genuine.
+- **Both files are already committed** (`b667afa`, author `cline-editor`) —
+  the task's premise that they are uncommitted is outdated (checked at run
+  time: working tree clean). Both are covered by real tests (Pricing 8,
+  Profile 10).
+
+**Review-only subtask: no code change was required**, so there is no code
+commit for 2.1; this entry plus the checkbox tick is the deliverable, carried
+in the following docs commit.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  51 passed (51)
+      Tests  447 passed (447)
+EXIT CODE: 0
+```
+
