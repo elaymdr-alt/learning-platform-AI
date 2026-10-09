@@ -19,7 +19,14 @@ export type UserAccountStatus = z.infer<typeof UserAccountStatusSchema>;
 
 export const UserAccountSchema = z.object({
   user_id: UserIdSchema,
-  email: z.string().email(),
+  /**
+   * Task 4.4 (email normalization): the canonical form is trimmed and
+   * lowercased, so `Ada@x.com` and `ada@x.com` cannot become two accounts.
+   * `AuthService.signup`/`login` apply the same normalization to raw input
+   * before it reaches either adapter (this schema is not on the live request
+   * path today — see `packages/accounts/src/auth-service.ts`).
+   */
+  email: z.string().email().transform((email) => email.trim().toLowerCase()),
   display_name: z.string().min(1),
   status: UserAccountStatusSchema.default('active'),
   created_at: TimestampSchema,

@@ -249,6 +249,19 @@ describe('accounts (accounts.ts)', () => {
     expect(bad.success).toBe(false);
   });
 
+  it('normalizes the email to trimmed lowercase (Task 4.4)', () => {
+    const parsed = UserAccountSchema.safeParse({
+      user_id: 'usr_abc123',
+      email: 'Ada@x.com',
+      display_name: 'Ada',
+      status: 'active',
+      created_at: '2026-09-17T00:00:00.000Z',
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.email).toBe('ada@x.com');
+  });
+
   it('rejects a credential with no password hash', () => {
     const parsed = UserCredentialSchema.safeParse({
       user_id: 'usr_abc123',

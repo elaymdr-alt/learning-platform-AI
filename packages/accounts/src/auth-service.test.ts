@@ -40,6 +40,30 @@ describe('AuthService', () => {
     expect(second.ok).toBe(false);
   });
 
+  it('treats Ada@x.com and ada@x.com as one account (Task 4.4: emails are normalized)', async () => {
+    const { auth, store } = serviceWithStore();
+
+    const first = await auth.signup({ email: 'Ada@x.com', password: 'a-strong-password', displayName: 'Ada' });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    // Stored row carries the normalized email, not the casing the user typed.
+    expect(first.value.user.email).toBe('ada@x.com');
+
+    // A second signup with different casing hits the same account (CONFLICT),
+    // it does not create a second one.
+    const duplicate = await auth.signup({ email: 'ada@x.com', password: 'another-password', displayName: 'Ada2' });
+    expect(duplicate.ok).toBe(false);
+    if (duplicate.ok) return;
+    expect(duplicate.error).toMatchObject({ code: 'CONFLICT' });
+
+    // Login with yet another casing still resolves the stored account.
+    const login = await auth.login({ email: 'Ada@X.com', password: 'a-strong-password' });
+    expect(login.ok).toBe(true);
+
+    // At rest there is exactly one row, keyed by the normalized email.
+    expect((await store.users.getByEmail('ada@x.com'))?.user_id).toBe(first.value.user.user_id);
+  });
+
   it('login issues a session for correct credentials and fails for wrong ones', async () => {
     const auth = service();
     await auth.signup({ email: 'ada@example.com', password: 'a-strong-password', displayName: 'Ada' });

@@ -43,6 +43,19 @@ function storedSessionId(token: string): string {
   return `ath_${createHash('sha256').update(token, 'utf8').digest('hex')}`;
 }
 
+/**
+ * Task 4.4 (email normalization): `Ada@x.com` and `ada@x.com` are one account.
+ * Both adapters key on the exact string (`Map.get` in memory, `WHERE email =
+ * $1` in postgres), so raw input is normalized here — `signup` and `login` are
+ * the only production paths that write or look up by email, so this applies
+ * identically to both adapters. Same trim+lowercase as the `.transform` on
+ * `UserAccountSchema.email` in @lpa/contracts. Deliberately no validation:
+ * input that previously passed through unchanged still does, only normalized.
+ */
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 export interface AuthServiceDependencies {
   readonly store: AccountStore;
   readonly clock: Clock;
@@ -87,7 +100,8 @@ export class AuthService {
   }
 
   public async signup(input: SignupInput): Promise<Result<SignupResult>> {
-    const existing = await this.deps.store.users.getByEmail(input.email);
+    const email = normalizeEmail(input.email);
+    const existing = await this.deps.store.users.getByEmail(email);
     if (existing !== undefined) {
       // KNOWN, ACCEPTED RISK (Task 4.2): this message is an oracle — anyone can
       // POST /v1/auth/signup and learn whether an email has an account. The
@@ -100,13 +114,13 @@ export class AuthService {
       // accepted in docs/operations/runbook.md → "Known operational gaps".
       // Closing it: add transactional email first, then answer every signup
       // with the same generic response.
-      return { ok: false, error: lpaError('CONFLICT', `email already registered: ${input.email}`) };
+      return { ok: false, error: lpaError('CONFLICT', `email already registered: ${email}`) };
     }
 
     const now = this.deps.clock.now().toISOString();
     const user: UserAccount = {
       user_id: this.deps.idGenerator('usr'),
-      email: input.email,
+      email,
       display_name: input.displayName,
       status: 'active',
       created_at: now,
@@ -133,7 +147,9 @@ export class AuthService {
   }
 
   public async login(input: LoginInput): Promise<Result<LoginResult>> {
-    const found = await this.deps.store.users.getByEmail(input.email);
+    // Task 4.4: same normalization as `signup` — a login typed with different
+    // casing must hit the stored (normalized) key.
+    const found = await this.deps.store.users.getByEmail(normalizeEmail(input.email));
     const activeUser = found !== undefined && found.status === 'active' ? found : undefined;
     const credential =
       activeUser !== undefined ? await this.deps.store.credentials.getByUserId(activeUser.user_id) : undefined;
