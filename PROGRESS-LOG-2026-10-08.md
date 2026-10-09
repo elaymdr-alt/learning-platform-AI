@@ -713,3 +713,38 @@ in the following docs commit.
 EXIT CODE: 0
 ```
 
+
+
+---
+
+### 2.2 — Owner decision: keep Pricing/Profile (scope formally expands)
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: decision with the project owner — do we keep these pages (scope
+formally expands) or temporarily remove/park them pending a separate
+brainstorming round?
+
+**Decision — asked and answered by the project owner this session: KEEP both
+pages.** The web app's formal scope now includes `PricingPage` and
+`ProfilePage`. The owner chose this bundled option: keep both pages **and**
+the hand-built components as the single design system — i.e. write the spec
+addendum (2.3), repoint the shadcn imports in the kept pages to manual
+components, and retire `apps/web/src/components/ui/` plus `components.json`
+(executed under 2.4).
+
+2.1's review informed the question and is what makes "keep" safe: Pricing
+deliberately publishes no fake prices and Profile shows only real session
+data, so neither page invents backend behaviour.
+
+No code change in this decision subtask; this entry and the checkbox tick are
+carried in the following docs commit.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  51 passed (51)
+      Tests  447 passed (447)
+EXIT CODE: 0
+```
