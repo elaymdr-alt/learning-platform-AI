@@ -58,14 +58,26 @@ async function createStore(config: {
   return createPostgresDataStore({ client, approvals });
 }
 
-async function createAccounts(config: {
+/**
+ * Selects the accounts adapter with the same rules as the API's
+ * `createAccounts` (Task 4.5): `postgres` without `DATABASE_URL` is a clear
+ * error rather than a silent downgrade to memory, and the ADR-0006 gate
+ * gates the accounts store exactly as it gates the data store above. The API
+ * and the worker must never disagree about which adapter holds the accounts.
+ */
+export async function createAccounts(config: {
   readonly persistence_adapter: 'memory' | 'postgres';
   readonly database_url?: string;
-}): Promise<AccountStore> {
-  if (config.persistence_adapter === 'postgres' && config.database_url !== undefined) {
-    return createPostgresAccountStore(createPgSqlClient(config.database_url));
+  readonly approvals_file?: string;
+}): Promise<Result<AccountStore>> {
+  if (config.persistence_adapter === 'memory') {
+    return { ok: true, value: await inMemoryAccountStoreFactory().connect() };
   }
-  return inMemoryAccountStoreFactory().connect();
+  if (config.database_url === undefined) {
+    return { ok: false, error: { code: 'VALIDATION_FAILED', message: 'DATABASE_URL is required for the postgres adapter', retryable: false } };
+  }
+  const approvals = await loadApprovals(config.approvals_file);
+  return createPostgresAccountStore({ client: createPgSqlClient(config.database_url), approvals });
 }
 
 /**
@@ -99,7 +111,9 @@ export async function composeWorker(
   const storeResult = await createStore(config.value);
   if (isErr(storeResult)) return storeResult;
   const store = storeResult.value;
-  const accounts = await createAccounts(config.value);
+  const accountsResult = await createAccounts(config.value);
+  if (isErr(accountsResult)) return accountsResult;
+  const accounts = accountsResult.value;
   const unitOfWork = new UnitOfWork({ store });
   const logger = new JsonLogger(config.value.log_level);
   const datasets = options.datasets ?? PHASE_11_DATASETS;

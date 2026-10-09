@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { isErr } from '@lpa/shared-kernel';
 
-import { loadApprovals } from './wiring.js';
+import { createAccounts, loadApprovals } from './wiring.js';
 
 /**
  * Composition-root tests for the approvals artefact loader (Task 4.3).
@@ -55,5 +56,56 @@ describe('loadApprovals', () => {
   it('throws a clear error for corrupt JSON instead of swallowing it', async () => {
     const file = await temporaryFile('{ this is not json');
     await expect(loadApprovals(file)).rejects.toThrow(`could not load technology approvals from ${file}`);
+  });
+});
+
+describe('createAccounts adapter selection (Task 4.5)', () => {
+  // Mirrors the API's `createAccounts` tests: the worker's adapter selection
+  // must follow the same rules (its doc comment commits to exactly that).
+  it('composes the in-memory accounts store for the memory adapter', async () => {
+    const created = await createAccounts({ persistence_adapter: 'memory' });
+    expect(created.ok).toBe(true);
+    if (created.ok) expect(created.value.users).toBeDefined();
+  });
+
+  it('refuses postgres without DATABASE_URL instead of falling back to memory', async () => {
+    const created = await createAccounts({ persistence_adapter: 'postgres' });
+    expect(isErr(created)).toBe(true);
+    if (isErr(created)) {
+      expect(created.error.code).toBe('VALIDATION_FAILED');
+      expect(created.error.message).toBe('DATABASE_URL is required for the postgres adapter');
+    }
+  });
+
+  it('refuses postgres without a recorded approval artefact (ADR-0006 gate)', async () => {
+    const created = await createAccounts({
+      persistence_adapter: 'postgres',
+      database_url: 'postgres://lpa@localhost:5432/lpa',
+    });
+    expect(isErr(created)).toBe(true);
+    if (isErr(created)) {
+      expect(created.error.code).toBe('NOT_IMPLEMENTED');
+      expect(created.error.message).toContain('ADR-0006');
+    }
+  });
+
+  it('constructs the gated postgres accounts store when the artefact is recorded', async () => {
+    const file = await temporaryFile(
+      JSON.stringify([
+        {
+          decision_id: 'prv_persistence-postgres',
+          approved_by: 'ops@example.test',
+          approved_at: '2026-10-08T00:00:00.000Z',
+          note: 'phase-10 onboarding',
+        },
+      ]),
+    );
+    const created = await createAccounts({
+      persistence_adapter: 'postgres',
+      database_url: 'postgres://lpa@localhost:5432/lpa',
+      approvals_file: file,
+    });
+    expect(created.ok).toBe(true);
+    if (created.ok) expect(created.value.users).toBeDefined();
   });
 });

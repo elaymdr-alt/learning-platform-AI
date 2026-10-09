@@ -422,7 +422,9 @@ describe('DDL and adapter mappings agree (phase 07 §16)', () => {
     await store.costs.append(COST);
     await store.lifecycle.append(LIFECYCLE);
 
-    const accounts = createPostgresAccountStore(pg);
+    const accountsCreated = await createPostgresAccountStore({ client: pg, approvals: [APPROVAL] });
+    if (isErr(accountsCreated)) throw new Error(`unexpected gate failure: ${accountsCreated.error.message}`);
+    const accounts = accountsCreated.value;
     const testUser = {
       user_id: 'usr_ddltest00000001',
       email: 'ddltest@example.com',

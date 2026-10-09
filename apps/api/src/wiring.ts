@@ -105,11 +105,42 @@ async function createStore(config: PlatformConfig): Promise<Result<DataStore>> {
   }
 }
 
-async function createAccounts(config: PlatformConfig): Promise<AccountStore> {
-  if (config.persistence_adapter === 'postgres' && config.database_url !== undefined) {
-    return createPostgresAccountStore(createPgSqlClient(config.database_url));
+/**
+ * Selects the accounts adapter for the configured persistence adapter
+ * (Task 4.5).
+ *
+ * `postgres` without `DATABASE_URL` is a clear error, never a silent
+ * downgrade to memory: accounts written to memory while data goes to postgres
+ * would strand every session. (`loadConfig` already refuses this combination
+ * for environment-derived configs; this function refuses it too, so no call
+ * path can fall back quietly.) The ADR-0006 gate applies to the accounts
+ * store exactly as to the data store — see `createPostgresAccountStore`.
+ *
+ * Exported for composition-root tests; `compose` passes the full config.
+ */
+export async function createAccounts(
+  config: Pick<PlatformConfig, 'persistence_adapter' | 'database_url' | 'approvals_file'>,
+): Promise<Result<AccountStore>> {
+  switch (config.persistence_adapter) {
+    case 'memory':
+      return { ok: true, value: await inMemoryAccountStoreFactory().connect() };
+    case 'postgres': {
+      if (config.database_url === undefined) {
+        return { ok: false, error: { code: 'VALIDATION_FAILED', message: 'DATABASE_URL is required for the postgres adapter', retryable: false } };
+      }
+      const approvals = await loadApprovals(config.approvals_file);
+      return createPostgresAccountStore({ client: createPgSqlClient(config.database_url), approvals });
+    }
+    default:
+      return {
+        ok: false,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: `unsupported persistence adapter: ${String(config.persistence_adapter)}`,
+          retryable: false,
+        },
+      };
   }
-  return inMemoryAccountStoreFactory().connect();
 }
 
 /** Loads configuration and builds the whole object graph. */
@@ -123,7 +154,9 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
   const clock = systemClock;
   const idGenerator = (prefix: IdPrefix): string => newId(prefix);
   const store = storeResult.value;
-  const accountStore = await createAccounts(config.value);
+  const accountsResult = await createAccounts(config.value);
+  if (isErr(accountsResult)) return accountsResult;
+  const accountStore = accountsResult.value;
   const auth = new AuthService({ store: accountStore, clock, idGenerator });
   const bus = new InMemoryEventBus();
   const unitOfWork = new UnitOfWork({ store, bus });

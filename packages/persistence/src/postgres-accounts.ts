@@ -1,4 +1,6 @@
 import type { AuthSession, LearnerProfile, UserAccount, UserCredential } from '@lpa/contracts';
+import { assertTechnologyApproved, validateApprovalRegister } from '@lpa/platform';
+import { isErr, ok, type Result } from '@lpa/shared-kernel';
 
 import type {
   AccountStore,
@@ -7,7 +9,7 @@ import type {
   SessionRepository,
   UserRepository,
 } from './accounts-repositories.js';
-import { isUniqueViolation, json, present, SqlTable, text, textOpt, timestamp, timestampOpt, type SqlClient } from './postgres.js';
+import { isUniqueViolation, json, POSTGRES_DECISION_ID, present, SqlTable, text, textOpt, timestamp, timestampOpt, type PostgresAdapterOptions, type SqlClient } from './postgres.js';
 
 const USER_COLUMNS = ['user_id', 'email', 'display_name', 'status', 'created_at', 'updated_at'];
 
@@ -240,6 +242,27 @@ class PostgresAccountStore implements AccountStore {
   }
 }
 
-export function createPostgresAccountStore(client: SqlClient): AccountStore {
-  return new PostgresAccountStore(client);
+/**
+ * Constructs the accounts adapter, refused without a recorded ADR-0006
+ * approval artefact (Task 4.5).
+ *
+ * The gate is deliberately the same as `createPostgresDataStore`'s, in the
+ * same order: validate the register first (a malformed artefact is a
+ * VALIDATION_FAILED, never mistaken for "not approved yet"), then require the
+ * recorded postgres approval. Accounts and data are both persistence — a
+ * composition root must never be able to obtain one while the other refuses,
+ * and an unapproved registry must never become a live accounts store.
+ *
+ * Returns a `Result` instead of throwing so the composition roots
+ * (`apps/api`, `apps/worker`) can surface the refusal as a boot error
+ * alongside the data store's.
+ */
+export async function createPostgresAccountStore(
+  options: PostgresAdapterOptions,
+): Promise<Result<AccountStore>> {
+  const register = validateApprovalRegister(options.approvals ?? []);
+  if (isErr(register)) return register;
+  const approved = assertTechnologyApproved(POSTGRES_DECISION_ID, register.value);
+  if (isErr(approved)) return approved;
+  return ok(new PostgresAccountStore(options.client));
 }
