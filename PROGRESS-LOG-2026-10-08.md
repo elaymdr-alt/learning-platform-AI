@@ -748,3 +748,35 @@ carried in the following docs commit.
       Tests  447 passed (447)
 EXIT CODE: 0
 ```
+
+
+---
+
+### 2.3 — Spec addendum: Pricing/Profile formally in scope; single design system
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: since the owner kept the pages, write a small spec update or a
+separate addendum formally adding them (same rule as the whole project: no
+feature enters without spec/approval).
+
+Written: **§8 "Addendum (2026-10-08)" appended to
+`docs/superpowers/specs/2026-09-17-accounts-and-web-app-design.md`** (the
+project's scope authority — the plan references it). It records: (a) both
+pages join §4's foundation scope by owner decision, with the no-fake-prices
+/ no-edit-without-route constraints stated so nobody "finishes" them by
+inventing backend; (b) the same-date §4.2 decision — hand-built NovaLearn
+components are the single component system, the shadcn/ui kit is retired
+(execution in 2.4); (c) both pages' colocated test suites noted.
+
+`Commit: 22b067e` — docs(spec): addendum — Pricing/Profile formally join web
+foundation scope, single design system.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  51 passed (51)
+      Tests  447 passed (447)
+EXIT CODE: 0
+```
