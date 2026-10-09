@@ -89,6 +89,17 @@ export class AuthService {
   public async signup(input: SignupInput): Promise<Result<SignupResult>> {
     const existing = await this.deps.store.users.getByEmail(input.email);
     if (existing !== undefined) {
+      // KNOWN, ACCEPTED RISK (Task 4.2): this message is an oracle — anyone can
+      // POST /v1/auth/signup and learn whether an email has an account. The
+      // non-leaking alternative ("if this email weren't registered, a
+      // confirmation email would have been sent") requires actually sending
+      // email, and there is no email provider anywhere in this codebase; that
+      // is a separate infrastructure/financial decision. Returning a generic
+      // success *without* sending anything would silently swallow legitimate
+      // duplicates, so the leak is kept and documented instead. Documented as
+      // accepted in docs/operations/runbook.md → "Known operational gaps".
+      // Closing it: add transactional email first, then answer every signup
+      // with the same generic response.
       return { ok: false, error: lpaError('CONFLICT', `email already registered: ${input.email}`) };
     }
 

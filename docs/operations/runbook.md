@@ -212,3 +212,14 @@ development:
   Global Constraints), so any caller who supplies a `learner_id` can act as that
   learner without ever authenticating. No kill switch exists yet to disable the header
   path independently.
+- Accepted risk, logged 2026-10-08 (Task 4.2): signup enumerates emails. A duplicate
+  address on `POST /v1/auth/signup` answers `CONFLICT` naming the email, so anyone can
+  probe which addresses have accounts. It stays this way deliberately: the non-leaking
+  answer ("if this email weren't registered, a confirmation email would have been
+  sent") only works if real confirmation email is sent, and there is no email provider
+  anywhere in this codebase — adding one is a separate infrastructure/financial
+  decision. Returning a generic success without sending anything would silently
+  swallow legitimate duplicate signups, which is worse than the leak. Closing this
+  gap means adding transactional email first, then answering every signup with the
+  same generic response. The same reasoning is recorded as a comment at the `CONFLICT`
+  return in `packages/accounts/src/auth-service.ts` (`signup`).
