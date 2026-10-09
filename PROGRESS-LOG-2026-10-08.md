@@ -352,3 +352,84 @@ Unchanged at 415/415 — expected: 3.1 rewired behavior without adding tests
 
 Commit: `fcad77b` — fix(persistence): identity purge resolves owning account
 by learner_id (Task 3.1)
+
+---
+
+## Task 4 — the four remaining identity tech-debt items (backend phase)
+
+### 4.1 — Session token: 256-bit secret on the wire, only its SHA-256 at rest
+
+The task offered two routes: raise `newId('ath')` from 80 to ≥128 (preferably
+256) bits, **or** — the one it explicitly calls the better,
+industry-standard approach — generate a high-entropy secret, store only its
+SHA-256 in `auth_session.session_id`, and hand the secret to the client
+exactly once, in the login response. I implemented both halves, because
+entropy alone still leaves a replayable secret sitting in the table.
+
+**Changed files:** `packages/shared-kernel/src/ids.ts`,
+`packages/accounts/src/auth-service.ts`, plus new tests in
+`shared-kernel.test.ts` and `auth-service.test.ts`.
+
+- `newId` now sizes the token per prefix: `ath` draws 32 bytes (256 bits →
+  `ath_` + 64 hex characters); every other prefix keeps 10 bytes (80 bits), so
+  no other identifier format moved. The per-prefix table carries its reason
+  inline, because an `ath` id silently dropping back to 80 bits in a later
+  refactor is exactly the regression this task exists to prevent.
+- `login` generates the token once, returns it to the client in the login
+  response, and persists `ath_` + SHA-256(token) as the row id.
+  `resolveSession`, `me` and `logout` all accept the raw
+  `Authorization: Bearer …` value and re-derive the stored row id, so the
+  store never holds a token that could be replayed. The API layer already
+  passed the raw token into these methods (`apps/api/src/app.ts`:
+  `bearerToken()` → `resolveSession`/`me`/`logout`), so no HTTP-layer change
+  was needed.
+- `me`'s not-found error previously interpolated the raw token into an error
+  message; it now reports the hashed stored id instead.
+- **No migration:** `packages/persistence/migrations/0005_accounts.sql:21`
+  declares `session_id TEXT PRIMARY KEY` with no length limit, so the
+  68-character hashed id fits as-is. Hashing lives in the service layer, so
+  both adapters get the rule at once instead of drifting. `idPattern` is
+  length-agnostic, so `AuthSessionIdSchema` still accepts both the 64-hex
+  token (login response) and the hashed row id.
+
+Tests: 422 → 426 (four new, no existing test edited):
+
+1. `shared-kernel.test.ts` — `ath` ids are 64 hex characters; `lrn` still 20.
+2. `auth-service.test.ts` — login's `session_id` matches `^ath_[0-9a-f]{64}$`.
+3. The store has a row under `hash(token)` and **no** row under the raw token,
+   while `me(token)` still resolves for the client — the invariant that breaks
+   first if anyone ever hashed on write but not on read.
+4. `logout(token)` revokes the hashed row, and `me(token)` then fails.
+
+End-to-end coverage came for free and passed unchanged: `apps/api/src/api.test.ts`
+runs the real HTTP flow (signup → login → `/v1/auth/me` with
+`Authorization: Bearer <token>` → logout 204), which only works if every layer
+agrees on the hash-derivation rule.
+
+Honest residuals of this commit:
+
+- **Any pre-existing plaintext session row stops resolving** (its raw id no
+  longer equals the derived hash), so affected clients would have to log in
+  again. Per the 3.4 runbook note there is no deployed database, so no
+  cleanup or migration for old rows was written.
+- The spec's ideal is a secret *unrelated* to the row id; here the row id is
+  **derived from** the secret. That keeps the schema and the web client's
+  "the session id is the token" contract intact, at the cost of that
+  separation. Nothing in `AuthSessionSchema` documents that the id on the
+  wire and the id at rest now differ — the distinction lives only in the
+  service's comments.
+- No session rotation or TTL sweep exists; out of scope for this subtask.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  426 passed (426)
+EXIT CODE: 0
+```
+
+422 → 426: four new tests, no existing test edited.
+
+Commit: `d31e5dd` — fix(accounts): 256-bit session bearer token, store only its SHA-256 (Task 4.1)
