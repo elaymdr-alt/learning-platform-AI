@@ -419,6 +419,22 @@ Honest residuals of this commit:
   wire and the id at rest now differ — the distinction lives only in the
   service's comments.
 
+- No session rotation or TTL sweep exists; out of scope for this subtask.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  49 passed (49)
+      Tests  426 passed (426)
+EXIT CODE: 0
+```
+
+422 → 426: four new tests, no existing test edited.
+
+Commit: `d31e5dd` — fix(accounts): 256-bit session bearer token, store only its SHA-256 (Task 4.1)
+
 ---
 
 ### 4.2 — Signup email enumeration: documented as an accepted risk (zero-infra branch)
@@ -458,19 +474,3 @@ EXIT CODE: 0
 ```
 
 Commit: `8b98fa4` — docs(accounts): record signup email-enumeration as an accepted risk (Task 4.2)
-
-- No session rotation or TTL sweep exists; out of scope for this subtask.
-
-### Gate
-
-```
-> npm run verify
-
- Test Files  49 passed (49)
-      Tests  426 passed (426)
-EXIT CODE: 0
-```
-
-422 → 426: four new tests, no existing test edited.
-
-Commit: `d31e5dd` — fix(accounts): 256-bit session bearer token, store only its SHA-256 (Task 4.1)
