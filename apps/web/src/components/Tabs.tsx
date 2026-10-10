@@ -71,6 +71,7 @@ export interface TabsListProps {
 export function TabsList({ className = '', children }: TabsListProps & { children: ReactNode }): React.JSX.Element {
   return (
     <div
+      role="tablist"
       className={`inline-flex w-fit items-center justify-center gap-2 rounded-lg p-[3px] text-muted-foreground ${className}`}
     >
       {children}

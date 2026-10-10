@@ -28,6 +28,8 @@ export function ChartContainer({
   children,
   config,
   initialDimension = { width: 320, height: 200 },
+  width,
+  height,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig;
@@ -38,6 +40,8 @@ export function ChartContainer({
     width: number;
     height: number;
   };
+  width?: number;
+  height?: number;
 }) {
   const uniqueId = React.useId();
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
@@ -51,6 +55,8 @@ export function ChartContainer({
         {...props}
       >
         <RechartsPrimitive.ResponsiveContainer
+          width={width}
+          height={height}
           initialDimension={initialDimension}
         >
           {children}
