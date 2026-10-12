@@ -780,3 +780,51 @@ foundation scope, single design system.
       Tests  447 passed (447)
 EXIT CODE: 0
 ```
+---
+
+### 2.4 — Retire the dead dependencies the UI migration left behind
+
+Task text was re-read from `REMAINING-TASKS-2026-10-08.md` immediately before
+writing this: decide about `shadcn/ui` alongside the hand-written components, and
+remove the now-unused packages from `apps/web/package.json`.
+
+**Changed files:** `apps/web/package.json`, `apps/web/src/design/tokens.css`,
+`apps/web/src/lib/utils.ts` (deleted), `package-lock.json`.
+
+Four packages were removed. Each was confirmed dead by search before removal, not
+assumed:
+
+| Package | Evidence it was dead |
+|---|---|
+| `shadcn` | imported exactly once, by `@import "shadcn/tailwind.css";` in `tokens.css`. That stylesheet only defines the `accordion-down`/`accordion-up` keyframes and `data-open`/`data-closed` variants — `Select-String` over every `.ts`/`.tsx`/`.css` in `apps/web/src` returns **no match** for `data-open\|data-closed\|accordion`. Nothing else in the app used it. |
+| `@base-ui/react` | no `import` anywhere in `src/`. The only mentions are prose comments in the new components saying they *don't* use it. |
+| `class-variance-authority` | no `import` anywhere in `src/`; same, one prose comment. |
+| `cn` | only ever reached through `lib/utils.ts`, whose entire body was `export { cn } from 'cn';` — and **nothing imported that file**. So the file was deleted and the package with it. |
+
+The `@import` was removed **before** the package, in the same commit, so no
+intermediate state could fail the build. `tw-animate-css` is deliberately kept:
+`DashboardPage`, `LoginPage` and `TextField` depend on `animate-in`, `fade-in`,
+`slide-in-from-top-*` and `animate-pulse-slow`, which come from it. Removing it
+would have silently deleted every entrance animation in the app. `lucide-react`
+is kept for `Button`'s `Loader2`; `recharts` for `MasteryChart`.
+
+`package-lock.json` shrinks by 3839 lines — that is the transitive weight of the
+`shadcn` CLI and `@base-ui/react`, which is what "dead dependency" costs.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  58 passed (58)
+      Tests  494 passed (494)
+EXIT CODE: 0
+
+> npm run build --workspace=@lpa/web
+
+✓ 2679 modules transformed.
+✓ built in 3.50s
+```
+
+Commit: `199242a` — chore(web): drop the shadcn, base-ui, cva and cn dependencies
+left behind by the UI migration (Task 2.4)
