@@ -1,3 +1,4 @@
+import { loadLocalEnvFile } from '@lpa/platform';
 import { isErr } from '@lpa/shared-kernel';
 
 import { buildJobs, type Job, type JobReport } from './jobs.js';
@@ -32,6 +33,7 @@ export async function runOnce(jobs: readonly Job[]): Promise<readonly JobReport[
 }
 
 async function main(): Promise<void> {
+  loadLocalEnvFile();
   const composed = await composeWorker(process.env);
   if (isErr(composed)) {
     process.stderr.write(`worker configuration error: ${JSON.stringify(composed.error)}\n`);

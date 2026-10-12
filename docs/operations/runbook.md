@@ -185,6 +185,18 @@ development:
    provisioning (no database exists in those environments yet), and rehearsing
    backup/restore.
 
+## Model provider (ADR-0011)
+
+- `LPA_MODEL_PROVIDER=stub` (default) needs nothing. `openai-compatible` needs
+  `LPA_MODEL_BASE_URL`, `LPA_MODEL_API_KEY`, `LPA_MODEL_NAME` and a `prv_model-provider` entry in
+  `LPA_APPROVALS_FILE`; without the entry the API refuses to boot with `NOT_IMPLEMENTED`.
+- Local development puts these in a git-ignored `.env`; `apps/api` and `apps/worker` load it at
+  startup, and real environment variables override it.
+- Fallback order and model choice live in the 9router combo. If the router is down the call fails
+  with `PROVIDER_FAILURE`; agents that declared a deterministic fallback degrade, the rest fail.
+- Free-tier models may retain prompts: send no real learner personal data until the combo is
+  restricted to non-retaining models.
+
 ## Known operational gaps
 
 - No deployed environment, so every SLO above is a target, not a measurement.

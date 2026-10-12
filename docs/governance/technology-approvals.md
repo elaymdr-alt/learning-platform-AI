@@ -9,6 +9,12 @@ it. Every other decision below is still not adopted until the owner records an
 approval for it; no code beyond the two governance acts §4 describes was
 changed to produce that one approval.
 
+> **Update, 2026-10-12:** the owner also approved `prv_model-provider` — a local 9router
+> (OpenAI-compatible) in front of **free-tier models only**. Recorded in
+> [ADR-0011](../adr/ADR-0011-model-provider-openai-compatible-router.md); the artefact is the
+> `prv_model-provider` entry in `config/approvals.json` (git-ignored, like the postgres one).
+> A paid model added to the router combo is a new decision.
+
 ## 1. Audit (MT-E2-01): what's approved, deferred, or blocked
 
 Source: `packages/platform/src/technology-decisions.ts`, gated by

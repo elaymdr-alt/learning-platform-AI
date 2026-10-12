@@ -25,6 +25,10 @@ export const PlatformConfigSchema = z.object({
   vector_store_url: z.string().min(1).optional(),
   model_provider: z.string().min(1),
   model_api_key: z.string().min(1).optional(),
+  /** OpenAI-compatible endpoint (e.g. a local 9router) — required for any non-stub provider. */
+  model_base_url: z.string().url().optional(),
+  /** Model or router-combo name sent to that endpoint — required for any non-stub provider. */
+  model_name: z.string().min(1).optional(),
   cost_policy_mode: z.enum(['observe', 'enforce']),
   monthly_budget_usd: z.number().nonnegative().optional(),
   trace_exporter: z.enum(['none', 'otlp']),
@@ -55,6 +59,8 @@ export function loadConfig(raw: RawEnvironment): Result<PlatformConfig> {
     ...(raw['LPA_VECTOR_STORE_URL'] === undefined ? {} : { vector_store_url: raw['LPA_VECTOR_STORE_URL'] }),
     model_provider: raw['LPA_MODEL_PROVIDER'] ?? DEFAULT_MODEL_PROVIDER,
     ...(raw['LPA_MODEL_API_KEY'] === undefined ? {} : { model_api_key: raw['LPA_MODEL_API_KEY'] }),
+    ...optionalText('model_base_url', raw['LPA_MODEL_BASE_URL']),
+    ...optionalText('model_name', raw['LPA_MODEL_NAME']),
     cost_policy_mode: raw['LPA_COST_POLICY_MODE'] ?? 'observe',
     ...(raw['LPA_MONTHLY_BUDGET_USD'] === undefined
       ? {}
@@ -112,6 +118,14 @@ function crossFieldViolations(config: PlatformConfig): string[] {
   if (config.model_provider !== DEFAULT_MODEL_PROVIDER && config.model_api_key === undefined) {
     violations.push(`model_provider=${config.model_provider} requires LPA_MODEL_API_KEY`);
   }
+  if (config.model_provider !== DEFAULT_MODEL_PROVIDER) {
+    if (config.model_base_url === undefined) {
+      violations.push(`model_provider=${config.model_provider} requires LPA_MODEL_BASE_URL`);
+    }
+    if (config.model_name === undefined) {
+      violations.push(`model_provider=${config.model_provider} requires LPA_MODEL_NAME`);
+    }
+  }
   if (config.trace_exporter === 'otlp' && config.otlp_endpoint === undefined) {
     violations.push('trace_exporter=otlp requires LPA_OTLP_ENDPOINT');
   }
@@ -127,6 +141,12 @@ function crossFieldViolations(config: PlatformConfig): string[] {
   }
 
   return violations;
+}
+
+/** An env var that is unset or blank (`LPA_X=`) is "not provided", not an empty value. */
+function optionalText<K extends string>(key: K, value: string | undefined): { [P in K]?: string } {
+  if (value === undefined || value.trim() === '') return {};
+  return { [key]: value.trim() } as { [P in K]?: string };
 }
 
 function toNumber(value: string | undefined, fallback: number): number {

@@ -16,6 +16,7 @@ superseded, not edited (phase 13 §17). The lifecycle is enforced by
 | [0008](ADR-0008-durable-workflow-engine-in-process-first.md) | Durable workflow engine, in-process first | accepted |
 | [0009](ADR-0009-data-lifecycle-auditable-erasure.md) | Data lifecycle as versioned policy with auditable erasure | accepted |
 | [0010](ADR-0010-experiments-observe-before-they-serve.md) | Experiments observe before they serve | accepted |
+| [0011](ADR-0011-model-provider-openai-compatible-router.md) | Model provider: OpenAI-compatible router (9router), free-tier only | accepted |
 
 ## How to read these
 

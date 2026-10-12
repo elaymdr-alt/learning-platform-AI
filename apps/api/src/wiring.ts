@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 import { AuthService } from '@lpa/accounts';
+import { createProviderRegistry, type ProviderRegistry } from '@lpa/agent-runtime';
 import { InMemoryEventBus, type EventBus } from '@lpa/events';
 import { ExperimentationService } from '@lpa/experimentation';
 import { DecisionEngine, DEFAULT_DECISION_POLICY } from '@lpa/intelligence';
@@ -17,7 +18,13 @@ import {
   type AccountStore,
   type DataStore,
 } from '@lpa/persistence';
-import { loadConfig, type ApprovalRegister, type PlatformConfig, type RawEnvironment } from '@lpa/platform';
+import {
+  assertTechnologyApproved,
+  loadConfig,
+  type ApprovalRegister,
+  type PlatformConfig,
+  type RawEnvironment,
+} from '@lpa/platform';
 import { isErr, newId, systemClock, type Clock, type IdPrefix, type Result } from '@lpa/shared-kernel';
 
 import { createApp } from './app.js';
@@ -47,6 +54,8 @@ export interface CompositionDependencies {
   readonly idGenerator: (prefix: IdPrefix) => string;
   readonly policyVersion: string;
   readonly auth: AuthService;
+  /** Provider registry for the agent runtime; the stub unless a real provider is configured *and* approved. */
+  readonly models: ProviderRegistry;
 }
 
 export interface Composition {
@@ -143,6 +152,30 @@ export async function createAccounts(
   }
 }
 
+/**
+ * Builds the model provider registry for the configured provider.
+ *
+ * A real provider passes through the ADR-0006 gate (`prv_model-provider`) first: with no
+ * recorded approval artefact composition fails with `NOT_IMPLEMENTED` rather than serving
+ * the stub in its place. The stub itself never needs approval.
+ *
+ * Exported for composition-root tests; `compose` passes the full config.
+ */
+export async function createModels(
+  config: Pick<PlatformConfig, 'model_provider' | 'model_base_url' | 'model_api_key' | 'model_name' | 'approvals_file'>,
+  fetchImpl?: typeof fetch,
+): Promise<Result<ProviderRegistry>> {
+  const approvals = config.model_provider === 'stub' ? [] : await loadApprovals(config.approvals_file);
+  return createProviderRegistry({
+    provider: config.model_provider,
+    baseUrl: config.model_base_url,
+    apiKey: config.model_api_key,
+    modelName: config.model_name,
+    approvalVerdict: config.model_provider === 'stub' ? { ok: true, value: undefined } : assertTechnologyApproved('prv_model-provider', approvals),
+    ...(fetchImpl === undefined ? {} : { fetchImpl }),
+  });
+}
+
 /** Loads configuration and builds the whole object graph. */
 export async function compose(env: RawEnvironment): Promise<Result<Composition>> {
   const config = loadConfig(env);
@@ -158,6 +191,8 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
   if (isErr(accountsResult)) return accountsResult;
   const accountStore = accountsResult.value;
   const auth = new AuthService({ store: accountStore, clock, idGenerator });
+  const modelsResult = await createModels(config.value);
+  if (isErr(modelsResult)) return modelsResult;
   const bus = new InMemoryEventBus();
   const unitOfWork = new UnitOfWork({ store, bus });
   const policyVersion = DEFAULT_DECISION_POLICY.policy_version;
@@ -191,6 +226,7 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
     idGenerator,
     policyVersion,
     auth,
+    models: modelsResult.value,
   };
 
   return { ok: true, value: { deps, handler: createApp(deps) } };

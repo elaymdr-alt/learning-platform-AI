@@ -7,6 +7,8 @@
  */
 
 export * from './model-gateway.js';
+export * from './openai-compatible-gateway.js';
+export * from './provider-registry-factory.js';
 export * from './tools.js';
 export * from './runtime.js';
 export * from './teacher-agents.js';

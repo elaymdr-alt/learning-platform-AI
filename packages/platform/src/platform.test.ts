@@ -38,7 +38,14 @@ describe('platform configuration (phase 12 §16)', () => {
 
   it('requires a key before a non-default model provider can be used', () => {
     expect(isErr(loadConfig({ LPA_MODEL_PROVIDER: 'some-vendor' }))).toBe(true);
-    expect(loadConfig({ LPA_MODEL_PROVIDER: 'some-vendor', LPA_MODEL_API_KEY: 'k' }).ok).toBe(true);
+    expect(
+      loadConfig({
+        LPA_MODEL_PROVIDER: 'some-vendor',
+        LPA_MODEL_API_KEY: 'k',
+        LPA_MODEL_BASE_URL: 'http://localhost:20128/v1',
+        LPA_MODEL_NAME: 'learning',
+      }).ok,
+    ).toBe(true);
   });
 
   it('keeps the legacy x-learner-id bypass off by default and allows it only in local', () => {
@@ -98,6 +105,8 @@ describe('platform configuration (phase 12 §16)', () => {
       DATABASE_URL: 'postgres://user:pass@host/db',
       LPA_MODEL_PROVIDER: 'some-vendor',
       LPA_MODEL_API_KEY: 'super-secret',
+      LPA_MODEL_BASE_URL: 'http://localhost:20128/v1',
+      LPA_MODEL_NAME: 'learning',
     });
     if (!config.ok) throw new Error('config failed');
     const redacted = redactConfig(config.value);
@@ -123,13 +132,40 @@ describe('technology decisions (phase 09 §18)', () => {
       'prv_language-runtime',
       'prv_schema-validation',
       'prv_persistence-postgres',
+      'prv_model-provider',
     ]);
-    expect(deferredDependencies().length).toBeGreaterThanOrEqual(4);
+    expect(deferredDependencies().length).toBeGreaterThanOrEqual(3);
   });
 
-  it('keeps model provider selection open (master §P10)', () => {
+  it('records the model provider as an OpenAI-compatible endpoint, not a vendor SDK (master §P10)', () => {
     const modelDecision = technologyDecision('prv_model-provider');
-    expect(modelDecision?.decision_status).toBe('deferred');
-    expect(modelDecision?.provider).toBeNull();
+    expect(modelDecision?.decision_status).toBe('approved');
+    expect(modelDecision?.cost_approval_status).toBe('approved');
+    expect(modelDecision?.interface_abstraction).toBe('@lpa/agent-runtime ModelGateway');
+  });
+
+  it('requires an endpoint and a model name before any non-stub provider can boot', () => {
+    const base = { LPA_MODEL_PROVIDER: 'openai-compatible', LPA_MODEL_API_KEY: 'k' };
+    const bare = loadConfig(base);
+    expect(isErr(bare)).toBe(true);
+    if (isErr(bare)) {
+      const violations = String(bare.error.details?.['violations']);
+      expect(violations).toMatch(/LPA_MODEL_BASE_URL/);
+      expect(violations).toMatch(/LPA_MODEL_NAME/);
+    }
+    expect(loadConfig({ ...base, LPA_MODEL_BASE_URL: 'http://localhost:20128/v1', LPA_MODEL_NAME: 'learning' }).ok).toBe(true);
+  });
+
+  it('treats a blank endpoint or model name as not provided', () => {
+    const config = loadConfig({ LPA_MODEL_BASE_URL: '', LPA_MODEL_NAME: '  ' });
+    expect(config.ok).toBe(true);
+    if (config.ok) {
+      expect(config.value.model_base_url).toBeUndefined();
+      expect(config.value.model_name).toBeUndefined();
+    }
+  });
+
+  it('rejects a malformed endpoint URL without throwing', () => {
+    expect(isErr(loadConfig({ LPA_MODEL_BASE_URL: 'not a url' }))).toBe(true);
   });
 });

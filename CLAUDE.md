@@ -48,7 +48,8 @@ requiring a secret:
 
 The rule is enforced in CI: `apps/api`/`apps/worker` code paths that would need an
 unapproved provider **throw** rather than silently degrade. The "approved" set must
-contain exactly 3 entries, asserted by the `.github/workflows/ci.yml` financial gate.
+contain exactly 4 entries (language, schema, postgres, model provider — ADR-0011), asserted by
+the `.github/workflows/ci.yml` financial gate.
 
 Do not add a package that quietly falls back to a stub or to memory in production. If a
 capability is not approved, it stays unimplemented — that is a deliberate state, not a

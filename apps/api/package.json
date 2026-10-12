@@ -10,6 +10,7 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@lpa/accounts": "*",
+    "@lpa/agent-runtime": "*",
     "@lpa/contracts": "*",
     "@lpa/experimentation": "*",
     "@lpa/intelligence": "*",
