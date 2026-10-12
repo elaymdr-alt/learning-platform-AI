@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n/index.js'
 import type { ReactNode } from 'react'
 
 /**
@@ -27,9 +28,10 @@ const AVATAR_SIZE_CLASSES: Record<NonNullable<AvatarProps['size']>, string> = {
 }
 
 export function Avatar({ size = 'default', className = '', children }: AvatarProps): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <span
-      aria-label="Avatar"
+      aria-label={t('common.avatar')}
       className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${AVATAR_SIZE_CLASSES[size]} align-middle ${className}`}
     >
       {children}

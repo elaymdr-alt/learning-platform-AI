@@ -48,7 +48,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
-      className={["h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0", className].filter(Boolean).join(" ")}
+      className={["h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pe-0", className].filter(Boolean).join(" ")}
       {...props}
     />
   );
@@ -57,7 +57,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
-      className={["p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0", className].filter(Boolean).join(" ")}
+      className={["p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0", className].filter(Boolean).join(" ")}
       {...props}
     />
   );

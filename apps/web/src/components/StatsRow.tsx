@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/i18n/index.js';
 import { Card } from './Card.js';
 import type { DomainState } from '../lib/queries.js';
 
@@ -53,30 +54,31 @@ export function StatsRow({
   readonly domains: readonly DomainState[];
   readonly evidenceCount: number | undefined;
 }): React.JSX.Element {
+  const { t } = useI18n();
   const mastery = mean(domains.map((domain) => domain.mastery_projection));
   const confidence = mean(domains.map((domain) => domain.confidence_projection));
 
   return (
-    <section aria-label="Learning summary" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label={t('stats.aria')} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <Stat
-        label="Domains in progress"
+        label={t('stats.domains.label')}
         value={String(domains.length)}
-        caption={domains.length === 1 ? 'One active track' : 'Active tracks'}
+        caption={domains.length === 1 ? t('stats.domains.captionOne') : t('stats.domains.captionMany')}
       />
       <Stat
-        label="Average mastery"
+        label={t('stats.mastery.label')}
         value={`${percent(mastery)}%`}
-        caption="Across every enrolled domain"
+        caption={t('stats.mastery.caption')}
       />
       <Stat
-        label="Average confidence"
+        label={t('stats.confidence.label')}
         value={`${percent(confidence)}%`}
-        caption="How much evidence stands behind it"
+        caption={t('stats.confidence.caption')}
       />
       <Stat
-        label="Evidence submitted"
+        label={t('stats.evidence.label')}
         value={evidenceCount === undefined ? '—' : String(evidenceCount)}
-        caption="Records in your recent feed"
+        caption={t('stats.evidence.caption')}
       />
     </section>
   );

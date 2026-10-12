@@ -62,7 +62,7 @@ export function TextField({ label, error, helperText, id, className = '', type =
           <WarningCircleIcon 
             aria-hidden="true" 
             weight="regular" 
-            className="absolute right-3 top-1/2 -translate-y-1/2 size-4.5 text-destructive" 
+            className="absolute end-3 top-1/2 -translate-y-1/2 size-4.5 text-destructive" 
           />
         )}
       </div>
@@ -104,7 +104,7 @@ export function TextArea({ label, error, helperText, id, className = '', ...rest
           <WarningCircleIcon 
             aria-hidden="true" 
             weight="regular" 
-            className="absolute right-3 top-3 size-4.5 text-destructive" 
+            className="absolute end-3 top-3 size-4.5 text-destructive" 
           />
         )}
       </div>

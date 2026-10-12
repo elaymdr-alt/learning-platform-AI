@@ -1,14 +1,10 @@
 import { SparkleIcon } from '@phosphor-icons/react/Sparkle';
 
 import { Button } from './Button.js';
+import { useI18n } from '../lib/i18n/index.js';
 import { Card } from './Card.js';
 import { Spinner } from './Spinner.js';
 import type { LearningDecision } from '../lib/queries.js';
-
-function humanize(slug: string): string {
-  const spaced = slug.replace(/[-_]/g, ' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
 
 /**
  * The "what should I do next" panel, plus the reasons behind the choice.
@@ -31,11 +27,13 @@ export function NextActionCard({
   readonly isPending: boolean;
   readonly errorMessage: string | undefined;
 }): React.JSX.Element {
+  const { t, rich, label } = useI18n();
+
   return (
     <Card className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-heading text-h3 text-foreground">What&apos;s next</h3>
-        {isPending && <Spinner size="sm" label="Asking for a recommendation…" />}
+        <h3 className="font-heading text-h3 text-foreground">{t('next.title')}</h3>
+        {isPending && <Spinner size="sm" label={t('next.asking')} />}
       </div>
 
       {errorMessage !== undefined && (
@@ -46,17 +44,19 @@ export function NextActionCard({
 
       {decision === undefined ? (
         <p className="mt-3 text-sm text-muted-foreground">
-          No recommendation yet. Ask for one and the reasoning behind it will appear here.
+          {t('next.none')}
         </p>
       ) : (
         <div className="mt-3 flex flex-1 flex-col">
           <p className="font-body text-body text-foreground">
-            <span className="font-medium">{humanize(decision.action_type)}</span> in{' '}
-            {humanize(decision.target_domain)}
+            {rich('next.target', {
+              action: <span className="font-medium">{label('action', decision.action_type)}</span>,
+              domain: label('domain', decision.target_domain),
+            })}
             {decision.target_skill_id === null ? '' : ` · ${decision.target_skill_id}`}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Confidence {Math.round(decision.confidence * 100)}%
+            {t('next.confidence', { value: Math.round(decision.confidence * 100) })}
           </p>
 
           <ul className="mt-4 divide-y divide-border border-t border-border">
@@ -84,7 +84,7 @@ export function NextActionCard({
         <Button type="button" onClick={onRequest} isLoading={isPending}>
           <span className="inline-flex items-center gap-2">
             <SparkleIcon aria-hidden="true" weight="fill" className="size-4" />
-            {decision === undefined ? 'Recommend something' : 'Recommend again'}
+            {decision === undefined ? t('next.recommend') : t('next.again')}
           </span>
         </Button>
       </div>

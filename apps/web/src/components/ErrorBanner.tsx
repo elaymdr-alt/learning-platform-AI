@@ -1,5 +1,6 @@
 import { WarningCircleIcon } from '@phosphor-icons/react/WarningCircle';
 
+import { useI18n } from '../lib/i18n/index.js';
 import { Button } from './Button.js';
 import { GLASS_SURFACE_CLASSES } from './Card.js';
 
@@ -31,6 +32,7 @@ interface ErrorBannerProps {
  * body text. So red carries the border and the icon; the words stay readable.
  */
 export function ErrorBanner({ message, retryable, onRetry, className = '' }: ErrorBannerProps): React.JSX.Element {
+  const { t } = useI18n();
   const canRetry = onRetry !== undefined && retryable !== false;
 
   return (
@@ -48,7 +50,7 @@ export function ErrorBanner({ message, retryable, onRetry, className = '' }: Err
       </div>
       {canRetry && (
         <Button type="button" variant="secondary" onClick={onRetry}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       )}
     </div>

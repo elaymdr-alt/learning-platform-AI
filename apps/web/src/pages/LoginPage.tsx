@@ -71,7 +71,7 @@ export function LoginPage({ onAuthenticated }: LoginPageProps): React.JSX.Elemen
   }
 
   return (
-    <main className="grid min-h-dvh w-full bg-background">
+    <main dir="ltr" lang="en" className="grid min-h-dvh w-full bg-background">
       {/* Ambient gradient orbs for depth */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-40 -right-40 size-80 rounded-full bg-gradient-to-br from-accent/10 via-amber-600/5 to-transparent blur-[150px] animate-pulse-slow" />

@@ -1,6 +1,8 @@
 import { EmptyState } from '../components/EmptyState.js';
+import { useI18n } from '../lib/i18n/index.js';
 
 interface ComingSoonPageProps {
+  /** Already in the interface language; the caller owns the translation. */
   readonly title: string;
 }
 
@@ -17,10 +19,12 @@ interface ComingSoonPageProps {
  * owns the document outline and this page does not render its own heading.
  */
 export function ComingSoonPage({ title }: ComingSoonPageProps): React.JSX.Element {
+  const { t } = useI18n();
+
   return (
     <EmptyState
-      title={`${title} is coming soon`}
-      description="This part of NovaLearn is still being built. Your progress and dashboard are live today."
+      title={t('comingSoon.title', { title })}
+      description={t('comingSoon.description')}
     />
   );
 }

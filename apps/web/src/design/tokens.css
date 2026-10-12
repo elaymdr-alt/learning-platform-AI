@@ -14,6 +14,9 @@
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+/* Persian: MASTER.md "Persian (RTL) typography". Inter and Playfair have no Persian glyphs.
+   Vazirmatn is self-hosted (`@fontsource/vazirmatn`, imported in main.tsx) so the app needs no
+   network to render Persian. */
 @import 'tailwindcss';
 @import "tw-animate-css";
 /*
@@ -252,6 +255,18 @@
   * {
     @apply border-border outline-ring/50;
   }
+}
+
+/* Persian (MASTER.md "Persian (RTL) typography"): one family for headings and body, and no
+   letter-spacing — tracking breaks the joined Persian letterforms. Unlayered on purpose so
+   it outranks the `tracking-*` utilities. */
+:root[lang='fa'] {
+  --font-heading: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+}
+:root[lang='fa'] [class*='tracking-'] {
+  letter-spacing: 0;
 }
 /*
  ---break---

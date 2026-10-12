@@ -127,7 +127,7 @@ and PostgreSQL adapters — see `docs/phase-status.md` (Phase 07).
 
 The frontend exists and its foundation scope works: `apps/web` is a Vite + React 19
 SPA covering signup, login, the app shell, dashboard, settings, pricing and profile,
-rendered from real `/v1/auth/*` responses and covered by 34 Vitest files / 185 tests.
+rendered from real `/v1/auth/*` responses and covered by 37 Vitest files / 222 tests.
 It has **one** component system — hand-written primitives bound to
 `design-system/novalearn/MASTER.md` tokens; the parallel shadcn/ui kit was retired in
 `580880c` and adding it back would need a new owner decision. What is *not* there yet

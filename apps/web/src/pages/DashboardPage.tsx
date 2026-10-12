@@ -11,6 +11,7 @@ import { RecentEvidenceList } from '../components/RecentEvidenceList.js';
 import { Spinner } from '../components/Spinner.js';
 import { StatsRow } from '../components/StatsRow.js';
 import { useAuthStore } from '../lib/auth-store.js';
+import { useI18n } from '../lib/i18n/index.js';
 import { useLearnerStateQuery, useNextActionMutation, useRecentEvidenceQuery } from '../lib/queries.js';
 
 /** A failed request's message, or `undefined` when there was no failure. */
@@ -34,6 +35,7 @@ function messageFor(error: unknown): string | undefined {
  * the one thing here with no meaningful fallback.
  */
 export function DashboardPage(): React.JSX.Element {
+  const { t } = useI18n();
   const displayName = useAuthStore((state) => state.user?.display_name);
   const state = useLearnerStateQuery();
   const evidence = useRecentEvidenceQuery();
@@ -47,16 +49,16 @@ export function DashboardPage(): React.JSX.Element {
     <div className="flex flex-col gap-6 animate-in fade-in duration-400">
       {/* Page header with ambient gradient */}
       <header className="relative flex flex-col gap-2">
-        <div className="absolute -top-24 -right-24 size-48 rounded-full bg-gradient-to-br from-accent/5 to-transparent blur-[100px] pointer-events-none" aria-hidden="true" />
+        <div className="absolute -top-24 -end-24 size-48 rounded-full bg-gradient-to-br from-accent/5 to-transparent blur-[100px] pointer-events-none" aria-hidden="true" />
         <div className="relative flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent/20 to-amber-600/10 border border-accent/20">
               <SparkleIcon size={22} weight="fill" className="text-accent" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="font-heading text-h1 text-foreground">My Learning</h1>
+              <h1 className="font-heading text-h1 text-foreground">{t('dashboard.title')}</h1>
               {displayName !== undefined && (
-                <p className="mt-0.5 font-body text-body text-muted-foreground">Welcome back, {displayName}.</p>
+                <p className="mt-0.5 font-body text-body text-muted-foreground">{t('dashboard.welcome', { name: displayName })}</p>
               )}
             </div>
           </div>
@@ -67,7 +69,7 @@ export function DashboardPage(): React.JSX.Element {
         <ErrorBanner message={stateError} onRetry={() => void state.refetch()} className="animate-in fade-in slide-in-from-top-2 duration-300" />
       ) : state.isPending ? (
         <div className="flex items-center justify-center gap-3 py-12 animate-in fade-in duration-300">
-          <Spinner size="lg" label="Loading your learner state…" />
+          <Spinner size="lg" label={t('dashboard.loadingState')} />
         </div>
       ) : domains.length === 0 ? (
         /* `EmptyState` already renders a glass `Card` of its own, so wrapping it
@@ -80,8 +82,8 @@ export function DashboardPage(): React.JSX.Element {
         <EmptyState
           className="animate-in fade-in slide-in-from-bottom-4 duration-500"
           icon={<BookOpenIcon weight="regular" className="size-4" />}
-          title="No domains yet"
-          description="Mastery appears here once you enrol in a domain and start submitting evidence. Nothing is tracked until then."
+          title={t('dashboard.empty.title')}
+          description={t('dashboard.empty.description')}
         />
       ) : (
         <>
@@ -93,7 +95,7 @@ export function DashboardPage(): React.JSX.Element {
           {/* Mastery Chart */}
           <section aria-labelledby="chart-heading" className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '100ms' }}>
             <h2 id="chart-heading" className="sr-only">
-              Mastery and confidence by domain
+              {t('dashboard.chartHeading')}
             </h2>
             <Card variant="glass" padding="lg">
               <MasteryChart domains={domains} />
@@ -103,7 +105,7 @@ export function DashboardPage(): React.JSX.Element {
           {/* Mastery Cards Grid */}
           <section aria-labelledby="mastery-heading" className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '150ms' }}>
             <h2 id="mastery-heading" className="sr-only">
-              Mastery by domain
+              {t('dashboard.masteryHeading')}
             </h2>
             <div className="grid gap-5 sm:grid-cols-2">
               {domains.map((domain, index) => (
@@ -130,14 +132,14 @@ export function DashboardPage(): React.JSX.Element {
       <section aria-labelledby="evidence-heading" aria-busy={evidence.isPending} className="animate-in fade-in slide-in-from-top-4 duration-400" style={{ animationDelay: '250ms' }}>
         <div className="flex items-center justify-between mb-4">
           <h2 id="evidence-heading" className="font-heading text-h3 text-foreground">
-            Recent activity
+            {t('dashboard.recent')}
           </h2>
         </div>
         {evidenceError !== undefined ? (
           <ErrorBanner message={evidenceError} onRetry={() => void evidence.refetch()} className="animate-in fade-in slide-in-from-top-2 duration-300" />
         ) : evidence.isPending ? (
           <div className="flex items-center justify-center gap-3 py-12 animate-in fade-in duration-300">
-            <Spinner label="Loading recent activity…" />
+            <Spinner label={t('dashboard.loadingRecent')} />
           </div>
         ) : (
           <Card variant="glass" padding="none" className="overflow-hidden">

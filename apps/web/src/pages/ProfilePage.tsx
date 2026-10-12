@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from '../components/Avatar.js';
 import { Badge } from '../components/Badge.js';
 import { useAuthStore } from '../lib/auth-store.js';
 import { formatDateLong, initialsOf } from '../lib/format.js';
+import { useI18n } from '../lib/i18n/index.js';
 
 /**
  * "Profile" — who you are, read straight from the session.
@@ -28,11 +29,6 @@ import { formatDateLong, initialsOf } from '../lib/format.js';
  * every other page here.
  */
 
-/** `active` → `Active`. Server status values are already lowercase. */
-function humanizeStatus(status: string): string {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 /** One `<dt>`/`<dd>` pair. HTML allows a `<div>` to group them inside a `<dl>`. */
 function Detail({ term, children }: { readonly term: string; readonly children: ReactNode }): React.JSX.Element {
   return (
@@ -46,6 +42,7 @@ function Detail({ term, children }: { readonly term: string; readonly children: 
 export function ProfilePage(): React.JSX.Element {
   const user = useAuthStore((state) => state.user);
   const learnerProfiles = useAuthStore((state) => state.learnerProfiles);
+  const { t, label, dateLocale } = useI18n();
 
   // `ProtectedRoute` has already established a token, and the store writes the
   // token and the user in one `setSession`, so `user` is normally present. The
@@ -58,8 +55,8 @@ export function ProfilePage(): React.JSX.Element {
       <header className="flex flex-col gap-2">
         {/* Uppercase + wide tracking is MASTER.md's eyebrow treatment for the
             label above a serif heading. */}
-        <p className="font-body text-small uppercase tracking-[0.18em] text-muted-foreground">Profile</p>
-        <h1 className="font-heading text-h1 text-foreground">{displayName ?? 'Your account'}</h1>
+        <p className="font-body text-small uppercase tracking-[0.18em] text-muted-foreground">{t('profile.eyebrow')}</p>
+        <h1 className="font-heading text-h1 text-foreground">{displayName ?? t('profile.fallbackName')}</h1>
         {user !== undefined && (
           <p className="font-body text-body text-muted-foreground">{user.email}</p>
         )}
@@ -75,34 +72,33 @@ export function ProfilePage(): React.JSX.Element {
           </Avatar>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="font-body text-body text-foreground">
-              {displayName === undefined ? 'Not signed in' : displayName}
+              {displayName === undefined ? t('profile.notSignedIn') : displayName}
             </p>
             <p className="font-body text-small text-muted-foreground">
               {user === undefined
-                ? 'No session is stored in this browser.'
-                : `Member since ${formatDateLong(user.created_at)}`}
+                ? t('profile.noSession')
+                : t('profile.memberSinceDate', { date: formatDateLong(user.created_at, dateLocale) })}
             </p>
           </div>
-          {user !== undefined && <Badge variant="outline">{humanizeStatus(user.status)}</Badge>}
+          {user !== undefined && <Badge variant="outline">{label('status', user.status)}</Badge>}
         </div>
       </Card>
 
       {user !== undefined && (
         <section aria-labelledby="account-heading">
           <h2 id="account-heading" className="sr-only">
-            Account details
+            {t('profile.account.heading')}
           </h2>
           <Card>
             <dl className="grid gap-4 sm:grid-cols-2">
-              <Detail term="Display name">{user.display_name}</Detail>
-              <Detail term="Email address">{user.email}</Detail>
-              <Detail term="Account status">{humanizeStatus(user.status)}</Detail>
-              <Detail term="Member since">{formatDateLong(user.created_at)}</Detail>
-              <Detail term="User ID">{user.user_id}</Detail>
+              <Detail term={t('profile.displayName')}>{user.display_name}</Detail>
+              <Detail term={t('profile.email')}>{user.email}</Detail>
+              <Detail term={t('profile.status')}>{label('status', user.status)}</Detail>
+              <Detail term={t('profile.memberSince')}>{formatDateLong(user.created_at, dateLocale)}</Detail>
+              <Detail term={t('profile.userId')}>{user.user_id}</Detail>
             </dl>
             <p className="mt-5 border-t border-border pt-4 font-body text-small text-muted-foreground">
-              These values come from your account record and are shown as stored. Editing them
-              arrives with the account API — there is nothing to save to today.
+              {t('profile.readOnlyNote')}
             </p>
           </Card>
         </section>
@@ -110,10 +106,10 @@ export function ProfilePage(): React.JSX.Element {
       </header>
 <section aria-labelledby="learner-heading">
         <h2 id="learner-heading" className="font-heading text-h2 text-foreground">
-          Learner profiles
+          {t('profile.learner.title')}
         </h2>
         <p className="mt-1 font-body text-body text-muted-foreground">
-          Every dashboard, chart and recommendation on the site is scoped to one of these.
+          {t('profile.learner.intro')}
         </p>
 
         {learnerProfiles.length === 0 ? (
@@ -121,8 +117,8 @@ export function ProfilePage(): React.JSX.Element {
             className="mt-5"
             headingLevel={3}
             icon={<IdentificationCardIcon weight="regular" className="size-4" />}
-            title="No learner profile yet"
-            description="Signing up provisions one automatically. If you signed in before this build, the API has not issued one for this account."
+            title={t('profile.learner.emptyTitle')}
+            description={t('profile.learner.emptyDescription')}
           />
         ) : (
           <ul className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -130,12 +126,12 @@ export function ProfilePage(): React.JSX.Element {
               <li key={profile.learner_id}>
                 <Card padding="sm" className="h-full">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-heading text-h3 text-foreground">Profile {index + 1}</span>
-                    <Badge variant="outline">{humanizeStatus(profile.status)}</Badge>
+                    <span className="font-heading text-h3 text-foreground">{t('profile.learner.item', { index: index + 1 })}</span>
+                    <Badge variant="outline">{label('status', profile.status)}</Badge>
                   </div>
                   <dl className="mt-4 flex flex-col gap-3">
-                    <Detail term="Learner ID">{profile.learner_id}</Detail>
-                    <Detail term="Timezone">{profile.timezone}</Detail>
+                    <Detail term={t('profile.learner.id')}>{profile.learner_id}</Detail>
+                    <Detail term={t('profile.learner.timezone')}>{profile.timezone}</Detail>
                   </dl>
                 </Card>
               </li>
@@ -145,17 +141,17 @@ export function ProfilePage(): React.JSX.Element {
       </section>
 
       <Card padding="sm">
-        <h2 className="font-heading text-h3 text-foreground">Elsewhere in your account</h2>
+        <h2 className="font-heading text-h3 text-foreground">{t('profile.elsewhere')}</h2>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link to="/app/settings" className={buttonClasses('secondary')}>
             <GearIcon size={16} weight="regular" aria-hidden="true" />
-            Settings
+            {t('profile.settings')}
           </Link>
           {/* Ghost, not primary: MASTER.md keeps gold for one element on a
               screen, and the shell's "Upgrade" link already owns it here. */}
           <Link to="/app/pricing" className={buttonClasses('ghost')}>
             <CrownIcon size={16} weight="regular" aria-hidden="true" />
-            Plans &amp; pricing
+            {t('profile.plans')}
             <ArrowRightIcon size={16} weight="regular" aria-hidden="true" />
           </Link>
         </div>

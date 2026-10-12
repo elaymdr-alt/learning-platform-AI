@@ -56,7 +56,7 @@ export function Switch({
         </span>
       </span>
       {label && (
-        <span className="ml-2 text-sm font-medium text-foreground">{label}</span>
+        <span className="ms-2 text-sm font-medium text-foreground">{label}</span>
       )}
     </label>
   )

@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+import { LANGUAGE_STORAGE_KEY, applyLanguage, useLanguageStore } from './lib/i18n/index.js';
+
 /*
  * React Testing Library normally registers this itself, but only when
  * `afterEach` exists as a global — and `vitest.config.ts` runs without
@@ -18,6 +20,14 @@ import { afterEach } from 'vitest';
  */
 afterEach(() => {
   cleanup();
+  // The interface language is global state (store + <html lang/dir> + localStorage); put it
+  // back to English so a test that switched to Persian cannot leak into the next one.
+  // This file is also the setup for the backend (`node`) project, which has no `window`.
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+    useLanguageStore.setState({ language: 'en' });
+    applyLanguage('en');
+  }
 });
 
 /**

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { AppShell } from './components/AppShell.js';
 import { ProtectedRoute } from './components/ProtectedRoute.js';
 import { useAuthStore } from './lib/auth-store.js';
+import { useI18n } from './lib/i18n/index.js';
 import { ComingSoonPage } from './pages/ComingSoonPage.js';
 import { DashboardPage } from './pages/DashboardPage.js';
 import { LoginPage } from './pages/LoginPage.js';
@@ -79,6 +80,8 @@ function RootRedirect(): React.JSX.Element {
  * real routes, real content, same protected shell.
  */
 export function App(): React.JSX.Element {
+  const { t } = useI18n();
+
   return (
     <BrowserRouter>
       <Routes>
@@ -92,10 +95,10 @@ export function App(): React.JSX.Element {
                 <Routes>
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="learning" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
-                  <Route path="explore" element={<ComingSoonPage title="Explore" />} />
-                  <Route path="tutor" element={<ComingSoonPage title="AI Tutor" />} />
-                  <Route path="progress" element={<ComingSoonPage title="Progress" />} />
-                  <Route path="community" element={<ComingSoonPage title="Community" />} />
+                  <Route path="explore" element={<ComingSoonPage title={t('nav.explore')} />} />
+                  <Route path="tutor" element={<ComingSoonPage title={t('nav.tutor')} />} />
+                  <Route path="progress" element={<ComingSoonPage title={t('nav.progress')} />} />
+                  <Route path="community" element={<ComingSoonPage title={t('nav.community')} />} />
                   <Route path="profile" element={<ProfilePage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="pricing" element={<PricingPage />} />

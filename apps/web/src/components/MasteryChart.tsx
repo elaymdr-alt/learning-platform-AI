@@ -1,13 +1,8 @@
+import { useI18n } from '../lib/i18n/index.js';
 import { Card } from './Card.js';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from './Chart.js';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { DomainState } from '../lib/queries.js';
-
-/** Slugs like `problem-solving` become `Problem solving`. */
-function humanize(slug: string): string {
-  const spaced = slug.replace(/-/g, ' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
 
 /** Unit-interval double → 55, clamped the way MasteryCard clamps. */
 function percent(value: number): number {
@@ -19,10 +14,12 @@ function percent(value: number): number {
  * onto MASTER.md's own palette) rather than hex literals, so the bars follow
  * the light-theme switch without a second definition here.
  */
-const chartConfig = {
-  mastery: { label: 'Mastery', color: 'var(--chart-1)' },
-  confidence: { label: 'Confidence', color: 'var(--chart-4)' },
-} satisfies ChartConfig;
+function buildChartConfig(labels: { readonly mastery: string; readonly confidence: string }): ChartConfig {
+  return {
+    mastery: { label: labels.mastery, color: 'var(--chart-1)' },
+    confidence: { label: labels.confidence, color: 'var(--chart-4)' },
+  };
+}
 
 /**
  * Mastery and confidence per domain, as a grouped bar chart.
@@ -39,21 +36,23 @@ const chartConfig = {
  * jump when data arrives.
  */
 export function MasteryChart({ domains }: { readonly domains: readonly DomainState[] }): React.JSX.Element {
+  const { t, label } = useI18n();
+  const chartConfig = buildChartConfig({ mastery: t('metric.mastery'), confidence: t('metric.confidence') });
   const data = domains.map((domain) => ({
-    name: humanize(domain.domain_slug),
+    name: label('domain', domain.domain_slug),
     mastery: percent(domain.mastery_projection),
     confidence: percent(domain.confidence_projection),
   }));
 
   const summary = data
-    .map((row) => `${row.name}: ${row.mastery}% mastery, ${row.confidence}% confidence`)
+    .map((row) => t('chart.summaryRow', { name: row.name, mastery: row.mastery, confidence: row.confidence }))
     .join('; ');
 
   return (
     <Card>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-heading text-h3 text-foreground">Mastery by domain</h3>
-        <p className="font-body text-small text-muted-foreground">Latest projections, percent</p>
+        <h3 className="font-heading text-h3 text-foreground">{t('chart.title')}</h3>
+        <p className="font-body text-small text-muted-foreground">{t('chart.subtitle')}</p>
       </div>
       <div role="img" aria-label={summary} className="mt-4 h-64 w-full">
         <ChartContainer config={chartConfig} className="h-full w-full">
@@ -87,11 +86,11 @@ export function MasteryChart({ domains }: { readonly domains: readonly DomainSta
       <div className="mt-3 flex flex-wrap gap-4 font-body text-small text-muted-foreground">
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="size-2.5 rounded-full bg-[var(--chart-1)]" />
-          Mastery
+          {t('metric.mastery')}
         </span>
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="size-2.5 rounded-full bg-[var(--chart-4)]" />
-          Confidence
+          {t('metric.confidence')}
         </span>
       </div>
     </Card>

@@ -62,7 +62,7 @@ problem/review loops, evidence capture, mastery checks, learner-facing UX flow
 | Evidence capture from an activity | Implemented | `apps/worker` + `@lpa/learner-state` path; workflow `capture_evidence` | `api.test.ts`, `learner-state.test.ts` |
 | Executable teaching loop over HTTP (enroll → start → answer → feedback) | Implemented | `packages/learning-flow`, `apps/api` flow routes | `learning-flow.test.ts`, `api.test.ts` |
 | Authored content packs feeding activities, the question bank and retrieval | Implemented | `packages/content` (Python, Mathematics) | `content.test.ts` |
-| Learner-facing visual UX | Implemented (foundation) | `apps/web` — Vite + React 19 SPA: signup, login, app shell, dashboard, settings, pricing, profile, and a coming-soon route, against real `/v1/auth/*` endpoints; the UI is a single hand-written component system on `design-system/novalearn/MASTER.md` tokens | 34 Vitest files / 185 tests (`apps/web/src/**/*.test.tsx`); `MasteryChart.test.tsx`, `DashboardPage.test.tsx`, `TextField.test.tsx` → token binding, mastery percentages, loader semantics |
+| Learner-facing visual UX | Implemented (foundation) | `apps/web` — Vite + React 19 SPA: signup, login, app shell, dashboard, settings, pricing, profile, and a coming-soon route, against real `/v1/auth/*` endpoints; the signed-in pages are bilingual (English/Persian, right-to-left, self-hosted Vazirmatn; login/sign-up stay English-only; numerals Latin) via `apps/web/src/lib/i18n`; the UI is a single hand-written component system on `design-system/novalearn/MASTER.md` tokens | 37 Vitest files / 222 tests (`apps/web/src/**/*.test.tsx`); `MasteryChart.test.tsx`, `DashboardPage.test.tsx`, `TextField.test.tsx` → token binding, mastery percentages, loader semantics |
 
 ## Phase 04 — Learner Model & Learning State Evolution
 
@@ -238,7 +238,7 @@ lifecycle (§16–§17).
    stays deferred.
 3. **A learner-facing UI beyond the foundation.** `apps/web` now exists and its
    foundation scope (auth + app shell + dashboard, plus settings/pricing/profile)
-   is implemented and tested — 34 Vitest files, 185 tests. What remains is the
+   is implemented and tested — 37 Vitest files, 222 tests. What remains is the
    rest of the product surface: no plan model, entitlement, billing route, or
    update-profile endpoint, so `/pricing` shows "Not announced" with a
    deliberately disabled Subscribe button and `/profile` is read-only. The

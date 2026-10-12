@@ -13,6 +13,7 @@ import { Switch } from '../components/Switch.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/Tabs.js';
 import { useAuthStore } from '../lib/auth-store.js';
 import { formatDateLong } from '../lib/format.js';
+import { LANGUAGE_STORAGE_KEY, useI18n } from '../lib/i18n/index.js';
 import {
   DEFAULT_THEME,
   THEME_STORAGE_KEY,
@@ -69,6 +70,7 @@ export function SettingsPage(): React.JSX.Element {
   const user = useAuthStore((state) => state.user);
   const learnerProfiles = useAuthStore((state) => state.learnerProfiles);
   const navigate = useNavigate();
+  const { t, rich, label, dateLocale } = useI18n();
 
   // Seeded from storage so the switch starts where the document already is,
   // then owned here so it stays a controlled input across tab switches.
@@ -92,25 +94,24 @@ export function SettingsPage(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <p className="font-body text-small uppercase tracking-[0.18em] text-muted-foreground">Settings</p>
-        <h1 className="font-heading text-h1 text-foreground">Your account, your call</h1>
+        <p className="font-body text-small uppercase tracking-[0.18em] text-muted-foreground">{t('settings.eyebrow')}</p>
+        <h1 className="font-heading text-h1 text-foreground">{t('settings.title')}</h1>
         <p className="max-w-prose font-body text-body text-muted-foreground">
-          Appearance is the only preference you can change here, and it is remembered on this
-          device. Everything else is shown as your account record holds it.
+          {t('settings.intro')}
         </p>
       </header>
 
       <Tabs defaultValue="appearance">
-        <TabsList aria-label="Settings sections">
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="account">Account</TabsTrigger>
-          <TabsTrigger value="data">Data &amp; privacy</TabsTrigger>
+        <TabsList aria-label={t('settings.tabs.aria')}>
+          <TabsTrigger value="appearance">{t('settings.tabs.appearance')}</TabsTrigger>
+          <TabsTrigger value="account">{t('settings.tabs.account')}</TabsTrigger>
+          <TabsTrigger value="data">{t('settings.tabs.data')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="appearance">
           <Panel
-            title="Appearance"
-            description="NovaLearn is dark by design — MASTER.md treats the palette as dark-inverted, so the warm greys and single gold accent are tuned for it. Light inverts the same tokens and keeps every other rule intact."
+            title={t('settings.appearance.title')}
+            description={t('settings.appearance.description')}
           >
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -118,12 +119,10 @@ export function SettingsPage(): React.JSX.Element {
                   {/* `aria-labelledby` rather than wrapping the text in the
                       label: a switch is one control, not a two-part form row. */}
                   <span id="theme-label" className="font-body text-body font-medium text-foreground">
-                    Light theme
+                    {t('settings.theme.label')}
                   </span>
                   <span className="font-body text-small text-muted-foreground">
-                    {theme === 'light'
-                      ? 'Light is on. Turning this off returns the page to the dark palette.'
-                      : 'Off. Turning this on applies the light palette immediately.'}
+                    {theme === 'light' ? t('settings.theme.on') : t('settings.theme.off')}
                   </span>
                 </div>
                 <Switch
@@ -138,10 +137,10 @@ export function SettingsPage(): React.JSX.Element {
               <p className="flex items-start gap-3 font-body text-small text-muted-foreground">
                 <SparkleIcon size={16} weight="regular" className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                 <span>
-                  The choice is written to the <StorageKey name={THEME_STORAGE_KEY} /> key in this
-                  browser and read back before the first render, so it survives a reload without a
-                  dark flash. There is no system option, because the stylesheet has no{' '}
-                  <code className="font-body">prefers-color-scheme</code> branch to follow.
+                  {rich('settings.theme.note', {
+                    key: <StorageKey name={THEME_STORAGE_KEY} />,
+                    code: <code className="font-body">prefers-color-scheme</code>,
+                  })}
                 </span>
               </p>
             </Card>
@@ -149,39 +148,39 @@ export function SettingsPage(): React.JSX.Element {
         </TabsContent>
 <TabsContent value="account">
           <Panel
-            title="Account"
-            description="The identity NovaLearn has on file for you. These come from the auth record and are not editable here — the API has no update route to send an edit to."
+            title={t('settings.account.title')}
+            description={t('settings.account.description')}
           >
             <Card>
               {user === undefined ? (
                 <p className="font-body text-body text-muted-foreground">
-                  No session is stored in this browser, so there is no account record to show.
+                  {t('settings.account.noSession')}
                 </p>
               ) : (
                 <dl className="grid gap-4 sm:grid-cols-2">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <dt className="font-body text-small text-muted-foreground">Display name</dt>
+                    <dt className="font-body text-small text-muted-foreground">{t('settings.account.displayName')}</dt>
                     <dd className="min-w-0 break-words font-body text-body text-foreground">
                       {user.display_name}
                     </dd>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1">
-                    <dt className="font-body text-small text-muted-foreground">Email address</dt>
+                    <dt className="font-body text-small text-muted-foreground">{t('settings.account.email')}</dt>
                     <dd className="min-w-0 break-words font-body text-body text-foreground">
                       {user.email}
                     </dd>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1">
-                    <dt className="font-body text-small text-muted-foreground">Member since</dt>
+                    <dt className="font-body text-small text-muted-foreground">{t('settings.account.memberSince')}</dt>
                     <dd className="min-w-0 font-body text-body text-foreground">
-                      {formatDateLong(user.created_at)}
+                      {formatDateLong(user.created_at, dateLocale)}
                     </dd>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1">
-                    <dt className="font-body text-small text-muted-foreground">Status</dt>
+                    <dt className="font-body text-small text-muted-foreground">{t('settings.account.status')}</dt>
                     <dd className="min-w-0">
                       <Badge variant="outline">
-                        {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
+                        {label('status', user.status)}
                       </Badge>
                     </dd>
                   </div>
@@ -190,11 +189,11 @@ export function SettingsPage(): React.JSX.Element {
             </Card>
 
             <Card>
-              <h3 className="font-heading text-h3 text-foreground">Learner profiles</h3>
+              <h3 className="font-heading text-h3 text-foreground">{t('settings.profiles.title')}</h3>
               <p className="mt-1 font-body text-small text-muted-foreground">
                 {learnerProfiles.length === 0
-                  ? 'No learner profile has been issued for this account.'
-                  : `${learnerProfiles.length} on this account. Each scopes its own mastery and evidence.`}
+                  ? t('settings.profiles.none')
+                  : t('settings.profiles.count', { count: learnerProfiles.length })}
               </p>
               <ul className="mt-4 flex flex-col gap-2">
                 {learnerProfiles.map((profile, index) => (
@@ -202,7 +201,7 @@ export function SettingsPage(): React.JSX.Element {
                     key={profile.learner_id}
                     className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-2"
                   >
-                    <span className="font-body text-body text-foreground">Profile {index + 1}</span>
+                    <span className="font-body text-body text-foreground">{t('settings.profiles.item', { index: index + 1 })}</span>
                     <span className="min-w-0 break-all font-body text-small text-muted-foreground">
                       {profile.learner_id} · {profile.timezone}
                     </span>
@@ -214,12 +213,11 @@ export function SettingsPage(): React.JSX.Element {
             <Card padding="sm">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="max-w-prose font-body text-small text-muted-foreground">
-                  Signing out clears this browser's session and sends you to the sign-in page. The
-                  theme choice is kept — it is a display preference, not part of your identity.
+                  {t('settings.signOut.note')}
                 </p>
                 <Button variant="secondary" onClick={handleSignOut}>
                   <SignOutIcon size={16} weight="regular" aria-hidden="true" />
-                  Sign out
+                  {t('settings.signOut.button')}
                 </Button>
               </div>
             </Card>
@@ -227,14 +225,14 @@ export function SettingsPage(): React.JSX.Element {
         </TabsContent>
 <TabsContent value="data">
           <Panel
-            title="Data & privacy"
-            description="Where your data lives at rest. This build keeps your session in the browser and reads everything else from the NovaLearn API over TLS — there is no analytics script, no third-party tracker and no advertising identifier anywhere in the app."
+            title={t('settings.data.title')}
+            description={t('settings.data.description')}
           >
             <Card>
               <h3 className="font-heading text-h3 text-foreground">
                 <span className="flex items-center gap-2">
                   <LockIcon size={18} weight="regular" className="text-accent" aria-hidden="true" />
-                  Kept in this browser
+                  {t('settings.data.browser')}
                 </span>
               </h3>
               <Separator className="my-4" />
@@ -242,37 +240,48 @@ export function SettingsPage(): React.JSX.Element {
                 <div className="flex flex-col gap-1">
                   <dt className="flex flex-wrap items-center gap-2 font-body text-body font-medium text-foreground">
                     <StorageKey name="novalearn-auth" />
-                    Session and account
+                    {t('settings.data.session.title')}
                   </dt>
                   <dd className="font-body text-small text-muted-foreground">
-                    Your bearer token, display name, email, status and learner profile ids, written
-                    by zustand's persist middleware on sign-in and removed when you sign out.
+                    {t('settings.data.session.body')}
                   </dd>
                 </div>
                 <div className="flex flex-col gap-1">
                   <dt className="flex flex-wrap items-center gap-2 font-body text-body font-medium text-foreground">
                     <StorageKey name={THEME_STORAGE_KEY} />
-                    Display preference
+                    {t('settings.data.display.title')}
                   </dt>
                   <dd className="font-body text-small text-muted-foreground">
-                    One word, <code className="font-body">light</code> or{' '}
-                    <code className="font-body">dark</code>. Yours alone; nothing is sent with it.
+                    {rich('settings.data.display.body', {
+                      light: <code className="font-body">light</code>,
+                      dark: <code className="font-body">dark</code>,
+                    })}
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <dt className="flex flex-wrap items-center gap-2 font-body text-body font-medium text-foreground">
+                    <StorageKey name={LANGUAGE_STORAGE_KEY} />
+                    {t('settings.data.language.title')}
+                  </dt>
+                  <dd className="font-body text-small text-muted-foreground">
+                    {rich('settings.data.language.body', {
+                      en: <code className="font-body">en</code>,
+                      fa: <code className="font-body">fa</code>,
+                    })}
                   </dd>
                 </div>
               </dl>
             </Card>
 
             <Card>
-              <h3 className="font-heading text-h3 text-foreground">Read from the NovaLearn API</h3>
+              <h3 className="font-heading text-h3 text-foreground">{t('settings.data.api.title')}</h3>
               <Separator className="my-4" />
               <p className="font-body text-small text-muted-foreground">
-                Mastery state, evidence you submit and the next action NovaLearn recommends for
-                your learner profile are all fetched from the API for display only. None of it is
-                written back from this page.
+                {t('settings.data.api.body')}
               </p>
               <Link to="/app/pricing" className={`${buttonClasses('ghost')} mt-4`}>
                 <CrownIcon size={16} weight="regular" aria-hidden="true" />
-                See what each plan includes
+                {t('settings.data.plans')}
               </Link>
             </Card>
           </Panel>

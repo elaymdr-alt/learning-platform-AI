@@ -1,3 +1,5 @@
+import { useI18n } from '../lib/i18n/index.js';
+
 interface SpinnerProps {
   readonly size?: 'sm' | 'md' | 'lg';
   /**
@@ -31,14 +33,17 @@ const SIZE_CLASSES: Record<NonNullable<SpinnerProps['size']>, string> = {
  * Gold (`border-t-accent`) is MASTER.md's single saturated accent — one gold
  * element per view, so do not render several spinners competing in one region.
  */
-export function Spinner({ size = 'md', label = 'Loading…', className = '' }: SpinnerProps): React.JSX.Element {
+export function Spinner({ size = 'md', label, className = '' }: SpinnerProps): React.JSX.Element {
+  const { t } = useI18n();
+  const text = label ?? t('common.loading');
+
   return (
     <span role="status" className={`inline-flex items-center justify-center ${className}`}>
       <span
         aria-hidden="true"
         className={`${SIZE_CLASSES[size]} animate-spin rounded-full border-2 border-border border-t-accent`}
       />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{text}</span>
     </span>
   );
 }

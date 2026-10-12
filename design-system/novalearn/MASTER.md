@@ -116,6 +116,29 @@ Source: `--domain typography "editorial classic elegant luxury"` → **Classic E
   --line-height-body: 1.5;
   ```
 
+### Persian (RTL) typography — added 2026-10-13
+
+Playfair Display and Inter contain no Persian glyphs, so Persian text would silently fall back
+to whatever the browser picks. When the interface language is Persian (`<html lang="fa">`):
+
+```css
+/* Self-hosted: `@fontsource/vazirmatn` (arabic + latin subsets, weights 400–700). */
+:root[lang='fa'] {
+  --font-heading: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+}
+```
+
+- **Vazirmatn** (SIL Open Font License, free, self-hosted so Persian renders offline) is the only added family. It covers headings
+  and body; Playfair has no Persian counterpart, so Persian headings are sans-serif by design.
+- **No letter-spacing in Persian.** Tracking breaks the joined letterforms, so every
+  `tracking-*` utility resolves to `0` under `lang='fa'`. Uppercase has no meaning in Persian.
+- **Direction:** `dir="rtl"` with CSS logical properties (`ms-*`, `pe-*`, `start-*`, `text-start`);
+  never `left`/`right` utilities in components.
+- **Numerals stay Latin (0–9)** in both languages, by owner decision. Dates use the Gregorian
+  calendar with Latin digits.
+- The signed-out pages (login, sign-up) are English-only and always render LTR.
+
 ## Spacing & radius
 
 Density 6/10 (dashboard-leaning, denser than a marketing page but not a data-grid app):

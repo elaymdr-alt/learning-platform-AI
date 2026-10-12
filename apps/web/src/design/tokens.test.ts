@@ -41,4 +41,12 @@ describe('design tokens', () => {
     expect(css).toContain("'Playfair Display'");
     expect(css).toContain("'Inter'");
   });
+
+  it('swaps in Vazirmatn (the only added family) under lang="fa", with no letter-spacing', () => {
+    const css = readTokensCss();
+    // MASTER.md "Persian (RTL) typography": Inter and Playfair have no Persian glyphs.
+    expect(css).toMatch(/:root\[lang='fa'\]\s*\{[^}]*--font-heading:\s*'Vazirmatn'/);
+    expect(css).toMatch(/:root\[lang='fa'\]\s*\{[^}]*--font-body:\s*'Vazirmatn'/);
+    expect(css).toMatch(/\[lang='fa'\] \[class\*='tracking-'\]\s*\{\s*letter-spacing:\s*0;/);
+  });
 });

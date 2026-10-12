@@ -83,7 +83,7 @@ export function SignupPage({ onAuthenticated }: SignupPageProps): React.JSX.Elem
   }
 
   return (
-    <main className="grid min-h-dvh w-full bg-background md:grid-cols-2">
+    <main dir="ltr" lang="en" className="grid min-h-dvh w-full bg-background md:grid-cols-2">
       {/* Brand panel — same structure as LoginPage's, mirrored to the right so
           the two signed-out pages read as a pair when seen back to back. */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-card/40 p-10 md:flex">

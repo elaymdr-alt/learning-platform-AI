@@ -8,10 +8,13 @@ import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 
 import { useAuthStore } from '../lib/auth-store.js';
+import { useI18n, type MessageKey } from '../lib/i18n/index.js';
+import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 interface NavItem {
   readonly to: string;
-  readonly label: string;
+  /** Catalogue key, translated at render time so the nav follows the interface language. */
+  readonly labelKey: MessageKey;
   /**
    * `typeof HouseIcon` rather than the package's exported `Icon` type. Both are
    * the same type — `House.d.ts` declares `const I: Icon` and re-exports it as
@@ -31,11 +34,11 @@ interface NavItem {
  * learner's one and only course list.
  */
 const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/app/explore', label: 'Explore', icon: HouseIcon },
-  { to: '/app/learning', label: 'My Learning', icon: BookOpenIcon },
-  { to: '/app/tutor', label: 'AI Tutor', icon: BrainIcon },
-  { to: '/app/progress', label: 'Progress', icon: ChartLineUpIcon },
-  { to: '/app/community', label: 'Community', icon: UsersIcon },
+  { to: '/app/explore', labelKey: 'nav.explore', icon: HouseIcon },
+  { to: '/app/learning', labelKey: 'nav.learning', icon: BookOpenIcon },
+  { to: '/app/tutor', labelKey: 'nav.tutor', icon: BrainIcon },
+  { to: '/app/progress', labelKey: 'nav.progress', icon: ChartLineUpIcon },
+  { to: '/app/community', labelKey: 'nav.community', icon: UsersIcon },
 ];
 
 interface AppShellProps {
@@ -59,6 +62,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
   const user = useAuthStore((state) => state.user);
   const clearSession = useAuthStore((state) => state.clearSession);
   const navigate = useNavigate();
+  const { t } = useI18n();
 
   const handleLogout = (): void => {
     clearSession();
@@ -69,8 +73,8 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border px-6 py-4">
         <span className="shrink-0 font-heading text-h3 text-foreground">NovaLearn</span>
-        <nav className="flex flex-wrap items-center gap-6" aria-label="Primary">
-          {NAV_ITEMS.map(({ to, label, icon: NavIcon }) => (
+        <nav className="flex flex-wrap items-center gap-6" aria-label={t('nav.primary')}>
+          {NAV_ITEMS.map(({ to, labelKey, icon: NavIcon }) => (
             <NavLink
               key={to}
               to={to}
@@ -83,15 +87,16 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               }
             >
               <NavIcon size={18} weight="regular" aria-hidden="true" />
-              {label}
+              {t(labelKey)}
             </NavLink>
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-3">
+          <LanguageSwitcher />
           {user !== undefined && <span className="font-body text-small text-foreground">{user.display_name}</span>}
           <button
             type="button"
-            aria-label="Log out"
+            aria-label={t('nav.logout')}
             onClick={handleLogout}
             className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >

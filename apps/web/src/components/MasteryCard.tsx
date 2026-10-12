@@ -1,13 +1,8 @@
 import type { CSSProperties } from 'react';
 
 import { Card } from '../components/Card.js';
+import { useI18n } from '../lib/i18n/index.js';
 import type { DomainState } from '../lib/queries.js';
-
-/** Slugs like `problem-solving` become `Problem solving`. */
-function humanize(slug: string): string {
-  const spaced = slug.replace(/-/g, ' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
 
 /** Mastery and confidence are unit-interval doubles; clamp before rendering. */
 function percent(value: number): number {
@@ -60,33 +55,34 @@ interface MasteryCardProps {
 }
 
 export function MasteryCard({ domain, className, style }: MasteryCardProps): React.JSX.Element {
+  const { t, label } = useI18n();
   const skills = Object.entries(domain.skills);
 
   return (
     <Card className={className} style={style}>
-      <h3 className="font-heading text-h3 text-foreground">{humanize(domain.domain_slug)}</h3>
+      <h3 className="font-heading text-h3 text-foreground">{label('domain', domain.domain_slug)}</h3>
 
       <dl className="mt-4 space-y-4">
         {(
           [
-            ['Mastery', percent(domain.mastery_projection)],
-            ['Confidence', percent(domain.confidence_projection)],
+            [t('metric.mastery'), percent(domain.mastery_projection)],
+            [t('metric.confidence'), percent(domain.confidence_projection)],
           ] as const
-        ).map(([label, value]) => (
-          <div key={label}>
+        ).map(([metric, value]) => (
+          <div key={metric}>
             <dt className="flex items-baseline justify-between text-sm text-muted-foreground">
-              <span>{label}</span>
+              <span>{metric}</span>
               <span className="font-body tabular-nums text-foreground">{value}%</span>
             </dt>
             <dd className="mt-2">
-              <Meter label={label} value={value} />
+              <Meter label={metric} value={value} />
             </dd>
           </div>
         ))}
       </dl>
 
       {skills.length === 0 ? (
-        <p className="mt-5 text-sm text-muted-foreground">No skills tracked in this domain yet.</p>
+        <p className="mt-5 text-sm text-muted-foreground">{t('masteryCard.noSkills')}</p>
       ) : (
         <ul className="mt-5 divide-y divide-border border-t border-border">
           {skills.map(([skillId, skill]) => (
@@ -94,7 +90,7 @@ export function MasteryCard({ domain, className, style }: MasteryCardProps): Rea
               <span className="font-body text-foreground">{skill.label}</span>
               <span className="shrink-0 font-body tabular-nums text-muted-foreground">
                 {percent(skill.mastery)}% · {skill.evidence_count}{' '}
-                {skill.evidence_count === 1 ? 'observation' : 'observations'}
+                {skill.evidence_count === 1 ? t('masteryCard.observationOne') : t('masteryCard.observationMany')}
               </span>
             </li>
           ))}
