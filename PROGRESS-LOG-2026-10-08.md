@@ -1,6 +1,6 @@
 # Progress Log — 2026-10-08
 
-Source of truth: `AUDIT-2026-10-08.md`. Tasks executed from `REMAINING-TASKS-2026-10-08.md`.
+Source of truth: `docs/archive/AUDIT-2026-10-08.md`. Tasks executed from `docs/archive/REMAINING-TASKS-2026-10-08.md` (both archived there at session close, Task 5.4).
 Gate for every task below: `npm run verify` (`tsc --noEmit` + `vitest run`).
 
 ---
@@ -828,3 +828,55 @@ EXIT CODE: 0
 
 Commit: `199242a` — chore(web): drop the shadcn, base-ui, cva and cn dependencies
 left behind by the UI migration (Task 2.4)
+
+---
+
+## 2026-10-12 — Session close: bookkeeping finished, audit docs archived (Tasks 1/5/6 checkboxes, 5.4, 6.2)
+
+The code and documentation work for the rest of `REMAINING-TASKS-2026-10-08.md`
+was committed earlier; what remained at the end was its bookkeeping — stale
+checkboxes, commits this log never recorded, Task 6.2's missing contract, and
+Task 5.4's archive move. This entry closes all of them.
+
+### What had landed before this closing pass
+
+| Commit | Item |
+|---|---|
+| `62cff13`, `dd3490f`, `c80d2c9` | Task 1.1–1.3 — the three fixes that made `verify` green (each logged above); 1.4/1.5 (green verify, separate commits) happened with them. Only the checkboxes were stale. |
+| `580880c` | Task 2.4 migration — 13 generated primitives (1277 lines) and `components.json` removed; seven hand-written components (`Avatar`, `Badge`, `Chart`, `Separator`, `Switch`, `Table`, `Tabs`) added; `MasteryChart`, `RecentEvidenceList`, `PricingPage`, `ProfilePage`, `SettingsPage` repointed at them. |
+| `491cfa1` | Exposes the ARIA roles and chart dimensions those components already imply (`tablist`/`tab`/`tabpanel`, table semantics, chart width/height) so the colocated tests can assert them. |
+| `a0fb73d` | The seven colocated suites — `Tabs`, `Avatar`, `Badge`, `Chart`, `Separator`, `Switch`, `Table` — covering render, each component's own behaviour, ARIA roles, and disabled/empty states. Repo: 51 → 58 test files, 447 → 494 tests. |
+| `199242a` | Task 2.4 dependencies — `shadcn`, `@base-ui/react`, `class-variance-authority`, `cn` removed after search proved each dead; the `@import "shadcn/tailwind.css"` left `tokens.css` first. `tw-animate-css`, `lucide-react`, `recharts` kept (in active use). |
+| `8f714b5` | Ticked 2.4/2.5; logged the dependency cleanup above. |
+| `9984342` | Tasks 5.1–5.3 — `docs/phase-status.md` records the web app as implemented (foundation); README's Status section gained the frontend paragraph; `full-project-assessment-2026-10-07.md` moved to `docs/archive/` (`git mv`). |
+| `bf0c5de` | Task 6.1 — `CLAUDE.md` created. |
+| `c8d7743` | Task 6.2 — the parallel-session branch rule added to `CLAUDE.md` (it was missing; this closing session is itself the second tool that rule describes). |
+
+### Done in this closing commit
+
+- Ticked Tasks 1.1–1.5, 5.1–5.4 and 6.1–6.2 in `REMAINING-TASKS-2026-10-08.md`
+  — every box in the file is now `[x]`.
+- Task 5.4: `AUDIT-2026-10-08.md` and `REMAINING-TASKS-2026-10-08.md` moved to
+  `docs/archive/` with `git mv` (history preserved, nothing deleted) — they are
+  temporary audit documents, not living documentation. This log's header now
+  points at their archived paths.
+- `PROJECT-STATUS-REPORT-FA.md` and `AI-CONTINUATION-PROMPT-FA.md` stay at the
+  root as point-in-time snapshots of the middle of this work — read them as
+  history, not as live checklists.
+
+### Gate
+
+```
+> npm run verify
+
+ Test Files  58 passed (58)
+      Tests  494 passed (494)
+EXIT CODE: 0
+
+> npm run build --workspace=@lpa/web
+
+✓ 2679 modules transformed.
+✓ built in 856ms
+EXIT CODE: 0
+```
+
