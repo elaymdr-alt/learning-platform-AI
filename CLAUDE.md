@@ -88,6 +88,14 @@ Some things worth knowing that are easy to get wrong here:
 - **Money is server-authoritative.** `packages/contracts` validates with Zod at the
   boundary; the client never computes a price, a score, or an entitlement.
 
+## 6. Parallel sessions stay on their own branch
+
+If more than one AI tool (or person) works on this repository at the same time,
+each session works on its **own branch or worktree** and touches only its own
+files. A branch merges only after `npm run verify` is green **on that branch**,
+and a session re-syncs from `main` only after that merge. Never leave
+unverified work from two sessions interleaved on `main`.
+
 ## Reference
 
 - `docs/phase-status.md` — per-phase status; the single source of truth for what is built.
