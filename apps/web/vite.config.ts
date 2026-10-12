@@ -7,8 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      // `@/*` mirrors tsconfig's paths so shadcn/ui's `@/components/ui` and
-      // `@/lib/utils` imports resolve identically at dev, build and test time.
+      // `@/*` mirrors tsconfig's paths so imports resolve identically at
+      // dev, build and test time.
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },

@@ -1,3 +1,13 @@
+> **⚠️ ARCHIVED — historical snapshot, not a live document.**
+> Taken 2026-10-07 at commit `8476014`. Several statements below were true only for
+> that moment and are known to be wrong now. In particular it reports `apps/web` as
+> built with **Next.js 16.4**; the very next commit (`c3a8ac5`, "remove Next.js
+> leftovers") removed Next.js and returned the app to Vite, and the frontend has since
+> grown into a tested Vite + React 19 SPA. Its counts (301 tests, "frontend ~5%") and
+> its phase table are also superseded.
+> For the current state read [`../phase-status.md`](../phase-status.md) and the root
+> `README.md`.
+
 # گزارش ارزیابی جامع پروژه — learning-platform-AI
 **تاریخ گزارش:** ۲۰۲۶-۱۰-۰۷ (امروز) — ساعت ۱۱:۴۰ UTC
 **شاخه:** `main` — آخرین کامیت `8476014 ui` — `npm run verify: ✅ 301/301`

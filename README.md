@@ -125,6 +125,17 @@ Account signup, login, session-based auth and learner-profile provisioning
 (`@lpa/accounts`, `/v1/auth/*`) are implemented and tested against both the in-memory
 and PostgreSQL adapters — see `docs/phase-status.md` (Phase 07).
 
+The frontend exists and its foundation scope works: `apps/web` is a Vite + React 19
+SPA covering signup, login, the app shell, dashboard, settings, pricing and profile,
+rendered from real `/v1/auth/*` responses and covered by 27 Vitest files / 153 tests.
+It has **one** component system — hand-written primitives bound to
+`design-system/novalearn/MASTER.md` tokens; the parallel shadcn/ui kit was retired in
+`580880c` and adding it back would need a new owner decision. What is *not* there yet
+is the rest of the product surface: no plan model, entitlement, billing route or
+update-profile endpoint, so pricing shows "Not announced" with a disabled Subscribe
+button, the profile page is read-only, and the teaching loop and assessment still have
+no visual client.
+
 The legacy `x-learner-id` header remains an unauthenticated, fully-privileged bypass
 of this session mechanism — it was extended, not replaced (see
 `docs/operations/runbook.md`'s Known operational gaps).

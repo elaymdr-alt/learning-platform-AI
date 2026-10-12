@@ -32,23 +32,22 @@ dashboard *is* the learner's course list.
 | Validation | Zod 4, hand-run on submit — there is **no** React Hook Form |
 | Icons | `@phosphor-icons/react`, deep imports only |
 
-App-level UI primitives live in `src/components/` and are hand-written against
-`design-system/novalearn/MASTER.md`: `Button`, `Card`, `EmptyState`,
-`ErrorBanner`, `Spinner`, `TextField`, `AppShell`, `ProtectedRoute`,
-`MasteryCard`, `NextActionCard` and `RecentEvidenceList`. **These are
-canonical** — prefer them over anything in `components/ui/`.
+App-level UI is **one** system, hand-written against
+`design-system/novalearn/MASTER.md` and living in `src/components/`: `Button`,
+`Card`, `EmptyState`, `ErrorBanner`, `Spinner`, `TextField`, `Avatar`, `Badge`,
+`Separator`, `Switch`, `Tabs`, `Table`, `Chart`, `AppShell`, `ProtectedRoute`,
+`MasteryCard`, `MasteryChart`, `NextActionCard`, `RecentEvidenceList`, `StatsRow`
+and the other structural primitives. **This is the only component system — do not
+introduce a second one.** The parallel shadcn/ui kit (`src/components/ui/`,
+`components.json`, `@base-ui/react`, `cn`, `class-variance-authority`) was retired
+in commit `580880c`/`199242a`: its consumers were repointed to these components and
+the kit was deleted. Reintroducing shadcn requires a new owner decision, recorded in
+`docs/superpowers/specs/2026-09-17-accounts-and-web-app-design.md` §8.
 
-`src/components/ui/` holds 13 shadcn/ui primitives (`components.json`,
-`style: "base-nova"`, built on `@base-ui/react`). This layer is permitted for
-*structural* primitives MASTER.md does not itself specify — `Avatar`, `Badge`,
-`Separator`, `Switch`, `Tabs`, `Table`, `Chart` — and its styling binds to the
-same `tokens.css` theme, so the two systems share one palette rather than
-drifting. Do **not** import `ui/button` or `ui/card`: the hand-written `Button`
-and `Card` above are canonical. If a component isn't available, compose it from
-the canonical set rather than running the generator for a new one.
-
-The full rationale, including which primitives are intentionally unused, is in
-[`docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md`](../../docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md).
+If a primitive you need does not exist, compose it from the set above — and give it a
+colocated `*.test.tsx` suite, as every component here has. The rationale, including
+which primitives were intentionally unused, is in
+[`docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md`](../../docs/superpowers/specs/2026-10-08-web-app-utility-pages-addendum.md)
 
 Icons are imported per-icon (`@phosphor-icons/react/BookOpen`) instead of from
 the barrel, so the bundler never walks a re-export of ~1,500 icons.
