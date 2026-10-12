@@ -41,6 +41,22 @@ describe('platform configuration (phase 12 §16)', () => {
     expect(loadConfig({ LPA_MODEL_PROVIDER: 'some-vendor', LPA_MODEL_API_KEY: 'k' }).ok).toBe(true);
   });
 
+  it('keeps the legacy x-learner-id bypass off by default and allows it only in local', () => {
+    const local = loadConfig({});
+    expect(local.ok && local.value.allow_legacy_header).toBeFalsy();
+    expect(loadConfig({ LPA_ALLOW_LEGACY_HEADER: 'true' }).ok).toBe(true);
+    for (const env of ['development', 'staging', 'production']) {
+      const result = loadConfig({
+        LPA_ENV: env,
+        LPA_ALLOW_LEGACY_HEADER: 'true',
+        LPA_PERSISTENCE_ADAPTER: 'postgres',
+        DATABASE_URL: 'postgres://lpa:lpa@localhost:5432/lpa',
+      });
+      expect(isErr(result)).toBe(true);
+      if (isErr(result)) expect(String(result.error.details?.['violations'])).toMatch(/legacy x-learner-id/);
+    }
+  });
+
   it('rejects malformed values without throwing', () => {
     expect(isErr(loadConfig({ LPA_API_PORT: 'not-a-port' }))).toBe(true);
     expect(isErr(loadConfig({ LPA_ENV: 'somewhere' }))).toBe(true);

@@ -118,9 +118,12 @@ function crossFieldViolations(config: PlatformConfig): string[] {
   if (config.lifecycle_delete_after_days <= config.lifecycle_archive_after_days) {
     violations.push('LPA_LIFECYCLE_DELETE_AFTER_DAYS must exceed LPA_LIFECYCLE_ARCHIVE_AFTER_DAYS');
   }
-  // Production must not allow legacy x-learner-id header bypass (P0-1)
-  if (config.env === 'production' && config.allow_legacy_header === true) {
-    violations.push('production must not allow legacy x-learner-id header bypass; set LPA_ALLOW_LEGACY_HEADER=false');
+  // The legacy x-learner-id header is an unauthenticated bypass: it may be switched on
+  // only for a purely local run (P0-1). Any shared environment must use bearer sessions.
+  if (config.env !== 'local' && config.allow_legacy_header === true) {
+    violations.push(
+      `${config.env} must not allow legacy x-learner-id header bypass; unset LPA_ALLOW_LEGACY_HEADER (only LPA_ENV=local may enable it)`,
+    );
   }
 
   return violations;

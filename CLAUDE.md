@@ -82,7 +82,7 @@ Some things worth knowing that are easy to get wrong here:
   `ReferenceError: document is not defined`. Run it from the root.
 - **Web tests are a separate Vitest project** (`--project web`, jsdom). Backend
   `*.test.ts` files run under `--project node`. This split is why a repo-wide
-  `58 files / 494 tests` and a web-only `27 files / 153 tests` are both correct.
+  `65 files / 527 tests` and a web-only `34 files / 185 tests` are both correct.
 - **Migrations are files in git**, numbered `0001`–`0005`, and CI asserts their
   presence. Add a new numbered file; never edit an applied one in place.
 - **Money is server-authoritative.** `packages/contracts` validates with Zod at the

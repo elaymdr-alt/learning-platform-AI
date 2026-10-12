@@ -208,10 +208,11 @@ development:
   exercised against a fake SQL client and the in-memory adapter, never a deployed
   database — see the staging/production gap above.
 - The legacy `x-learner-id` header is a fully-privileged, unauthenticated bypass of the
-  new session-based auth: it was extended, not replaced (deliberate, see the plan's
-  Global Constraints), so any caller who supplies a `learner_id` can act as that
-  learner without ever authenticating. No kill switch exists yet to disable the header
-  path independently.
+  session-based auth, kept only for local development and the existing API tests. It is
+  off by default; `LPA_ALLOW_LEGACY_HEADER=true` turns it on, and config validation
+  (`packages/platform/src/config.ts`) refuses to boot any `LPA_ENV` other than `local`
+  with it enabled (tightened 2026-10-12 from production-only; covered by
+  `platform.test.ts`). Do not set it outside a local run.
 - Accepted risk, logged 2026-10-08 (Task 4.2): signup enumerates emails. A duplicate
   address on `POST /v1/auth/signup` answers `CONFLICT` naming the email, so anyone can
   probe which addresses have accounts. It stays this way deliberately: the non-leaking
