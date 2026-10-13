@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from './api-client.js';
-import { useEnrollMutation, useDomainsQuery, usePlanQuery } from './queries.js';
+import { useEnrollMutation, useDomainsQuery, useNextStepMutation, usePlanQuery } from './queries.js';
 import { useAuthStore } from './auth-store.js';
 
 const THREE_DOMAINS = {
@@ -296,5 +296,134 @@ describe('usePlanQuery', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(ApiError);
     expect((result.current.error as ApiError).message).toBe('plan store down');
+  });
+});
+
+describe('useNextStepMutation', () => {
+  const DECISION = {
+    decision_id: 'dec_1',
+    target_domain: 'python',
+    target_skill_id: 'skl_variables',
+    action_type: 'practice',
+    rationale: [{ code: 'low_confidence', contribution: 0.5, detail: 'new skill' }],
+    confidence: 0.5,
+    status: 'active',
+  };
+
+  const CONTEXT = {
+    skill_id: 'skl_variables',
+    skill_label: 'Variables',
+    unit_id: 'unt_basics',
+    unit_title: 'Python basics',
+    activity_type: 'guided_practice',
+    aspect: 'recall',
+    difficulty: 0.4,
+    target_rule: 'lowest_mastery',
+  };
+
+  const QUESTION_BODY = {
+    decision: DECISION,
+    activity: {
+      activity_id: 'act_1',
+      context: CONTEXT,
+      presentation: {
+        kind: 'question',
+        title: 'Variables',
+        prompt: 'What is 2 + 2?',
+        question_id: 'qst_1',
+        version_id: 'ver_1',
+        format: 'short_answer',
+        capability_level: 'basic',
+        options: [],
+      },
+      teaches_skill_id: 'skl_variables',
+      remediation: null,
+    },
+    presentation: {
+      kind: 'question',
+      title: 'Variables',
+      prompt: 'What is 2 + 2?',
+      question_id: 'qst_1',
+      version_id: 'ver_1',
+      format: 'short_answer',
+      capability_level: 'basic',
+      options: [],
+    },
+  };
+
+  const UNAVAILABLE_BODY = {
+    decision: DECISION,
+    activity: null,
+    presentation: { kind: 'unavailable', code: 'policy_hold', reason: 'the policy decided to hold' },
+  };
+
+  beforeEach(() => {
+    useAuthStore.getState().setSession({
+      token: 'ath_1',
+      user: {
+        user_id: 'usr_1',
+        email: 'a@b.c',
+        display_name: 'Ada',
+        status: 'active',
+        created_at: '2026-01-01T00:00:00.000Z',
+      },
+      learnerProfiles: [{ learner_id: 'lrn_1', timezone: 'UTC', status: 'active' }],
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.getState().clearSession();
+  });
+
+  function renderNextStep() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    const { result } = renderHook(() => useNextStepMutation(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    return { result, invalidateSpy, client };
+  }
+
+  it('round-trips a question presentation and invalidates learner state', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(QUESTION_BODY));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result, invalidateSpy } = renderNextStep();
+    const step = await result.current.mutateAsync('python');
+
+    const [requestUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(requestUrl.endsWith('/v1/learners/lrn_1/next-step')).toBe(true);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ domain_slug: 'python' });
+
+    expect(step.presentation.kind).toBe('question');
+    if (step.presentation.kind === 'question') {
+      expect(step.presentation.prompt).toBe('What is 2 + 2?');
+      expect(step.activity?.activity_id).toBe('act_1');
+      expect(step.activity?.teaches_skill_id).toBe('skl_variables');
+    }
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['learner-state', 'lrn_1'] });
+  });
+
+  it('round-trips an unavailable (policy_hold) step', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(UNAVAILABLE_BODY));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderNextStep();
+    const step = await result.current.mutateAsync();
+
+    // No slug: the body must be `{}`, not `{ domain_slug: undefined }`.
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({});
+
+    expect(step.activity).toBeNull();
+    expect(step.presentation.kind).toBe('unavailable');
+    if (step.presentation.kind === 'unavailable') {
+      expect(step.presentation.code).toBe('policy_hold');
+      expect(step.presentation.reason).toBe('the policy decided to hold');
+    }
   });
 });

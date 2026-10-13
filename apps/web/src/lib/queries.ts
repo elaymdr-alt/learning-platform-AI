@@ -97,6 +97,89 @@ export interface DomainPlan {
 }
 
 /**
+ * `ActivityContext` from `packages/learning-flow/src/presentation.ts` — where
+ * the activity came from. Server enums (`activity_type`, `aspect`) are kept as
+ * plain strings, mirroring how the other interfaces here treat them: they are
+ * rendered as data or matched against the `kind` union, never switched on.
+ */
+export interface ActivityContext {
+  readonly skill_id: string;
+  readonly skill_label: string;
+  readonly unit_id: string | null;
+  readonly unit_title: string | null;
+  readonly activity_type: string;
+  readonly aspect: string;
+  readonly difficulty: number;
+  readonly target_rule: string;
+}
+
+/** `ExplanationPresentation` — read the material, then ask for the next step. */
+export interface ExplanationPresentation {
+  readonly kind: 'explanation';
+  readonly title: string;
+  readonly explanation: string;
+  readonly key_points: readonly string[];
+}
+
+/** `WorkedExamplePresentation` — a worked example to read before practising. */
+export interface WorkedExamplePresentation {
+  readonly kind: 'worked_example';
+  readonly title: string;
+  readonly worked_example: string;
+  readonly explanation: string;
+}
+
+/** `QuestionPresentation` — the only kind that can be answered. */
+export interface QuestionPresentation {
+  readonly kind: 'question';
+  readonly title: string;
+  readonly prompt: string;
+  readonly question_id: string;
+  readonly version_id: string;
+  readonly format: string;
+  readonly capability_level: string;
+  readonly options: readonly string[];
+}
+
+/** `UnavailablePresentation` — nothing to show, with a machine-readable code. */
+export interface UnavailablePresentation {
+  readonly kind: 'unavailable';
+  readonly reason: string;
+  readonly code: 'no_content' | 'pool_exhausted' | 'no_target_skill' | 'no_plan' | 'policy_hold';
+}
+
+export type ActivityPresentation =
+  | ExplanationPresentation
+  | WorkedExamplePresentation
+  | QuestionPresentation
+  | UnavailablePresentation;
+
+/** `RemediationNote` — shown when a blocked skill's foundation is taught instead. */
+export interface RemediationNote {
+  readonly blocked_skill_id: string;
+  readonly assigned_skill_id: string;
+  readonly blocked_by_unit_id: string;
+  readonly reason: string;
+}
+
+/** `StartedActivity` — an activity the learner has begun (or `null` when unavailable). */
+export interface StartedActivity {
+  readonly activity_id: string;
+  readonly context: ActivityContext;
+  readonly presentation: ActivityPresentation;
+  readonly teaches_skill_id: string;
+  readonly remediation: RemediationNote | null;
+}
+
+/** The `POST …/next-step` body: a discriminated pair of decision and presentation. */
+export interface NextStepResult {
+  readonly decision: LearningDecision;
+  readonly activity: StartedActivity | null;
+  readonly presentation: ActivityPresentation;
+  readonly context?: ActivityContext;
+}
+
+/**
  * The learner this session is acting as.
  *
  * Spec §4.1 provisions exactly one learner profile per signup, so the first
@@ -260,6 +343,32 @@ export function useEnrollMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
       void queryClient.invalidateQueries({ queryKey: ['plan', learnerId] });
+    },
+  });
+}
+
+/**
+ * `POST /v1/learners/{id}/next-step` — decide and start the next activity.
+ *
+ * The optional slug scopes the decision to one domain; when it is undefined
+ * the body is `{}` (the key is omitted, not sent as `undefined`, because
+ * `JSON.stringify` would drop it anyway and the server reads a missing key as
+ * "any domain").
+ *
+ * This is a write: the server persists the decision, so learner state is
+ * invalidated on success — the same reason `useNextActionMutation` does it.
+ */
+export function useNextStepMutation() {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (domainSlug?: string) =>
+      apiFetch<NextStepResult>(`/v1/learners/${learnerId}/next-step`, {
+        method: 'POST',
+        body: JSON.stringify(domainSlug === undefined ? {} : { domain_slug: domainSlug }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
     },
   });
 }
