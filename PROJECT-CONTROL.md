@@ -118,7 +118,7 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E1.4 | API layer | `useNextStepMutation` | E1.1 | DONE | 2026-10-13 |
 | E1.5 | API layer | `useSubmitAnswerMutation` | E1.4 | DONE | 2026-10-13 |
 | E2.1 | Explore | i18n keys for Explore | E1.1 | DONE | 2026-10-13 |
-| E2.2 | Explore | `DomainCard` component | E2.1 | TODO | |
+| E2.2 | Explore | `DomainCard` component | E2.1 | DONE | 2026-10-13 |
 | E2.3 | Explore | `ExplorePage` + route | E2.2, E1.2 | TODO | |
 | E2.4 | Explore | Persian coverage test for Explore | E2.3 | TODO | |
 | E3.1 | Learn | i18n keys for the learning session | E1.5 | TODO | |
@@ -203,6 +203,7 @@ Open decisions (do not decide these yourself — skip the task, keep going):
 | 2026-10-13 | E1.4 | تایپ‌های آینهٔ `ActivityContext`/`ActivityPresentation`/`StartedActivity`/`NextStepResult` و هوک `useNextStepMutation` اضافه شد؛ دو تست (چرخش کامل سوال و policy_hold) افزوده شد | 72 files / 616 tests |
 | 2026-10-13 | E1.5 | تایپ‌های `AnswerFeedback`/`SkillMovement`/`AnswerResult` و هوک `useSubmitAnswerMutation` (با URL-encode کردن شناسهٔ فعالیت) اضافه شد؛ ۳ تست (encode/body/ invalidateها، حذف duration_seconds و خطای 400) افزوده شد | 72 files / 619 tests |
 | 2026-10-13 | E2.1 | کلیدهای i18n صفحهٔ کاوش (`explore.*` — ۱۰ کلید) به `en.ts` و `fa.ts` اضافه شد؛ تعداد تست‌ها تغییری نکرد، `vite build` سبز است | 72 files / 619 tests |
+| 2026-10-13 | E2.2 | کامپوننت `DomainCard` (نام ترجمه‌شده، badge «Enrolled»، دکمهٔ شروع یا لینک «Continue»)، همراه با ۵ تست (EN/FA، badge، button vs link، onEnroll، حذف دکمه در حین حواله) اضافه شد؛ `npm run verify` ۳۹ فایل / ۲۴۰ تست، `vite build` سبز است | 72 files / 619 tests |
 
 ## 8. Definition of done (every task)
 
