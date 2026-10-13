@@ -65,6 +65,37 @@ export interface LearningEvidence {
   readonly observed_at: string;
 }
 
+/** `PrerequisiteStatusSchema` — the four-valued prerequisite state of a skill. */
+export type PrerequisiteStatus = 'satisfied' | 'blocked' | 'unknown' | 'not_applicable';
+
+/**
+ * `UnitReadiness` from `packages/learning-flow/src/plan.ts` — the subset the
+ * plan views render: identity, ordering and the two booleans that decide what
+ * the learner may study now. The mastery gate itself is reduced to its
+ * `passed` verdict; its internal reason breakdown is decision-engine detail.
+ */
+export interface PlanUnit {
+  readonly unit_id: string;
+  readonly title: string;
+  readonly objective: string;
+  readonly skill_ids: readonly string[];
+  readonly prerequisite_unit_ids: readonly string[];
+  /** Prerequisite units whose mastery gate has not passed yet. */
+  readonly blocked_by: readonly string[];
+  readonly available: boolean;
+  readonly gate: { readonly passed: boolean };
+}
+
+/** `DomainPlan` from `packages/learning-flow/src/plan.ts` — the plan the enrolment returns. */
+export interface DomainPlan {
+  readonly domain_slug: string;
+  readonly units: readonly PlanUnit[];
+  /** First unit that is available but not yet mastered; the natural next step. */
+  readonly current_unit_id: string | null;
+  readonly completed_unit_ids: readonly string[];
+  readonly prerequisite_status_by_skill: Readonly<Record<string, PrerequisiteStatus>>;
+}
+
 /**
  * The learner this session is acting as.
  *
@@ -168,6 +199,38 @@ export function useNextActionMutation() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
+    },
+  });
+}
+
+/** The enrolment input the API accepts; everything except the slug is optional. */
+export interface EnrollInput {
+  readonly domain_slug: string;
+  readonly goal_statement?: string;
+  readonly session_minutes?: number;
+}
+
+/**
+ * `POST /v1/learners/{id}/enroll` — join a domain and get its plan back.
+ *
+ * The server answers 201 with `created: true` on first enrolment and 200 when
+ * the learner was already enrolled, so the response is read as "state plus
+ * plan" either way. Both caches that the answer touches are invalidated: the
+ * enrolment bootstraps the domain's row in learner state, and the plan is
+ * itself cached under `['plan', …]` for the Learn page.
+ */
+export function useEnrollMutation() {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: EnrollInput) =>
+      apiFetch<{ readonly state: LearnerState; readonly plan: DomainPlan; readonly created: boolean }>(
+        `/v1/learners/${learnerId}/enroll`,
+        { method: 'POST', body: JSON.stringify(input) },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['plan', learnerId] });
     },
   });
 }

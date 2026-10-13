@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from './api-client.js';
-import { useDomainsQuery } from './queries.js';
+import { useEnrollMutation, useDomainsQuery } from './queries.js';
 import { useAuthStore } from './auth-store.js';
 
 const THREE_DOMAINS = {
@@ -92,5 +93,104 @@ describe('useDomainsQuery', () => {
     renderProbe();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('catalogue unavailable');
+  });
+});
+
+describe('useEnrollMutation', () => {
+  beforeEach(() => {
+    useAuthStore.getState().setSession({
+      token: 'ath_1',
+      user: {
+        user_id: 'usr_1',
+        email: 'a@b.c',
+        display_name: 'Ada',
+        status: 'active',
+        created_at: '2026-01-01T00:00:00.000Z',
+      },
+      learnerProfiles: [{ learner_id: 'lrn_1', timezone: 'UTC', status: 'active' }],
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.getState().clearSession();
+  });
+
+  it('posts the enrolment and invalidates learner state and the plan', async () => {
+    const ENROLMENT = {
+      state: { learner_id: 'lrn_1', snapshot_version: 2, domains: {} },
+      plan: {
+        domain_slug: 'python',
+        units: [],
+        current_unit_id: null,
+        completed_unit_ids: [],
+        prerequisite_status_by_skill: {},
+      },
+      created: true,
+    };
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(ENROLMENT, 201));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useEnrollMutation(), { wrapper });
+    await result.current.mutateAsync({ domain_slug: 'python', session_minutes: 20 });
+
+    const [requestUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(requestUrl.endsWith('/v1/learners/lrn_1/enroll')).toBe(true);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ domain_slug: 'python', session_minutes: 20 });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['learner-state', 'lrn_1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['plan', 'lrn_1'] });
+  });
+
+  it('round-trips the plan the server returns', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockImplementation(
+        async () =>
+          json({
+            state: { learner_id: 'lrn_1', snapshot_version: 1, domains: {} },
+            plan: {
+              domain_slug: 'python',
+              units: [
+                {
+                  unit_id: 'unt_basics',
+                  title: 'Python basics',
+                  objective: 'write and run a script',
+                  skill_ids: ['skl_variables'],
+                  prerequisite_unit_ids: [],
+                  blocked_by: [],
+                  available: true,
+                  gate: { passed: false },
+                },
+              ],
+              current_unit_id: 'unt_basics',
+              completed_unit_ids: [],
+              prerequisite_status_by_skill: { skl_variables: 'not_applicable' },
+            },
+            created: true,
+          }),
+      ),
+    );
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useEnrollMutation(), { wrapper });
+    const enrolment = await result.current.mutateAsync({ domain_slug: 'python' });
+
+    expect(enrolment.created).toBe(true);
+    expect(enrolment.plan.current_unit_id).toBe('unt_basics');
+    expect(enrolment.plan.units[0]?.title).toBe('Python basics');
+    expect(enrolment.plan.units[0]?.gate.passed).toBe(false);
+    expect(enrolment.plan.prerequisite_status_by_skill['skl_variables']).toBe('not_applicable');
   });
 });
