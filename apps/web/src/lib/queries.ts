@@ -179,6 +179,45 @@ export interface NextStepResult {
   readonly context?: ActivityContext;
 }
 
+/** `AnswerFeedback` — the scoring verdict shown after an answer is submitted. */
+export interface AnswerFeedback {
+  readonly correctness: 'correct' | 'partially_correct' | 'incorrect';
+  readonly score: number;
+  /** Revealed only after submission; never present in a presentation. */
+  readonly expected_answer: string;
+  readonly matched_rubric: readonly string[];
+  readonly missed_rubric: readonly string[];
+  /** Deterministic guidance from authored material; never model-generated. */
+  readonly hint: string | null;
+  readonly next_step: string;
+}
+
+/** `SkillMovement` — how one skill's mastery moved because of this answer. */
+export interface SkillMovement {
+  readonly skill_id: string;
+  readonly label: string;
+  readonly previous_mastery: number | null;
+  readonly mastery: number;
+  readonly confidence: number;
+  readonly evidence_count: number;
+  readonly trend: string;
+}
+
+/**
+ * The `POST …/activities/{id}/answer` body — the subset the feedback panel
+ * renders. The server also returns the refreshed `activity` and `plan`; those
+ * are refetched through their own queries rather than mirrored here, so the
+ * panel cannot drift from a second copy of the same data.
+ */
+export interface AnswerResult {
+  readonly feedback: AnswerFeedback;
+  readonly movement: SkillMovement;
+  readonly evidence_id: string;
+  readonly snapshot_version: number;
+  readonly unit_completed: boolean;
+  readonly state_signals: readonly string[];
+}
+
 /**
  * The learner this session is acting as.
  *
@@ -369,6 +408,41 @@ export function useNextStepMutation() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
+    },
+  });
+}
+
+/** The answer submission input: which activity, what the learner typed. */
+export interface SubmitAnswerInput {
+  readonly activityId: string;
+  readonly response: string;
+  readonly durationSeconds?: number;
+}
+
+/**
+ * `POST /v1/learners/{id}/activities/{activityId}/answer` — score an answer.
+ *
+ * The activity id is URL-encoded: ids are opaque strings today, but encoding
+ * once here means a future id with a `/` or a space cannot turn into a route
+ * mismatch. Submitting evidence changes three caches at once — the mastery
+ * snapshot (`learner-state`), the activity feed (`recent-evidence`) and the
+ * plan, which advances a unit when the answer completes it.
+ */
+export function useSubmitAnswerMutation() {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ activityId, response, durationSeconds }: SubmitAnswerInput) =>
+      apiFetch<AnswerResult>(`/v1/learners/${learnerId}/activities/${encodeURIComponent(activityId)}/answer`, {
+        method: 'POST',
+        body: JSON.stringify(
+          durationSeconds === undefined ? { response } : { response, duration_seconds: durationSeconds },
+        ),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['recent-evidence', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['plan', learnerId] });
     },
   });
 }

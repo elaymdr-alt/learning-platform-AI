@@ -4,7 +4,13 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from './api-client.js';
-import { useEnrollMutation, useDomainsQuery, useNextStepMutation, usePlanQuery } from './queries.js';
+import {
+  useEnrollMutation,
+  useDomainsQuery,
+  useNextStepMutation,
+  usePlanQuery,
+  useSubmitAnswerMutation,
+} from './queries.js';
 import { useAuthStore } from './auth-store.js';
 
 const THREE_DOMAINS = {
@@ -425,5 +431,114 @@ describe('useNextStepMutation', () => {
       expect(step.presentation.code).toBe('policy_hold');
       expect(step.presentation.reason).toBe('the policy decided to hold');
     }
+  });
+});
+
+describe('useSubmitAnswerMutation', () => {
+  const ANSWER = {
+    feedback: {
+      correctness: 'correct',
+      score: 1,
+      expected_answer: 'four',
+      matched_rubric: ['four'],
+      missed_rubric: [],
+      hint: null,
+      next_step: 'Move on to the next unit.',
+    },
+    movement: {
+      skill_id: 'skl_variables',
+      label: 'Variables',
+      previous_mastery: 0.4,
+      mastery: 0.6,
+      confidence: 0.5,
+      evidence_count: 3,
+      trend: 'improving',
+    },
+    evidence_id: 'evd_1',
+    snapshot_version: 5,
+    unit_completed: true,
+    state_signals: ['mastery_increased'],
+  };
+
+  beforeEach(() => {
+    useAuthStore.getState().setSession({
+      token: 'ath_1',
+      user: {
+        user_id: 'usr_1',
+        email: 'a@b.c',
+        display_name: 'Ada',
+        status: 'active',
+        created_at: '2026-01-01T00:00:00.000Z',
+      },
+      learnerProfiles: [{ learner_id: 'lrn_1', timezone: 'UTC', status: 'active' }],
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.getState().clearSession();
+  });
+
+  function renderSubmit() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    const { result } = renderHook(() => useSubmitAnswerMutation(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    return { result, invalidateSpy };
+  }
+
+  it('posts the answer with an encoded activity id and invalidates the three caches', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(ANSWER));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result, invalidateSpy } = renderSubmit();
+    const answered = await result.current.mutateAsync({
+      activityId: 'act/with space',
+      response: 'four',
+      durationSeconds: 42,
+    });
+
+    const [requestUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    // `%2F` and `%20`: the id must never be spliced into the path raw.
+    expect(requestUrl.endsWith('/v1/learners/lrn_1/activities/act%2Fwith%20space/answer')).toBe(true);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ response: 'four', duration_seconds: 42 });
+
+    expect(answered.feedback.correctness).toBe('correct');
+    expect(answered.unit_completed).toBe(true);
+    expect(answered.movement.mastery).toBe(0.6);
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['learner-state', 'lrn_1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['recent-evidence', 'lrn_1'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['plan', 'lrn_1'] });
+  });
+
+  it('omits duration_seconds when it was not supplied', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(ANSWER));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderSubmit();
+    await result.current.mutateAsync({ activityId: 'act_1', response: 'four' });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ response: 'four' });
+  });
+
+  it('surfaces a 400 as an ApiError', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => json({ error: { code: 'VALIDATION_FAILED', message: 'response (string) is required' } }, 400)),
+    );
+
+    const { result } = renderSubmit();
+
+    await expect(
+      result.current.mutateAsync({ activityId: 'act_1', response: '' }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });
