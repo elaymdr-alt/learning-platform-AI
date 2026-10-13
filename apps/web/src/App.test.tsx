@@ -94,10 +94,10 @@ describe('App routing', () => {
     expect(await screen.findByRole('heading', { name: /my learning/i })).toBeInTheDocument();
   });
 
-  it('shows the coming-soon panel for a route the spec defers', () => {
+  it('shows the Explore catalogue for the explore route', async () => {
     signIn();
     renderApp('/app/explore');
-    expect(screen.getByRole('heading', { name: /explore is coming soon/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Explore' })).toBeInTheDocument();
   });
 
   it('navigates from the login form into the dashboard', async () => {

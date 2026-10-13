@@ -7,20 +7,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { DomainCard } from './DomainCard.js';
 import { useLanguageStore } from '../lib/i18n/index.js';
 
-/** A fresh client for every render, so a mutation never shares state with the next. */
-const client = new QueryClient({
-  defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-});
-
 interface DomainCardTestProps extends Omit<Parameters<typeof DomainCard>[0], 'slug'> {
   readonly slug: string;
 }
 
 /**
  * Every DomainCard rendering is placed under a router so that the "Continue"
- * link has somewhere to live, and under a fresh query client.
+ * link has somewhere to live, and under a fresh query client so no cache
+ * leaks between tests.
  */
 function renderCard(overrides: Partial<DomainCardTestProps> = {}): ReturnType<typeof render> {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <MemoryRouter>
       <QueryClientProvider client={client}>

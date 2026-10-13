@@ -1,6 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
+import { useI18n } from '../lib/i18n/index.js';
+
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'glass';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
@@ -46,6 +48,7 @@ export function Button({
   children, 
   ...rest 
 }: ButtonProps): React.JSX.Element {
+  const { t } = useI18n();
   const isDisabled = disabled === true || isLoading;
   
   return (
@@ -58,7 +61,7 @@ export function Button({
       {isLoading ? (
         <>
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          <span>Loading…</span>
+          <span>{t('common.loading')}</span>
         </>
       ) : (
         children

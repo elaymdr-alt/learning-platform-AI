@@ -32,7 +32,7 @@ export function DomainCard({
   onEnroll,
   learnHref,
 }: DomainCardProps): React.JSX.Element {
-  const { label } = useI18n();
+  const { t, label } = useI18n();
 
   return (
     <Card>
@@ -41,14 +41,14 @@ export function DomainCard({
 
         {enrolled ? (
           <div className="mt-3 flex flex-col gap-3">
-            <Badge variant="outline">Enrolled</Badge>
+            <Badge variant="outline">{t('explore.enrolled')}</Badge>
             <Link to={learnHref} className={buttonClasses('secondary')}>
-              Continue
+              {t('explore.continue')}
             </Link>
           </div>
         ) : (
           <Button isLoading={isPending} onClick={onEnroll}>
-            Start learning
+            {t('explore.enroll')}
           </Button>
         )}
       </div>

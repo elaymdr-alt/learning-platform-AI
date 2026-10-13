@@ -11,6 +11,7 @@ import { fa } from '../lib/i18n/fa.js';
 import { useLanguageStore } from '../lib/i18n/index.js';
 import { ComingSoonPage } from './ComingSoonPage.js';
 import { DashboardPage } from './DashboardPage.js';
+import { ExplorePage } from './ExplorePage.js';
 import { PricingPage } from './PricingPage.js';
 import { ProfilePage } from './ProfilePage.js';
 import { SettingsPage } from './SettingsPage.js';
@@ -116,6 +117,45 @@ describe('pages in Persian', () => {
     // The panel lists every key the app writes — now including the language preference.
     expect(screen.getByText('novalearn-language')).toBeInTheDocument();
     expect(screen.getByText('ترجیح زبان')).toBeInTheDocument();
+    expectNoEnglishLeft();
+  });
+
+  it('renders the explore catalogue with Persian names and count', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/v1/domains')) {
+          return json({
+            domains: [
+              { id: 'dom_001', slug: 'python', label: 'Python', teacher_agent_id: 'agn_teacher-python' },
+              { id: 'dom_002', slug: 'data-science', label: 'Data science', teacher_agent_id: 'agn_teacher-datascience' },
+            ],
+          });
+        }
+        if (url.includes('/v1/learners/lrn_1/state')) {
+          return json({ state: { learner_id: 'lrn_1', snapshot_version: 1, domains: {} } });
+        }
+        return json({ error: { code: 'X', message: 'boom' } }, 500);
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ExplorePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'کاوش' })).toBeInTheDocument();
+    // Numerals stay Latin even inside Persian copy.
+    expect(await screen.findByText('2 از 2 حوزه')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'پایتون' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'علم داده' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'جست‌وجوی حوزه‌ها' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'شروع یادگیری' }).length).toBe(2);
     expectNoEnglishLeft();
   });
 

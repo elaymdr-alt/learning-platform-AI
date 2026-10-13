@@ -119,8 +119,8 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E1.5 | API layer | `useSubmitAnswerMutation` | E1.4 | DONE | 2026-10-13 |
 | E2.1 | Explore | i18n keys for Explore | E1.1 | DONE | 2026-10-13 |
 | E2.2 | Explore | `DomainCard` component | E2.1 | DONE | 2026-10-13 |
-| E2.3 | Explore | `ExplorePage` + route | E2.2, E1.2 | TODO | |
-| E2.4 | Explore | Persian coverage test for Explore | E2.3 | TODO | |
+| E2.3 | Explore | `ExplorePage` + route | E2.2, E1.2 | DONE | 2026-10-13 |
+| E2.4 | Explore | Persian coverage test for Explore | E2.3 | DONE | 2026-10-13 |
 | E3.1 | Learn | i18n keys for the learning session | E1.5 | TODO | |
 | E3.2 | Learn | `ExplanationView` + `WorkedExampleView` | E3.1 | TODO | |
 | E3.3 | Learn | `QuestionView` | E3.1 | TODO | |
@@ -204,6 +204,8 @@ Open decisions (do not decide these yourself — skip the task, keep going):
 | 2026-10-13 | E1.5 | تایپ‌های `AnswerFeedback`/`SkillMovement`/`AnswerResult` و هوک `useSubmitAnswerMutation` (با URL-encode کردن شناسهٔ فعالیت) اضافه شد؛ ۳ تست (encode/body/ invalidateها، حذف duration_seconds و خطای 400) افزوده شد | 72 files / 619 tests |
 | 2026-10-13 | E2.1 | کلیدهای i18n صفحهٔ کاوش (`explore.*` — ۱۰ کلید) به `en.ts` و `fa.ts` اضافه شد؛ تعداد تست‌ها تغییری نکرد، `vite build` سبز است | 72 files / 619 tests |
 | 2026-10-13 | E2.2 | کامپوننت `DomainCard` (نام ترجمه‌شده، badge «Enrolled»، دکمهٔ شروع یا لینک «Continue»)، همراه با ۵ تست (EN/FA، badge، button vs link، onEnroll، حذف دکمه در حین حواله) اضافه شد؛ `npm run verify` ۳۹ فایل / ۲۴۰ تست، `vite build` سبز است | 72 files / 619 tests |
+| 2026-10-13 | E2.3 | صفحهٔ `ExplorePage` (h1، جست‌وجوی ترجمه‌شده، شمارش، ثبت‌نام → لینک Continue، مدیریت خطا/خالی/لودینگ) + روت `/app/explore` در `App.tsx` با ۵ تست؛ هاردکدهای EN در `DomainCard`/`Button` به i18n رفت؛ `App.test` و `persian.test` به‌روز شد | 74 files / 630 tests |
+| 2026-10-13 | E2.4 | پوشش فارسی Explore در `persian.test.tsx` (نام‌ها، شمارش با اعداد لاتین، جست‌وجو، دکمه‌ها) + تست روت در `App.test.tsx`؛ بخشی از همان کامیت E2.3 | 74 files / 630 tests |
 
 ## 8. Definition of done (every task)
 
