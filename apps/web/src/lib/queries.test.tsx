@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from './api-client.js';
-import { useEnrollMutation, useDomainsQuery } from './queries.js';
+import { useEnrollMutation, useDomainsQuery, usePlanQuery } from './queries.js';
 import { useAuthStore } from './auth-store.js';
 
 const THREE_DOMAINS = {
@@ -192,5 +192,109 @@ describe('useEnrollMutation', () => {
     expect(enrolment.plan.units[0]?.title).toBe('Python basics');
     expect(enrolment.plan.units[0]?.gate.passed).toBe(false);
     expect(enrolment.plan.prerequisite_status_by_skill['skl_variables']).toBe('not_applicable');
+  });
+});
+
+describe('usePlanQuery', () => {
+  const PLAN = {
+    plan: {
+      domain_slug: 'python',
+      units: [
+        {
+          unit_id: 'unt_basics',
+          title: 'Python basics',
+          objective: 'write and run a script',
+          skill_ids: ['skl_variables'],
+          prerequisite_unit_ids: [],
+          blocked_by: [],
+          available: true,
+          gate: { passed: false },
+        },
+      ],
+      current_unit_id: 'unt_basics',
+      completed_unit_ids: [],
+      prerequisite_status_by_skill: { skl_variables: 'not_applicable' },
+    },
+  };
+
+  beforeEach(() => {
+    useAuthStore.getState().setSession({
+      token: 'ath_1',
+      user: {
+        user_id: 'usr_1',
+        email: 'a@b.c',
+        display_name: 'Ada',
+        status: 'active',
+        created_at: '2026-01-01T00:00:00.000Z',
+      },
+      learnerProfiles: [{ learner_id: 'lrn_1', timezone: 'UTC', status: 'active' }],
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.getState().clearSession();
+  });
+
+  function renderPlan(slug: string | undefined) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return renderHook(() => usePlanQuery(slug), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+  }
+
+  it('does not fetch until a domain slug is known', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(PLAN));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPlan(undefined);
+
+    // Give React Query a chance to fire; it must not.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns the plan for the domain', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => json(PLAN));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderPlan('python');
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.plan?.current_unit_id).toBe('unt_basics');
+
+    const [requestUrl] = fetchMock.mock.calls[0] as [string];
+    expect(requestUrl.endsWith('/v1/learners/lrn_1/plan?domain=python')).toBe(true);
+  });
+
+  it('treats a 404 as "not enrolled" rather than an error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => json({ error: { code: 'NOT_FOUND', message: 'no plan' } }, 404)),
+    );
+
+    const { result } = renderPlan('python');
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.plan).toBeNull();
+  });
+
+  it('rethrows failures that are not a 404', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => json({ error: { code: 'INTERNAL', message: 'plan store down' } }, 500)),
+    );
+
+    const { result } = renderPlan('python');
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeInstanceOf(ApiError);
+    expect((result.current.error as ApiError).message).toBe('plan store down');
   });
 });

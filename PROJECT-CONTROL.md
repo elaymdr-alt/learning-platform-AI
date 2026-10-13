@@ -114,7 +114,7 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 |---|---|---|---|---|---|
 | E1.1 | API layer | Types + `useDomainsQuery` | — | DONE | 2026-10-13 |
 | E1.2 | API layer | `useEnrollMutation` | E1.1 | DONE | 2026-10-13 |
-| E1.3 | API layer | `usePlanQuery` | E1.1 | TODO | |
+| E1.3 | API layer | `usePlanQuery` | E1.1 | DONE | 2026-10-13 |
 | E1.4 | API layer | `useNextStepMutation` | E1.1 | TODO | |
 | E1.5 | API layer | `useSubmitAnswerMutation` | E1.4 | TODO | |
 | E2.1 | Explore | i18n keys for Explore | E1.1 | TODO | |
@@ -199,6 +199,7 @@ Open decisions (do not decide these yourself — skip the task, keep going):
 | 2026-10-13 | baseline | content for 34 domains (9 hand-written), bilingual UI, model gateway; handoff to Cline | 71 files / 606 tests |
 | 2026-10-13 | E1.1 | `DomainSummary` و هوک `useDomainsQuery` به `queries.ts` اضافه شد؛ فایل تست `queries.test.tsx` با دو تست (مسیر موفق و خطای 500) ساخته شد | 72 files / 608 tests |
 | 2026-10-13 | E1.2 | هوک `useEnrollMutation` به همراه interfaceهای آینهٔ `DomainPlan`/`PlanUnit`/`PrerequisiteStatus` و `EnrollInput` اضافه شد؛ دو تست (POST/body/URL/ invalidate کردن‌ها و برگشت طرح) افزوده شد | 72 files / 610 tests |
+| 2026-10-13 | E1.3 | هوک `usePlanQuery` اضافه شد (گیت فعال بودن با slug، ۴۰۴ = «عضو نشده‌ای» با plan=null، خطاهای دیگر دوباره throw می‌شوند)؛ ۴ تست افزوده شد | 72 files / 614 tests |
 
 ## 8. Definition of done (every task)
 

@@ -161,6 +161,35 @@ export function useLearnerStateQuery() {
 const EMPTY_STATE: LearnerState = { learner_id: '', snapshot_version: 0, domains: {} };
 
 /**
+ * `GET /v1/learners/{id}/plan?domain=…` — the curriculum plan for one domain.
+ *
+ * Gated on both the learner and a slug: without a slug there is no URL to
+ * request, so the hook stays quiet rather than fetching `/plan?domain=undefined`.
+ *
+ * A 404 means "the learner is not enrolled in this domain yet" — the plan
+ * does not exist until `POST /enroll` creates it — which the Explore page
+ * renders as a "start learning" button, not an error banner. Every other
+ * failure is a real failure and is rethrown for the page to show.
+ */
+export function usePlanQuery(domainSlug: string | undefined) {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['plan', learnerId, domainSlug],
+    queryFn: async () => {
+      try {
+        return await apiFetch<{ readonly plan: DomainPlan }>(
+          `/v1/learners/${learnerId}/plan?domain=${encodeURIComponent(domainSlug ?? '')}`,
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return { plan: null };
+        throw error;
+      }
+    },
+    enabled: learnerId !== undefined && domainSlug !== undefined,
+  });
+}
+
+/**
  * `GET /v1/learners/{id}/evidence?limit=…` — recent evidence, newest first.
  *
  * The API caps `limit` at 100 and defaults to 20; 10 is what the dashboard
