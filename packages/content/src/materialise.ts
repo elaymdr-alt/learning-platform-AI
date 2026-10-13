@@ -24,14 +24,18 @@ export const CONTENT_AUTHORED_AT = '2026-01-01T00:00:00.000Z';
 export const CONTENT_AUTHORING_VERSION = 'content@1.0.0';
 export const SCHEMA_VERSION = '1.0.0';
 
-export function authoredMeta(producedBy: string, at: string = CONTENT_AUTHORED_AT) {
+export function authoredMeta(
+  producedBy: string,
+  at: string = CONTENT_AUTHORED_AT,
+  method: 'human' | 'model' = 'human',
+) {
   return {
     schema_version: SCHEMA_VERSION,
     created_at: at,
     provenance: {
       produced_by: producedBy,
       producer_version: CONTENT_AUTHORING_VERSION,
-      method: 'human' as const,
+      method,
     },
     audit_ref: {
       audit_id: `authoring:${producedBy}`,
@@ -69,6 +73,11 @@ const DEFAULT_REVIEW_POLICY = {
   retention_floor: 0.6,
 } as const;
 
+/** Who wrote the pack: authored by hand, or drafted by a model (see `ContentPack.origin`). */
+function originOf(pack: ContentPack): 'human' | 'model' {
+  return pack.origin ?? 'human';
+}
+
 export function materialisePack(pack: ContentPack): MaterialisedPack {
   const units: LearningUnit[] = pack.units.map((unit) => ({
     unit_id: unit.unit_id,
@@ -87,7 +96,7 @@ export function materialisePack(pack: ContentPack): MaterialisedPack {
     exit_criteria: unit.exit_criteria,
     estimated_minutes: unit.estimated_minutes,
     status: 'published',
-    ...authoredMeta(`curriculum:${pack.pack_id}`),
+    ...authoredMeta(`curriculum:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   }));
 
   const skills: Skill[] = pack.skills.map((skill) => ({
@@ -98,7 +107,7 @@ export function materialisePack(pack: ContentPack): MaterialisedPack {
     concept_ids: [conceptIdFor(skill.skill_id)],
     prerequisite_skill_ids: prerequisiteSkillIdsFor(pack, skill),
     status: 'canonical',
-    ...authoredMeta(`skill:${pack.pack_id}`),
+    ...authoredMeta(`skill:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   }));
 
   const concepts: Concept[] = pack.skills.map((skill) => ({
@@ -108,7 +117,7 @@ export function materialisePack(pack: ContentPack): MaterialisedPack {
     description: skill.explanation,
     canonical_source_refs: [pack.source.source_id],
     status: 'canonical',
-    ...authoredMeta(`concept:${pack.pack_id}`),
+    ...authoredMeta(`concept:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   }));
 
   const questions = pack.skills.flatMap((skill) =>
@@ -126,7 +135,7 @@ export function materialisePack(pack: ContentPack): MaterialisedPack {
     license: pack.source.license,
     ingested_at: CONTENT_AUTHORED_AT,
     status: 'indexed',
-    ...authoredMeta(`source:${pack.pack_id}`),
+    ...authoredMeta(`source:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   };
 
   const contentUnits: ContentUnit[] = pack.skills.flatMap((skill) =>
@@ -172,7 +181,7 @@ function materialiseQuestion(
     current_version_id: authored.version_id,
     source_refs: [pack.source.source_id],
     status: 'validated',
-    ...authoredMeta(`question:${pack.pack_id}`),
+    ...authoredMeta(`question:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   };
 
   const version: QuestionVersion = {
@@ -184,10 +193,13 @@ function materialiseQuestion(
     rubric: [...authored.rubric],
     difficulty: authored.difficulty,
     discrimination: authored.discrimination ?? null,
-    generated_by: 'human',
+    generated_by: originOf(pack),
     validation_status: 'accepted',
-    validation_notes: ['authored and reviewed against the unit objective'],
-    ...authoredMeta(`question-version:${pack.pack_id}`),
+    validation_notes:
+      originOf(pack) === 'model'
+        ? ['machine-drafted; passes the deterministic scoring and option checks; awaiting human review']
+        : ['authored and reviewed against the unit objective'],
+    ...authoredMeta(`question-version:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   };
 
   return { question, version };
@@ -218,7 +230,7 @@ function contentUnitsFor(pack: ContentPack, skill: AuthoredSkill): ContentUnit[]
     embedding_ref: null,
     chunk_index: index,
     status: 'indexed',
-    ...authoredMeta(`content-unit:${pack.pack_id}`),
+    ...authoredMeta(`content-unit:${pack.pack_id}`, CONTENT_AUTHORED_AT, originOf(pack)),
   }));
 }
 

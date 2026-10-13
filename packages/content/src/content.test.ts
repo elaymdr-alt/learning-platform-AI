@@ -81,7 +81,9 @@ describe('content packs', () => {
         for (const entry of questions) {
           expect(entry.question.status).toBe('validated');
           expect(entry.version.validation_status).toBe('accepted');
-          expect(entry.version.generated_by).toBe('human');
+          expect(entry.version.generated_by).toBe(
+            CONTENT_PACKS.find((candidate) => candidate.pack_id === pack.pack_id)?.origin ?? 'human',
+          );
           expect(entry.question.current_version_id).toBe(entry.version.version_id);
           expect(entry.question.domain_slug).toBe(pack.domain_slug);
         }

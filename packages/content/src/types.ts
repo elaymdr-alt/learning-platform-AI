@@ -93,6 +93,12 @@ export interface ContentPack {
   readonly domain_slug: DomainSlug;
   readonly title: string;
   readonly language: string;
+  /**
+   * Who wrote it. Defaults to `human`. `model` marks a machine-drafted pack: it is stamped
+   * `generated_by: 'model'` / `method: 'model'` on every record so a reviewer can tell drafts
+   * from hand-authored material, and it stays a draft until a person has reviewed it.
+   */
+  readonly origin?: 'human' | 'model';
   readonly source: AuthoredSource;
   readonly units: readonly AuthoredUnit[];
   readonly skills: readonly AuthoredSkill[];
