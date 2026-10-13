@@ -14,6 +14,14 @@ import { useAuthStore } from './auth-store.js';
  * ones are a compile error here rather than a runtime `undefined`.
  */
 
+/** One row of `GET /v1/domains` — the slice of `EducationDomain` the Explore page renders. */
+export interface DomainSummary {
+  readonly id: string;
+  readonly slug: string;
+  readonly label: string;
+  readonly teacher_agent_id: string;
+}
+
 /** `DomainStateSchema` — the per-domain rollup the dashboard draws. */
 export interface DomainState {
   readonly domain_slug: string;
@@ -72,6 +80,21 @@ export interface LearningEvidence {
  */
 function currentLearnerId(): string | undefined {
   return useAuthStore.getState().learnerProfiles[0]?.learner_id;
+}
+
+/**
+ * `GET /v1/domains` — the static domain catalogue.
+ *
+ * No learner id is needed: the catalogue is architecture data served without
+ * authorization, and it cannot change during a session — hence
+ * `staleTime: Infinity`, so navigating between pages never re-requests it.
+ */
+export function useDomainsQuery() {
+  return useQuery({
+    queryKey: ['domains'],
+    queryFn: () => apiFetch<{ readonly domains: readonly DomainSummary[] }>('/v1/domains'),
+    staleTime: Infinity,
+  });
 }
 
 /**
