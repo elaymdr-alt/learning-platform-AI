@@ -18,3 +18,5 @@ export * from './library.js';
 export * from './seed.js';
 export { pythonPack } from './python.js';
 export { mathematicsPack } from './mathematics.js';
+export * from './authoring.js';
+export { AUTHORED_COURSES } from './courses/index.js';

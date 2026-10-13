@@ -1,5 +1,5 @@
 import { deterministicScoringEngine } from '@lpa/assessment';
-import { LearningUnitSchema, PrerequisiteSchema } from '@lpa/contracts';
+import { DOMAIN_SLUGS, LearningUnitSchema, PrerequisiteSchema } from '@lpa/contracts';
 import { CurriculumGraph } from '@lpa/curriculum';
 import { inMemoryDataStoreFactory } from '@lpa/persistence';
 import { normalise } from '@lpa/shared-kernel';
@@ -202,6 +202,26 @@ describe('content packs', () => {
       prefer_formats: ['multiple_choice'],
     });
     expect(unavailableFormat?.rule_id).toBe('L2.difficulty_match');
+  });
+
+  it('has exactly one pack per domain and covers all 34 domains', () => {
+    const slugs = CONTENT_PACKS.map((pack) => pack.domain_slug);
+    expect(new Set(slugs).size, 'two packs claim the same domain').toBe(slugs.length);
+    expect([...slugs].sort()).toEqual([...DOMAIN_SLUGS].sort());
+  });
+
+  it('gives the hand-written AI and Python courses real depth', () => {
+    const deep = ['ai', 'llm', 'prompt-engineering', 'ai-agents', 'rag-and-embedding', 'machine-learning', 'deep-learning'];
+    for (const slug of deep) {
+      const pack = CONTENT_PACKS.find((candidate) => candidate.domain_slug === slug);
+      expect(pack?.units.length, `${slug} units`).toBeGreaterThanOrEqual(7);
+      for (const skill of pack?.skills ?? []) {
+        expect(skill.questions.length, `${skill.skill_id} questions`).toBeGreaterThanOrEqual(5);
+        expect(skill.explanation.split(/\s+/).length, `${skill.skill_id} explanation words`).toBeGreaterThanOrEqual(70);
+      }
+    }
+    const python = CONTENT_PACKS.find((candidate) => candidate.domain_slug === 'python');
+    expect(python?.units.length).toBeGreaterThanOrEqual(17);
   });
 
   it('seeds the question bank idempotently', async () => {

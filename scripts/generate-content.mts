@@ -24,14 +24,14 @@ import { fileURLToPath } from 'node:url';
 import { OpenAiCompatibleGateway, parseFirstJsonValue } from '@lpa/agent-runtime';
 import { deterministicScoringEngine } from '@lpa/assessment';
 import { DOMAIN_CATALOG, type MasteryCriteria } from '@lpa/contracts';
-import { materialisePack, mathematicsPack, pythonPack, type AuthoredQuestion, type ContentPack } from '@lpa/content';
+import { AUTHORED_COURSES, materialisePack, mathematicsPack, pythonPack, type AuthoredQuestion, type ContentPack } from '@lpa/content';
 import { loadConfig, loadLocalEnvFile } from '@lpa/platform';
 import { normalise } from '@lpa/shared-kernel';
 
 import { createModels } from '../apps/api/src/wiring.js';
 
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'content', 'src', 'generated');
-const HAND_AUTHORED = new Set<string>([pythonPack.domain_slug, mathematicsPack.domain_slug]);
+const HAND_AUTHORED = new Set<string>([pythonPack.domain_slug, mathematicsPack.domain_slug, ...AUTHORED_COURSES.map((pack) => pack.domain_slug)]);
 const UNITS = 5;
 const MAX_ATTEMPTS = 3;
 

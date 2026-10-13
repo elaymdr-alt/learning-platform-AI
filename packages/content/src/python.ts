@@ -1,5 +1,6 @@
 import type { MasteryCriteria } from '@lpa/contracts';
 
+import { pythonExtension } from './courses/python-extension.js';
 import type { ContentPack } from './types.js';
 
 /**
@@ -27,7 +28,7 @@ const MASTERY: MasteryCriteria = {
   allow_assessment_gate: true,
 };
 
-export const pythonPack: ContentPack = {
+const pythonCore: ContentPack = {
   pack_id: 'python-foundations',
   domain_slug: 'python',
   title: 'Python foundations',
@@ -454,4 +455,17 @@ export const pythonPack: ContentPack = {
       ],
     },
   ],
+};
+
+/**
+ * The foundations above plus eleven further units (collections through testing) from
+ * `courses/python-extension.ts`, chained after `unt_py-errors`. The pack is labelled `model`
+ * because both halves were written by an AI assistant; neither has had expert review.
+ */
+export const pythonPack: ContentPack = {
+  ...pythonCore,
+  origin: 'model',
+  title: 'Python: from first steps to testing',
+  units: [...pythonCore.units, ...pythonExtension.units],
+  skills: [...pythonCore.skills, ...pythonExtension.skills],
 };

@@ -1,5 +1,5 @@
 import type { DomainSlug, LearningDecision } from '@lpa/contracts';
-import { seedContent } from '@lpa/content';
+import { pythonPack, seedContent } from '@lpa/content';
 import { CurriculumGraph } from '@lpa/curriculum';
 import { DEFAULT_DECISION_POLICY, DecisionEngine } from '@lpa/intelligence';
 import { LearnerStateService } from '@lpa/learner-state';
@@ -151,7 +151,8 @@ describe('learning flow', () => {
     expect(first.value.created).toBe(true);
     expect(first.value.state.goals[0]?.statement).toBe('Write a first script');
     expect(first.value.state.domains[PYTHON]?.skills).toEqual({});
-    expect(first.value.plan.units.length).toBe(6);
+    // The plan covers every unit of the Python pack, however many the pack declares.
+    expect(first.value.plan.units.length).toBe(pythonPack.units.length);
     expect(first.value.plan.prerequisite_status_by_skill['skl_py-variables']).toBe('blocked');
     expect(first.value.plan.prerequisite_status_by_skill['skl_py-values']).toBe('not_applicable');
 
