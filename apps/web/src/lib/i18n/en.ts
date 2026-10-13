@@ -39,6 +39,17 @@ export const en = {
   'dashboard.recent': 'Recent activity',
   'dashboard.loadingRecent': 'Loading recent activity…',
 
+  'explore.title': 'Explore',
+  'explore.subtitle': 'Pick a domain and start learning.',
+  'explore.search': 'Search domains',
+  'explore.empty': 'No domain matches your search.',
+  'explore.enroll': 'Start learning',
+  'explore.continue': 'Continue',
+  'explore.enrolling': 'Starting…',
+  'explore.enrolled': 'Enrolled',
+  'explore.countShown': '{shown} of {total} domains',
+  'explore.errorEnroll': 'We could not enrol you. Please try again.',
+
   'stats.aria': 'Learning summary',
   'stats.domains.label': 'Domains in progress',
   'stats.domains.captionOne': 'One active track',

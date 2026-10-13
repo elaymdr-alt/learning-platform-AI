@@ -36,6 +36,17 @@ export const fa: Messages = {
   'dashboard.recent': 'فعالیت‌های اخیر',
   'dashboard.loadingRecent': 'در حال بارگذاری فعالیت‌های اخیر…',
 
+  'explore.title': 'کاوش',
+  'explore.subtitle': 'یک حوزه انتخاب کنید و یادگیری را شروع کنید.',
+  'explore.search': 'جست‌وجوی حوزه‌ها',
+  'explore.empty': 'حوزه‌ای با این جست‌وجو پیدا نشد.',
+  'explore.enroll': 'شروع یادگیری',
+  'explore.continue': 'ادامه',
+  'explore.enrolling': 'در حال شروع…',
+  'explore.enrolled': 'ثبت‌نام شد',
+  'explore.countShown': '{shown} از {total} حوزه',
+  'explore.errorEnroll': 'ثبت‌نام شما انجام نشد. لطفاً دوباره تلاش کنید.',
+
   'stats.aria': 'خلاصه‌ی یادگیری',
   'stats.domains.label': 'حوزه‌های در حال یادگیری',
   'stats.domains.captionOne': 'یک مسیر فعال',
