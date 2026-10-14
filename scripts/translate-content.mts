@@ -22,7 +22,9 @@ loadLocalEnvFile();
 const env = process.env;
 const BASE = (env['LPA_TRANSLATE_BASE_URL'] ?? env['LPA_MODEL_BASE_URL'] ?? '').replace(/\/$/, '');
 const KEY = env['LPA_TRANSLATE_API_KEY'] ?? env['LPA_MODEL_API_KEY'] ?? '';
-const MODEL = env['LPA_TRANSLATE_MODEL'] ?? env['LPA_MODEL_NAME'] ?? '';
+// Comma-separated: the first is tried first; OpenRouter falls back to the next on error or rate limit.
+const MODELS = (env['LPA_TRANSLATE_MODEL'] ?? env['LPA_MODEL_NAME'] ?? '').split(',').map((m) => m.trim()).filter((m) => m !== '');
+const MODEL = MODELS[0] ?? '';
 const OUT = 'packages/content/src/fa';
 if (BASE === '' || MODEL === '') throw new Error('set LPA_TRANSLATE_BASE_URL and LPA_TRANSLATE_MODEL (or the LPA_MODEL_* values) in .env');
 
@@ -59,6 +61,7 @@ async function ask(payload: unknown, attempt = 1): Promise<Record<string, unknow
       headers: { 'content-type': 'application/json', ...(KEY === '' ? {} : { authorization: `Bearer ${KEY}` }) },
       body: JSON.stringify({
         model: MODEL,
+        ...(MODELS.length > 1 ? { models: MODELS } : {}),
         temperature: 0.2,
         stream: false,
         // Without this some routers cap replies at 256 tokens and every translation is cut off.
