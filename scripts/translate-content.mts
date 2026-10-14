@@ -61,6 +61,8 @@ async function ask(payload: unknown, attempt = 1): Promise<Record<string, unknow
         model: MODEL,
         temperature: 0.2,
         stream: false,
+        // Without this some routers cap replies at 256 tokens and every translation is cut off.
+        max_tokens: 6000,
         messages: [
           { role: 'system', content: SYSTEM },
           { role: 'user', content: JSON.stringify(payload) },
@@ -68,7 +70,8 @@ async function ask(payload: unknown, attempt = 1): Promise<Record<string, unknow
       }),
     });
     if (response.status === 429 || response.status >= 500) throw new Error(`status ${response.status}`);
-    const text = replyText(await response.text());
+    // Reasoning models may prepend their thinking; keep only what follows it.
+    const text = replyText(await response.text()).replace(/<think>[\s\S]*?<\/think>/g, '');
     const start = text.indexOf('{');
     const end = text.lastIndexOf('}');
     if (start === -1 || end <= start) throw new Error('no JSON in reply');
