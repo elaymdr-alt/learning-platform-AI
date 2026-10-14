@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { CircleNotch } from '@phosphor-icons/react';
 
 import { useI18n } from '../lib/i18n/index.js';
 
@@ -60,7 +60,7 @@ export function Button({
     >
       {isLoading ? (
         <>
-          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          <CircleNotch size={16} className="animate-spin" aria-hidden="true" />
           <span>{t('common.loading')}</span>
         </>
       ) : (

@@ -77,7 +77,7 @@ describe('App routing', () => {
   it('lands an authenticated visitor at the dashboard inside the app shell', async () => {
     signIn();
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: /my learning/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /my learning/i }, { timeout: 5000 })).toBeInTheDocument();
     // The shell is what makes this the app rather than a bare page.
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
   });
@@ -85,13 +85,13 @@ describe('App routing', () => {
   it('redirects /app/learning to the dashboard, since My Learning *is* the dashboard', async () => {
     signIn();
     renderApp('/app/learning');
-    expect(await screen.findByRole('heading', { name: /my learning/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /my learning/i }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('sends an unknown URL inside /app back to the dashboard', async () => {
     signIn();
     renderApp('/app/nonsense');
-    expect(await screen.findByRole('heading', { name: /my learning/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /my learning/i }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('shows the Explore catalogue for the explore route', async () => {
@@ -115,13 +115,13 @@ describe('App routing', () => {
     await user.type(screen.getByLabelText('Password'), 'correct horse');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('heading', { name: /my learning/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /my learning/i }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('returns to /login after logging out, without leaving a stale shell', async () => {
     signIn();
     renderApp('/app/dashboard');
-    await screen.findByRole('heading', { name: /my learning/i });
+    await screen.findByRole('heading', { name: /my learning/i }, { timeout: 5000 });
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Log out' }));
 

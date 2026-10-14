@@ -1,18 +1,20 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell.js';
 import { ProtectedRoute } from './components/ProtectedRoute.js';
 import { useAuthStore } from './lib/auth-store.js';
 import { useI18n } from './lib/i18n/index.js';
-import { ComingSoonPage } from './pages/ComingSoonPage.js';
-import { ExplorePage } from './pages/ExplorePage.js';
-import { LearnPage } from './pages/LearnPage.js';
-import { DashboardPage } from './pages/DashboardPage.js';
 import { LoginPage } from './pages/LoginPage.js';
-import { PricingPage } from './pages/PricingPage.js';
-import { ProfilePage } from './pages/ProfilePage.js';
-import { SettingsPage } from './pages/SettingsPage.js';
 import { SignupPage } from './pages/SignupPage.js';
+
+const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage.js').then((m) => ({ default: m.ComingSoonPage })));
+const ExplorePage = lazy(() => import('./pages/ExplorePage.js').then((m) => ({ default: m.ExplorePage })));
+const LearnPage = lazy(() => import('./pages/LearnPage.js').then((m) => ({ default: m.LearnPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage.js').then((m) => ({ default: m.DashboardPage })));
+const PricingPage = lazy(() => import('./pages/PricingPage.js').then((m) => ({ default: m.PricingPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage.js').then((m) => ({ default: m.ProfilePage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
 
 /** Where a signed-in user belongs, and where an unauthenticated one does not. */
 const AUTHENTICATED_HOME = '/app/dashboard';
@@ -94,6 +96,7 @@ export function App(): React.JSX.Element {
           element={
             <ProtectedRoute>
               <AppShell>
+                <Suspense fallback={null}>
                 <Routes>
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="learning" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
@@ -107,6 +110,7 @@ export function App(): React.JSX.Element {
                   <Route path="pricing" element={<PricingPage />} />
                   <Route path="*" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
                 </Routes>
+                </Suspense>
               </AppShell>
             </ProtectedRoute>
           }

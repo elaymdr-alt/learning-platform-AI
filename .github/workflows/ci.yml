@@ -25,6 +25,9 @@ jobs:
       - name: Tests
         run: npm test
 
+      - name: Web build
+        run: npm run build --workspace apps/web
+
       # Phase 11 §17: the release gate is part of the pipeline, not a manual step.
       # It runs the reference evaluation datasets and fails the build on a
       # regression, so a scoring or activity-selection change cannot slip through.

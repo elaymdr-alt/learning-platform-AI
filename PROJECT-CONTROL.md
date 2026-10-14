@@ -167,12 +167,12 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E7.24 | Content | Hand-write `communication-skills` | — | TODO | |
 | E7.25 | Content | Hand-write `business-and-entrepreneurship` | — | TODO | |
 | E7.26 | Content | Hand-write `financial-literacy` | — | TODO | |
-| E8.1 | Hardening | `Card.tsx` off-token colours → tokens | — | TODO | |
+| E8.1 | Hardening | `Card.tsx` off-token colours → tokens | — | DONE | |
 | E8.2 | Hardening | In-process rate limit on `/v1/auth/*` | — | TODO | |
-| E8.3 | Hardening | CI: add web build step | — | TODO | |
-| E8.4 | Hardening | Route-level code splitting + auth-store import fix | — | TODO | |
+| E8.3 | Hardening | CI: add web build step | — | DONE | |
+| E8.4 | Hardening | Route-level code splitting + auth-store import fix | — | DONE | |
 | E8.5 | Hardening | One icon library | — | TODO | |
-| E8.6 | Hardening | Root cleanup: specs and old reports | — | TODO | |
+| E8.6 | Hardening | Root cleanup: specs and old reports | — | DONE | |
 | E8.7 | Hardening | Refresh `docs/phase-status.md` | E6.4 | TODO | |
 | E9.1 | Guardian | Worker job: missed-learning detection (records only) | E5.1 | TODO | |
 | E9.2 | Guardian | Notification delivery (email) | E9.1 | OWNER | |
