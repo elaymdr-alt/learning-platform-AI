@@ -8,6 +8,15 @@ component system running in parallel with the one the design system actually spe
 Both are now recorded decisions. The rules below are the ones that would have prevented
 them. Where a rule references a decision, the decision lives in the spec, not here.
 
+## 0. Scope: a personal, local learning platform
+
+The owner uses this platform alone, on their own machine (decision of 2026-10-14). There is
+no sign-in, sign-up, pricing, billing, e-mail or notification feature in the product, and none
+may be added. The web app talks to the API as the fixed learner `lrn_local-owner` through the
+`x-learner-id` header (`LPA_ENV=local`, `LPA_ALLOW_LEGACY_HEADER=true`), and progress survives
+restarts through `LPA_DATA_FILE` (a JSON snapshot in the git-ignored `data/`). The accounts
+backend (`packages/accounts`, `/v1/auth/*`, migration 0005) stays dormant and is not used by the UI.
+
 ## 1. The frontend has exactly one component system
 
 `apps/web/src/components/` is hand-written against `design-system/novalearn/MASTER.md`.
@@ -83,7 +92,7 @@ Some things worth knowing that are easy to get wrong here:
   `ReferenceError: document is not defined`. Run it from the root.
 - **Web tests are a separate Vitest project** (`--project web`, jsdom). Backend
   `*.test.ts` files run under `--project node`. This split is why a repo-wide
-  `79 files / 650 tests` and a web-only `44 files / 257 tests` are both correct.
+  `73 files / 599 tests` and a web-only `37 files / 204 tests` are both correct.
 - **Migrations are files in git**, numbered `0001`–`0005`, and CI asserts their
   presence. Add a new numbered file; never edit an applied one in place.
 - **Money is server-authoritative.** `packages/contracts` validates with Zod at the

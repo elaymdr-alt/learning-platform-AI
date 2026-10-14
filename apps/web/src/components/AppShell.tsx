@@ -2,12 +2,9 @@ import { BookOpenIcon } from '@phosphor-icons/react/BookOpen';
 import { BrainIcon } from '@phosphor-icons/react/Brain';
 import { ChartLineUpIcon } from '@phosphor-icons/react/ChartLineUp';
 import { HouseIcon } from '@phosphor-icons/react/House';
-import { SignOutIcon } from '@phosphor-icons/react/SignOut';
-import { UsersIcon } from '@phosphor-icons/react/Users';
 import type { ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 
-import { useAuthStore } from '../lib/auth-store.js';
 import { useI18n, type MessageKey } from '../lib/i18n/index.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
 
@@ -38,7 +35,6 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: '/app/learning', labelKey: 'nav.learning', icon: BookOpenIcon },
   { to: '/app/tutor', labelKey: 'nav.tutor', icon: BrainIcon },
   { to: '/app/progress', labelKey: 'nav.progress', icon: ChartLineUpIcon },
-  { to: '/app/community', labelKey: 'nav.community', icon: UsersIcon },
 ];
 
 interface AppShellProps {
@@ -59,15 +55,7 @@ interface AppShellProps {
  * no intermediate frame of a half-emptied dashboard.
  */
 export function AppShell({ children }: AppShellProps): React.JSX.Element {
-  const user = useAuthStore((state) => state.user);
-  const clearSession = useAuthStore((state) => state.clearSession);
-  const navigate = useNavigate();
   const { t } = useI18n();
-
-  const handleLogout = (): void => {
-    clearSession();
-    navigate('/login', { replace: true });
-  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -93,15 +81,6 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
         </nav>
         <div className="flex shrink-0 items-center gap-3">
           <LanguageSwitcher />
-          {user !== undefined && <span className="font-body text-small text-foreground">{user.display_name}</span>}
-          <button
-            type="button"
-            aria-label={t('nav.logout')}
-            onClick={handleLogout}
-            className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <SignOutIcon size={20} weight="regular" aria-hidden="true" />
-          </button>
         </div>
       </header>
       <main className="flex-1 px-6 py-8">{children}</main>

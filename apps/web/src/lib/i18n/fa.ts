@@ -70,7 +70,7 @@ export const fa: Messages = {
   'evidence.observed': 'زمان مشاهده',
 
   'settings.eyebrow': 'تنظیمات',
-  'settings.title': 'حساب شما، انتخاب شما',
+  'settings.title': 'تنظیمات',
   'settings.intro':
     'ظاهر تنها چیزی است که اینجا می‌توانید تغییر دهید و روی همین دستگاه به یاد می‌ماند. بقیه‌ی موارد همان‌طور که در حساب شما ثبت شده نشان داده می‌شود.',
   'settings.tabs.aria': 'بخش‌های تنظیمات',

@@ -1,3 +1,4 @@
+import { attachFileSnapshot } from '@lpa/persistence';
 import { loadLocalEnvFile } from '@lpa/platform';
 import { isErr } from '@lpa/shared-kernel';
 
@@ -21,11 +22,16 @@ async function main(): Promise<void> {
     return;
   }
 
+  // Single-user local run: keep progress across restarts in a JSON file (git-ignored `data/`).
+  const dataFile = process.env['LPA_DATA_FILE'];
+  const snapshot = dataFile === undefined || dataFile === '' ? undefined : attachFileSnapshot(composed.value.deps.store, dataFile);
+
   const running = await startServer(composed.value.deps);
 
   const shutdown = async (signal: string): Promise<void> => {
     composed.value.deps.logger.info('shutting down', { component: 'api', signal });
     await running.close();
+    snapshot?.stop();
     process.exit(0);
   };
 

@@ -12,8 +12,6 @@ import { useLanguageStore } from '../lib/i18n/index.js';
 import { ComingSoonPage } from './ComingSoonPage.js';
 import { DashboardPage } from './DashboardPage.js';
 import { ExplorePage } from './ExplorePage.js';
-import { PricingPage } from './PricingPage.js';
-import { ProfilePage } from './ProfilePage.js';
 import { SettingsPage } from './SettingsPage.js';
 
 /**
@@ -66,60 +64,6 @@ describe('pages in Persian', () => {
     expectNoEnglishLeft();
   });
 
-  it('renders the pricing page, tiers and comparison table', () => {
-    render(
-      <MemoryRouter>
-        <PricingPage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('heading', { level: 1, name: 'هر طرح برای چیست' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'طلایی' })).toBeInTheDocument();
-    // The table is a real table whose first column header and caption are translated.
-    const table = screen.getByRole('table', { name: 'هر طرح NovaLearn چه چیزی دارد' });
-    expect(within(table).getByRole('columnheader', { name: 'شامل' })).toBeInTheDocument();
-    expect(within(table).getByRole('rowheader', { name: 'جلسه‌های معلم هوشمند' })).toBeInTheDocument();
-    // Numerals stay Latin even inside Persian copy.
-    expect(within(table).getByText('10 در ماه')).toBeInTheDocument();
-    expectNoEnglishLeft();
-  });
-
-  it('renders the profile page with the status and date in Persian', () => {
-    render(
-      <MemoryRouter>
-        <ProfilePage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument();
-    expect(screen.getAllByText('فعال').length).toBeGreaterThan(0);
-    expect(screen.getByText(/عضو از .*2026/)).toBeInTheDocument();
-    expectNoEnglishLeft();
-  });
-
-  it('renders every settings tab in Persian', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <SettingsPage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('heading', { level: 1, name: 'حساب شما، انتخاب شما' })).toBeInTheDocument();
-    expectNoEnglishLeft();
-
-    await user.click(screen.getByRole('tab', { name: 'حساب' }));
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
-    expect(screen.getByText('پروفایل 1')).toBeInTheDocument();
-    expectNoEnglishLeft();
-
-    await user.click(screen.getByRole('tab', { name: 'داده و حریم خصوصی' }));
-    // The panel lists every key the app writes — now including the language preference.
-    expect(screen.getByText('novalearn-language')).toBeInTheDocument();
-    expect(screen.getByText('ترجیح زبان')).toBeInTheDocument();
-    expectNoEnglishLeft();
-  });
-
   it('renders the explore catalogue with Persian names and count', async () => {
     vi.stubGlobal(
       'fetch',
@@ -159,7 +103,7 @@ describe('pages in Persian', () => {
     expectNoEnglishLeft();
   });
 
-  it('renders the app shell: translated nav, language switch and logout label', () => {
+  it('renders the app shell: translated nav and language switch', () => {
     render(
       <MemoryRouter initialEntries={['/app/learning']}>
         <AppShell>
@@ -171,7 +115,6 @@ describe('pages in Persian', () => {
     const nav = screen.getByRole('navigation', { name: 'منوی اصلی' });
     expect(within(nav).getByRole('link', { name: 'یادگیری من' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'معلم هوشمند' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'خروج' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'زبان' })).toBeInTheDocument();
     expectNoEnglishLeft();
   });
@@ -263,16 +206,16 @@ describe('pages in Persian', () => {
 describe('route table in Persian', () => {
   it('keeps a routed shell page readable in Persian end to end', () => {
     render(
-      <MemoryRouter initialEntries={['/app/profile']}>
+      <MemoryRouter initialEntries={['/app/settings']}>
         <AppShell>
           <Routes>
-            <Route path="/app/profile" element={<ProfilePage />} />
+            <Route path="/app/settings" element={<SettingsPage />} />
           </Routes>
         </AppShell>
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'تنظیمات' })).toBeInTheDocument();
     expectNoEnglishLeft();
   });
 });

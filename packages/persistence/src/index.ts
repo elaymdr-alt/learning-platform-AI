@@ -14,3 +14,4 @@ export * from './postgres.js';
 export * from './postgres-accounts.js';
 export * from './pg-client.js';
 export * from './unit-of-work.js';
+export * from './snapshot.js';

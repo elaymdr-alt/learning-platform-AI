@@ -73,7 +73,7 @@ export const en = {
   'evidence.observed': 'Observed',
 
   'settings.eyebrow': 'Settings',
-  'settings.title': 'Your account, your call',
+  'settings.title': 'Settings',
   'settings.intro':
     'Appearance is the only preference you can change here, and it is remembered on this device. Everything else is shown as your account record holds it.',
   'settings.tabs.aria': 'Settings sections',

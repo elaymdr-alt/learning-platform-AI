@@ -23,15 +23,18 @@ interface AuthState {
   readonly clearSession: () => void;
 }
 
+/** The single local learner: this install has no accounts or sign-in. */
+export const LOCAL_LEARNER: LearnerProfileSummary = { learner_id: 'lrn_local-owner', timezone: 'UTC', status: 'active' };
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: undefined,
       user: undefined,
-      learnerProfiles: [],
+      learnerProfiles: [LOCAL_LEARNER],
       setSession: ({ token, user, learnerProfiles }) => set({ token, user, learnerProfiles }),
       clearSession: () => set({ token: undefined, user: undefined, learnerProfiles: [] }),
     }),
-    { name: 'novalearn-auth' },
+    { name: 'novalearn-local' },
   ),
 );

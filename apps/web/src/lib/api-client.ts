@@ -22,12 +22,15 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   // either ever need to reference the other more deeply; both are tiny
   // modules today, so this is defensive, not currently load-bearing.
   const { useAuthStore } = await import('./auth-store.js');
-  const token = useAuthStore.getState().token;
+  const { token, learnerProfiles } = useAuthStore.getState();
+  const learnerId = learnerProfiles[0]?.learner_id;
 
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     ...(init.headers as Record<string, string> | undefined),
     ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+    // Local single-user mode: the API (LPA_ENV=local) trusts this header.
+    ...(token === undefined && learnerId !== undefined ? { 'x-learner-id': learnerId } : {}),
   };
 
   const response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
