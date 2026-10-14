@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App.js';
 
@@ -38,6 +38,12 @@ function renderApp(path: string) {
 }
 
 describe('App routing (local single-user mode)', () => {
+  // Pages are lazy-loaded; transform them once up front so a cold import under a loaded
+  // machine cannot make a routing assertion time out.
+  beforeAll(async () => {
+    await Promise.all([import('./pages/DashboardPage.js'), import('./pages/ExplorePage.js')]);
+  }, 120_000);
+
   beforeEach(() => {
     stubEmptyLearner();
   });

@@ -25,6 +25,11 @@ async function main(): Promise<void> {
   // Single-user local run: keep progress across restarts in a JSON file (git-ignored `data/`).
   const dataFile = process.env['LPA_DATA_FILE'];
   const snapshot = dataFile === undefined || dataFile === '' ? undefined : attachFileSnapshot(composed.value.deps.store, dataFile);
+  // The personal log (study minutes, exercise attempts, explain-back grades) sits next to it.
+  const personal =
+    dataFile === undefined || dataFile === ''
+      ? undefined
+      : attachFileSnapshot(composed.value.deps.coach.store, dataFile.replace(/\.json$/, '') + '.personal.json');
 
   const running = await startServer(composed.value.deps);
 
@@ -32,6 +37,7 @@ async function main(): Promise<void> {
     composed.value.deps.logger.info('shutting down', { component: 'api', signal });
     await running.close();
     snapshot?.stop();
+    personal?.stop();
     process.exit(0);
   };
 

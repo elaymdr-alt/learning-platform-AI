@@ -478,3 +478,192 @@ export function useExplainMutation() {
       }),
   });
 }
+
+
+// ---------------------------------------------------------------------------
+// Personal coach: today plan, practice, tutor, assessor report.
+// ---------------------------------------------------------------------------
+
+export interface TodayReview {
+  readonly skill_id: string;
+  readonly label: string;
+  readonly domain_slug: string;
+}
+
+export type TodayBlock =
+  | { readonly kind: 'review'; readonly minutes: number; readonly reviews: readonly TodayReview[] }
+  | { readonly kind: 'lesson'; readonly minutes: number; readonly domain_slug: string }
+  | { readonly kind: 'practice'; readonly minutes: number; readonly exercise_id: string | null; readonly exercise_title: string | null }
+  | { readonly kind: 'explain'; readonly minutes: number; readonly skill_id: string; readonly skill_label: string }
+  | { readonly kind: 'reflect'; readonly minutes: number };
+
+export interface TodayPlan {
+  readonly date: string;
+  readonly goal_minutes: number;
+  readonly minutes_today: number;
+  readonly streak_days: number;
+  readonly enrolled: readonly string[];
+  readonly blocks: readonly TodayBlock[];
+}
+
+export interface ExerciseSummary {
+  readonly id: string;
+  readonly track: 'core' | 'finance';
+  readonly level: number;
+  readonly skill_id: string;
+  readonly domain_slug: string;
+  readonly title: string;
+  readonly description: string;
+  readonly concept: string;
+  readonly starter: string;
+  readonly tests: readonly { readonly name: string; readonly code: string }[];
+  readonly hints: readonly string[];
+  readonly solved: boolean;
+  readonly attempted: boolean;
+  readonly solution: string | null;
+}
+
+export interface RunOutcome {
+  readonly passed: boolean;
+  readonly results: readonly { readonly name: string; readonly passed: boolean; readonly error?: string }[];
+  readonly compile_error: string | null;
+  readonly stdout: string;
+  readonly timed_out: boolean;
+  readonly solution: string | null;
+  readonly evidence_recorded: boolean;
+}
+
+export interface ChatTurn {
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+}
+
+export interface TutorAnswer {
+  readonly text: string;
+  readonly source: 'model' | 'deterministic';
+}
+
+export interface ExplainGrade {
+  readonly score: number;
+  readonly strengths: readonly string[];
+  readonly gaps: readonly string[];
+  readonly feedback: string;
+  readonly source: 'model' | 'deterministic';
+}
+
+export interface CoachReport {
+  readonly generated_at: string;
+  readonly study: {
+    readonly goal_minutes_week: number;
+    readonly week_minutes: number;
+    readonly week: readonly { readonly date: string; readonly minutes: number }[];
+    readonly streak_days: number;
+  };
+  readonly practice: { readonly total: number; readonly solved: number; readonly first_try: number; readonly attempts: number };
+  readonly explain: { readonly count: number; readonly recent_average: number | null };
+  readonly domains: readonly {
+    readonly domain_slug: string;
+    readonly name: string;
+    readonly mastery: number;
+    readonly confidence: number;
+    readonly level: string;
+  }[];
+  readonly weak_skills: readonly { readonly skill_id: string; readonly label: string; readonly domain_slug: string; readonly mastery: number }[];
+  readonly reviews_due: number;
+  readonly recommendations: readonly string[];
+  readonly videos: readonly { readonly title: string; readonly url: string; readonly reason: string }[];
+}
+
+/** `GET …/today` — the two-hour plan, recomputed from evidence on every visit. */
+export function useTodayQuery() {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['today', learnerId],
+    queryFn: () => apiFetch<TodayPlan>(`/v1/learners/${learnerId}/today`),
+    enabled: learnerId !== undefined,
+  });
+}
+
+/** `GET …/exercises` — the bank, with solved/attempted flags; solutions only once attempted. */
+export function useExercisesQuery() {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['exercises', learnerId],
+    queryFn: () => apiFetch<{ readonly exercises: readonly ExerciseSummary[] }>(`/v1/learners/${learnerId}/exercises`),
+    enabled: learnerId !== undefined,
+  });
+}
+
+/** `POST …/exercises/{id}/run` — real Python against real tests; a run can move mastery. */
+export function useRunExerciseMutation() {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ exerciseId, code }: { readonly exerciseId: string; readonly code: string }) =>
+      apiFetch<RunOutcome>(`/v1/learners/${learnerId}/exercises/${encodeURIComponent(exerciseId)}/run`, {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['exercises', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['today', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
+    },
+  });
+}
+
+/** `POST …/study-sessions` — logs focused minutes from the study timer. */
+export function useLogStudyMutation() {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (minutes: number) =>
+      apiFetch<{ readonly today_minutes: number }>(`/v1/learners/${learnerId}/study-sessions`, {
+        method: 'POST',
+        body: JSON.stringify({ minutes }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['today', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['coach-report', learnerId] });
+    },
+  });
+}
+
+/** `POST …/tutor/chat` — one Socratic tutor turn. */
+export function useTutorChatMutation() {
+  const learnerId = currentLearnerId();
+  return useMutation({
+    mutationFn: ({ messages, skillId }: { readonly messages: readonly ChatTurn[]; readonly skillId: string | null }) =>
+      apiFetch<TutorAnswer>(`/v1/learners/${learnerId}/tutor/chat`, {
+        method: 'POST',
+        body: JSON.stringify(skillId === null ? { messages } : { messages, skill_id: skillId }),
+      }),
+  });
+}
+
+/** `POST …/tutor/explain-back` — Feynman check; a model grade counts as evidence. */
+export function useExplainBackMutation() {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ skillId, explanation }: { readonly skillId: string; readonly explanation: string }) =>
+      apiFetch<ExplainGrade>(`/v1/learners/${learnerId}/tutor/explain-back`, {
+        method: 'POST',
+        body: JSON.stringify({ skill_id: skillId, explanation }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] });
+      void queryClient.invalidateQueries({ queryKey: ['coach-report', learnerId] });
+    },
+  });
+}
+
+/** `GET …/coach/report` — the assessor agent's view of level, performance and next steps. */
+export function useCoachReportQuery() {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['coach-report', learnerId],
+    queryFn: () => apiFetch<CoachReport>(`/v1/learners/${learnerId}/coach/report`),
+    enabled: learnerId !== undefined,
+  });
+}

@@ -11,6 +11,8 @@ import type { DataStore, UnitOfWork } from '@lpa/persistence';
 import type { PlatformConfig } from '@lpa/platform';
 import { isErr, newId, type Clock, type ErrorCode, type IdPrefix, type LpaError, type Result } from '@lpa/shared-kernel';
 
+import type { CoachDeps } from './coach/context.js';
+import { coachRoutes } from './coach/routes.js';
 import type { MentorService } from './mentor.js';
 import { SessionRegistry, toSseFrame } from './streaming.js';
 
@@ -35,6 +37,8 @@ export interface AppDependencies {
   readonly experiments?: ExperimentationService;
   readonly flowService?: LearningFlowService;
   readonly mentor?: MentorService;
+  /** Personal coach: practice, tutor, today plan and assessor report. */
+  readonly coach?: CoachDeps;
   readonly clock: Clock;
   readonly idGenerator?: (prefix: IdPrefix) => string;
   readonly logger: Logger;
@@ -304,6 +308,9 @@ async function routeRequest(
 
   const flow = await flowRoutes(deps, req, url, learnerId, suffix);
   if (flow !== undefined) return flow;
+
+  const coached = await coachRoutes(deps.coach, req, learnerId, suffix, readJson, statusFor);
+  if (coached !== undefined) return coached;
 
   if (method === 'GET' && suffix === '/state') {
     const state = await deps.stateService.getState(learnerId);

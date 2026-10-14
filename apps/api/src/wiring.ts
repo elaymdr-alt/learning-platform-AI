@@ -1,3 +1,7 @@
+import type { CoachDeps } from './coach/context.js';
+import { pythonRunner } from './coach/runner.js';
+import { PersonalStore } from './coach/store.js';
+import { Tutor } from './coach/tutor.js';
 import { MentorService } from './mentor.js';
 import { readFile } from 'node:fs/promises';
 
@@ -58,6 +62,7 @@ export interface CompositionDependencies {
   /** Provider registry for the agent runtime; the stub unless a real provider is configured *and* approved. */
   readonly models: ProviderRegistry;
   readonly mentor: MentorService;
+  readonly coach: CoachDeps;
 }
 
 export interface Composition {
@@ -222,6 +227,15 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
     experiments: new ExperimentationService({ idGenerator, clock, engine: decisionEngine }),
     flowService,
     mentor: new MentorService({ models: modelsResult.value }),
+    coach: {
+      store: new PersonalStore(),
+      stateService,
+      flow: flowService,
+      tutor: new Tutor(modelsResult.value),
+      runner: pythonRunner(),
+      clock,
+      idGenerator,
+    },
     sessions: new SessionRegistry({ clock, idGenerator }),
     tracer: new InMemoryTracer({ clock, idGenerator }),
     logger: new JsonLogger(config.value.log_level),
