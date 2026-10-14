@@ -44,6 +44,37 @@ export interface AppDependencies {
   readonly auth?: AuthService;
 }
 
+const AUTH_WINDOW_MS = 60_000;
+const AUTH_MAX_ATTEMPTS = 20;
+const authAttempts = new WeakMap<AppDependencies, Map<string, number[]>>();
+
+/**
+ * In-process brake on credential endpoints: at most 20 login/signup attempts
+ * per client address per minute. Per instance and reset on restart, so it
+ * slows guessing without pretending to be a shared limiter.
+ */
+function authRateLimited(deps: AppDependencies, req: IncomingMessage): boolean {
+  let buckets = authAttempts.get(deps);
+  if (buckets === undefined) {
+    buckets = new Map();
+    authAttempts.set(deps, buckets);
+  }
+  const key = req.socket.remoteAddress ?? 'unknown';
+  const now = deps.clock.now().getTime();
+  const recent = (buckets.get(key) ?? []).filter((at) => now - at < AUTH_WINDOW_MS);
+  if (recent.length >= AUTH_MAX_ATTEMPTS) {
+    buckets.set(key, recent);
+    return true;
+  }
+  buckets.set(key, [...recent, now]);
+  return false;
+}
+
+const TOO_MANY_ATTEMPTS = {
+  status: 429,
+  body: { error: { code: 'RATE_LIMITED', message: 'too many attempts; wait a minute and try again', retryable: true } },
+} as const;
+
 /**
  * Runs a decision under the policy version the learner is routed to, then records a
  * shadow comparison when that experiment declares a candidate policy (phase 13 §16).
@@ -213,6 +244,7 @@ async function routeRequest(
   }
 
   if (method === 'POST' && url.pathname === '/v1/auth/signup') {
+    if (authRateLimited(deps, req)) return TOO_MANY_ATTEMPTS;
     if (deps.auth === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'auth is not configured' } } };
     const body = await readJson(req);
     if (isErr(body)) return { status: 400, body: { error: body.error } };
@@ -227,6 +259,7 @@ async function routeRequest(
   }
 
   if (method === 'POST' && url.pathname === '/v1/auth/login') {
+    if (authRateLimited(deps, req)) return TOO_MANY_ATTEMPTS;
     if (deps.auth === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'auth is not configured' } } };
     const body = await readJson(req);
     if (isErr(body)) return { status: 400, body: { error: body.error } };

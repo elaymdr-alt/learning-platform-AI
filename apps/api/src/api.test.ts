@@ -533,3 +533,19 @@ function postEvidence(body: unknown): Promise<Response> {
     body: JSON.stringify(body),
   });
 }
+
+// Last on purpose: it exhausts the shared server's login budget for this address.
+describe('credential throttling', () => {
+  it('answers 429 once an address makes too many login attempts', async () => {
+    let last = 0;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const response = await fetch(`${baseUrl}/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'x' }),
+      });
+      last = response.status;
+    }
+    expect(last).toBe(429);
+  });
+});
