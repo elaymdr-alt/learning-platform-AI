@@ -128,9 +128,9 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E3.5 | Learn | `LearnPage` state machine + route | E3.2, E3.3, E3.4 | DONE | |
 | E3.6 | Learn | Entry points from dashboard and Explore | E3.5, E2.3 | DONE | |
 | E3.7 | Learn | Persian coverage + full-cycle test | E3.6 | DONE | |
-| E4.1 | Placement | Placement mode banner in `LearnPage` | E3.5 | TODO | |
-| E4.2 | Placement | `PlacementSummary` | E4.1 | TODO | |
-| E4.3 | Placement | Placement tests (en + fa) | E4.2 | TODO | |
+| E4.1 | Placement | Placement mode banner in `LearnPage` | E3.5 | DONE | |
+| E4.2 | Placement | `PlacementSummary` | E4.1 | DONE | |
+| E4.3 | Placement | Placement tests (en + fa) | E4.2 | DONE | |
 | E5.1 | Journal | Backend `GET /v1/learners/{id}/decisions` | — | DONE | |
 | E5.2 | Journal | `useJournalQuery` | E5.1 | DONE | |
 | E5.3 | Journal | i18n keys for Progress/Journal | E5.2 | DONE | |

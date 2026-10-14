@@ -89,4 +89,20 @@ describe('LearnPage', () => {
     renderPage();
     expect(await screen.findByText('No content yet')).toBeTruthy();
   });
+
+  it('shows the placement banner during an assessment decision only', async () => {
+    const assess = { ...question, decision: { action_type: 'assessment' } };
+    const explain = { ...material, decision: { action_type: 'explain' } };
+    const steps = [assess, explain];
+    vi.stubGlobal('fetch', vi.fn(async (input) => (String(input).includes('/answer') ? json(answer) : json(steps.shift() ?? explain))));
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText('Finding your starting point')).toBeTruthy();
+    await user.click(screen.getByLabelText('4'));
+    await user.click(screen.getByRole('button', { name: 'Check answer' }));
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Numbers add.')).toBeTruthy();
+    expect(screen.queryByText('Finding your starting point')).toBeNull();
+    expect(screen.getByText('Your starting point')).toBeTruthy();
+  });
 });

@@ -239,6 +239,12 @@ export const en = {
   'progress.journalEmpty': 'No decisions yet. Start a lesson to begin your journal.',
   'progress.error': 'Could not load your progress.',
   'progress.mastery': 'Mastery by domain',
+  'placement.title': 'Finding your starting point',
+  'placement.help': 'A few questions help us choose where to begin. Answer honestly — it is fine not to know.',
+  'placement.progress': 'Question {done} of about {target}',
+  'placement.summaryTitle': 'Your starting point',
+  'placement.summaryBody': 'Your path now starts from what you showed us.',
+  'placement.viewProgress': 'See your progress',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -236,4 +236,10 @@ export const fa: Messages = {
   'progress.journalEmpty': 'هنوز تصمیمی ثبت نشده است. برای شروع دفترچه، یک درس را شروع کنید.',
   'progress.error': 'بارگذاری پیشرفت ممکن نشد.',
   'progress.mastery': 'تسلط در هر حوزه',
+  'placement.title': 'پیدا کردن نقطه‌ی شروع شما',
+  'placement.help': 'چند پرسش به ما کمک می‌کند شروع را انتخاب کنیم. صادقانه پاسخ دهید؛ ندانستن اشکالی ندارد.',
+  'placement.progress': 'پرسش {done} از حدود {target}',
+  'placement.summaryTitle': 'نقطه‌ی شروع شما',
+  'placement.summaryBody': 'مسیر شما از همین‌جا که نشان دادید شروع می‌شود.',
+  'placement.viewProgress': 'دیدن پیشرفت',
 };

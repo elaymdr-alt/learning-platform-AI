@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { Badge } from '../components/Badge.js';
@@ -11,6 +11,9 @@ import { QuestionView } from '../components/QuestionView.js';
 import { Spinner } from '../components/Spinner.js';
 import { useI18n } from '../lib/i18n/index.js';
 import { useNextStepMutation, useSubmitAnswerMutation } from '../lib/queries.js';
+
+const PLACEMENT_ACTIONS = new Set(['assessment', 'diagnose', 'request_evidence']);
+const PLACEMENT_TARGET = 10;
 
 /**
  * One learning session for one domain.
@@ -26,8 +29,13 @@ export function LearnPage(): React.JSX.Element {
   const next = useNextStepMutation();
   const submit = useSubmitAnswerMutation();
   const started = useRef<string | undefined>(undefined);
+  const [placementDone, setPlacementDone] = useState(0);
+  const [placementEnded, setPlacementEnded] = useState(false);
 
   const load = (): void => {
+    if (submit.data !== undefined && PLACEMENT_ACTIONS.has(next.data?.decision.action_type ?? '')) {
+      setPlacementDone((n) => n + 1);
+    }
     submit.reset();
     next.mutate(domain);
   };
@@ -40,6 +48,10 @@ export function LearnPage(): React.JSX.Element {
   }, [domain]);
 
   const step = next.data;
+  const inPlacement = PLACEMENT_ACTIONS.has(step?.decision.action_type ?? '');
+  useEffect(() => {
+    if (!inPlacement && placementDone > 0 && step !== undefined) setPlacementEnded(true);
+  }, [inPlacement, placementDone, step]);
   const presentation = step?.presentation;
   const activityId = step?.activity?.activity_id;
   const back = (
@@ -97,6 +109,24 @@ export function LearnPage(): React.JSX.Element {
         <h1 className="font-heading text-h2 text-foreground">{domain}</h1>
         {context?.unit_title ? <Badge>{context.unit_title}</Badge> : null}
       </div>
+      {inPlacement ? (
+        <div role="note" className="rounded-xl border border-border/50 bg-card p-4">
+          <p className="font-heading text-h3 text-foreground">{t('placement.title')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('placement.help')}</p>
+          <p className="mt-2 text-sm text-foreground">
+            {t('placement.progress', { done: placementDone, target: PLACEMENT_TARGET })}
+          </p>
+        </div>
+      ) : null}
+      {placementEnded && !inPlacement ? (
+        <div role="note" className="rounded-xl border border-border/50 bg-card p-4">
+          <p className="font-heading text-h3 text-foreground">{t('placement.summaryTitle')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('placement.summaryBody')}</p>
+          <Link to="/app/progress" className={`${buttonClasses('secondary')} mt-3`}>
+            {t('placement.viewProgress')}
+          </Link>
+        </div>
+      ) : null}
       {next.isPending || submit.isPending ? <Spinner label={t('learn.loading')} /> : <div className="flex flex-col gap-5">{body}</div>}
     </div>
   );
