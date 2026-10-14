@@ -121,8 +121,8 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E2.2 | Explore | `DomainCard` component | E2.1 | DONE | 2026-10-13 |
 | E2.3 | Explore | `ExplorePage` + route | E2.2, E1.2 | DONE | 2026-10-13 |
 | E2.4 | Explore | Persian coverage test for Explore | E2.3 | DONE | 2026-10-13 |
-| E3.1 | Learn | i18n keys for the learning session | E1.5 | DONE | 2026-10-13 |
-| E3.2 | Learn | `ExplanationView` + `WorkedExampleView` | E3.1 | DONE | 2026-10-13 |
+| E3.1 | Learn | i18n keys for the learning session | E1.5 | TODO | |
+| E3.2 | Learn | `ExplanationView` + `WorkedExampleView` | E3.1 | TODO | |
 | E3.3 | Learn | `QuestionView` | E3.1 | TODO | |
 | E3.4 | Learn | `FeedbackPanel` | E3.1 | TODO | |
 | E3.5 | Learn | `LearnPage` state machine + route | E3.2, E3.3, E3.4 | TODO | |
@@ -216,3 +216,5 @@ Open decisions (do not decide these yourself — skip the task, keep going):
 - No new dependency unless the task says so. No `any` casts to silence types. No `TODO` comments left behind.
 - Every visible string exists in `en.ts` and `fa.ts`. No raw hex/px, no physical left/right utilities.
 - This file updated and committed together with the work (§4).
+
+| 2026-10-14 | stabilise | Cline left HEAD red (UTF-16 i18n files with corrupted Persian, emptied FeedbackPanel, off-plan components); restored UTF-8 catalogues + 25 keys, removed ProblemView/ProgressPanel/FeedbackPanel/REMAINING-TASKS.md; E3.1-E3.2 reopened | 76 files / 634 tests |
