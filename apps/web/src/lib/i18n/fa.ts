@@ -230,4 +230,10 @@ export const fa: Messages = {
   'learn.continue': 'ادامه',
   'learn.expectedAnswer': 'پاسخ مورد انتظار',
   'learn.unitCompleted': 'درس تمام شد',
+  'progress.title': 'پیشرفت',
+  'progress.subtitle': 'تسلط شما و تصمیم‌هایی که مسیرتان را ساخته‌اند.',
+  'progress.journal': 'دفترچه یادگیری',
+  'progress.journalEmpty': 'هنوز تصمیمی ثبت نشده است. برای شروع دفترچه، یک درس را شروع کنید.',
+  'progress.error': 'بارگذاری پیشرفت ممکن نشد.',
+  'progress.mastery': 'تسلط در هر حوزه',
 };

@@ -131,12 +131,12 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E4.1 | Placement | Placement mode banner in `LearnPage` | E3.5 | TODO | |
 | E4.2 | Placement | `PlacementSummary` | E4.1 | TODO | |
 | E4.3 | Placement | Placement tests (en + fa) | E4.2 | TODO | |
-| E5.1 | Journal | Backend `GET /v1/learners/{id}/decisions` | — | TODO | |
-| E5.2 | Journal | `useJournalQuery` | E5.1 | TODO | |
-| E5.3 | Journal | i18n keys for Progress/Journal | E5.2 | TODO | |
-| E5.4 | Journal | `JournalTimeline` component | E5.3 | TODO | |
-| E5.5 | Journal | `ProgressPage` replaces the coming-soon route | E5.4 | TODO | |
-| E5.6 | Journal | Persian coverage for Progress | E5.5 | TODO | |
+| E5.1 | Journal | Backend `GET /v1/learners/{id}/decisions` | — | DONE | |
+| E5.2 | Journal | `useJournalQuery` | E5.1 | DONE | |
+| E5.3 | Journal | i18n keys for Progress/Journal | E5.2 | DONE | |
+| E5.4 | Journal | `JournalTimeline` component | E5.3 | DONE | |
+| E5.5 | Journal | `ProgressPage` replaces the coming-soon route | E5.4 | DONE | |
+| E5.6 | Journal | Persian coverage for Progress | E5.5 | DONE | |
 | E6.1 | AI mentor | Backend `explain` service (gateway + deterministic fallback) | — | TODO | |
 | E6.2 | AI mentor | Backend route `POST …/activities/{id}/explain` | E6.1 | TODO | |
 | E6.3 | AI mentor | Web hook + "Explain this" in `FeedbackPanel` | E6.2, E3.4 | TODO | |

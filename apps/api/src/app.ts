@@ -284,6 +284,13 @@ async function routeRequest(
     return { status: 200, body: { evidence } };
   }
 
+  if (method === 'GET' && suffix === '/decisions') {
+    const limitParam = url.searchParams.get('limit');
+    const limit = limitParam === null ? 20 : Math.min(Math.max(Number(limitParam) || 20, 1), 100);
+    const all = await deps.store.decisions.listByLearner(learnerId);
+    return { status: 200, body: { decisions: all.slice(0, limit) } };
+  }
+
   if (method === 'POST' && suffix === '/evidence') {
     const body = await readJson(req);
     if (isErr(body)) return { status: 400, body: { error: body.error } };

@@ -54,6 +54,7 @@ export interface LearningDecision {
   readonly rationale: readonly DecisionReason[];
   readonly confidence: number;
   readonly status: string;
+  readonly created_at?: string;
 }
 
 /** `LearningEvidenceSchema` — the subset the activity list renders. */
@@ -444,5 +445,16 @@ export function useSubmitAnswerMutation() {
       void queryClient.invalidateQueries({ queryKey: ['recent-evidence', learnerId] });
       void queryClient.invalidateQueries({ queryKey: ['plan', learnerId] });
     },
+  });
+}
+
+/** `GET /v1/learners/{id}/decisions` — the decision journal, newest first. */
+export function useJournalQuery(limit = 30) {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['journal', learnerId, limit],
+    queryFn: () =>
+      apiFetch<{ readonly decisions: readonly LearningDecision[] }>(`/v1/learners/${learnerId}/decisions?limit=${limit}`),
+    enabled: learnerId !== undefined,
   });
 }

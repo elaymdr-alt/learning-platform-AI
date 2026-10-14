@@ -115,6 +115,11 @@ describe('the closed learning loop over HTTP', () => {
     // Decisions are persisted, not merely returned.
     const stored = await composition.deps.store.decisions.get(decision.decision_id);
     expect(stored?.decision_id).toBe(decision.decision_id);
+
+    const journal = await fetch(`${baseUrl}/v1/learners/${LEARNER}/decisions?limit=5`, { headers: auth() });
+    expect(journal.status).toBe(200);
+    const { decisions } = await readJson<{ decisions: DecisionJson[] }>(journal);
+    expect(decisions.map((entry) => entry.decision_id)).toContain(decision.decision_id);
   });
 
   it('rejects duplicate evidence with a conflict instead of double-counting', async () => {

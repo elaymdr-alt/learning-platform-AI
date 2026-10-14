@@ -233,6 +233,12 @@ export const en = {
   'learn.continue': 'Continue',
   'learn.expectedAnswer': 'Expected answer',
   'learn.unitCompleted': 'Unit completed',
+  'progress.title': 'Progress',
+  'progress.subtitle': 'Your mastery and the decisions that shaped your path.',
+  'progress.journal': 'Learning journal',
+  'progress.journalEmpty': 'No decisions yet. Start a lesson to begin your journal.',
+  'progress.error': 'Could not load your progress.',
+  'progress.mastery': 'Mastery by domain',
 } as const;
 
 export type MessageKey = keyof typeof en;

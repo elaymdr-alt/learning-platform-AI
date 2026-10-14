@@ -10,6 +10,7 @@ import { SignupPage } from './pages/SignupPage.js';
 
 const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage.js').then((m) => ({ default: m.ComingSoonPage })));
 const ExplorePage = lazy(() => import('./pages/ExplorePage.js').then((m) => ({ default: m.ExplorePage })));
+const ProgressPage = lazy(() => import('./pages/ProgressPage.js').then((m) => ({ default: m.ProgressPage })));
 const LearnPage = lazy(() => import('./pages/LearnPage.js').then((m) => ({ default: m.LearnPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.js').then((m) => ({ default: m.DashboardPage })));
 const PricingPage = lazy(() => import('./pages/PricingPage.js').then((m) => ({ default: m.PricingPage })));
@@ -103,7 +104,7 @@ export function App(): React.JSX.Element {
                   <Route path="explore" element={<ExplorePage />} />
                   <Route path="learn/:domain" element={<LearnPage />} />
                   <Route path="tutor" element={<ComingSoonPage title={t('nav.tutor')} />} />
-                  <Route path="progress" element={<ComingSoonPage title={t('nav.progress')} />} />
+                  <Route path="progress" element={<ProgressPage />} />
                   <Route path="community" element={<ComingSoonPage title={t('nav.community')} />} />
                   <Route path="profile" element={<ProfilePage />} />
                   <Route path="settings" element={<SettingsPage />} />
