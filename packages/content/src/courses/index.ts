@@ -1,6 +1,15 @@
 import type { ContentPack } from '../types.js';
+import { softwareArchitectureCourse } from './software-architecture.js';
+import { cloudComputingCourse } from './cloud-computing.js';
+import { dockerAndKubernetesCourse } from './docker-and-kubernetes.js';
+import { devopsCourse } from './devops.js';
+import { cybersecurityCourse } from './cybersecurity.js';
+import { networkingCourse } from './networking.js';
+import { linuxCourse } from './linux.js';
+import { frontendCourse } from './frontend.js';
 import { aiCourse } from './ai.js';
 import { aiAgentsCourse } from './ai-agents.js';
+import { backendAndApiCourse } from './backend-and-api.js';
 import { dataScienceCourse } from './data-science.js';
 import { databasesCourse } from './databases.js';
 import { gitAndGithubCourse } from './git-and-github.js';
@@ -32,4 +41,13 @@ export const AUTHORED_COURSES: readonly ContentPack[] = [
   programmingAndAlgorithmsCourse,
   dataScienceCourse,
   webDevelopmentCourse,
+  backendAndApiCourse,
+  frontendCourse,
+  linuxCourse,
+  networkingCourse,
+  cybersecurityCourse,
+  devopsCourse,
+  dockerAndKubernetesCourse,
+  cloudComputingCourse,
+  softwareArchitectureCourse,
 ];
