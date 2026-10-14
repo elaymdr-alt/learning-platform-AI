@@ -1,0 +1,103 @@
+import { useEffect, useRef } from 'react';
+import { Link, useParams } from 'react-router-dom';
+
+import { Badge } from '../components/Badge.js';
+import { Button, buttonClasses } from '../components/Button.js';
+import { EmptyState } from '../components/EmptyState.js';
+import { ErrorBanner } from '../components/ErrorBanner.js';
+import { ExplanationView, WorkedExampleView } from '../components/ExplanationView.js';
+import { FeedbackPanel } from '../components/FeedbackPanel.js';
+import { QuestionView } from '../components/QuestionView.js';
+import { Spinner } from '../components/Spinner.js';
+import { useI18n } from '../lib/i18n/index.js';
+import { useNextStepMutation, useSubmitAnswerMutation } from '../lib/queries.js';
+
+/**
+ * One learning session for one domain.
+ *
+ * A small state machine driven by the server: `next-step` says what to show
+ * (material, a question, or "unavailable"); a question's answer produces
+ * feedback; "Next" asks the server again. The page never decides what the
+ * learner studies, scores an answer, or counts progress.
+ */
+export function LearnPage(): React.JSX.Element {
+  const { t } = useI18n();
+  const { domain } = useParams<{ domain: string }>();
+  const next = useNextStepMutation();
+  const submit = useSubmitAnswerMutation();
+  const started = useRef<string | undefined>(undefined);
+
+  const load = (): void => {
+    submit.reset();
+    next.mutate(domain);
+  };
+
+  useEffect(() => {
+    if (domain === undefined || started.current === domain) return;
+    started.current = domain;
+    next.mutate(domain);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [domain]);
+
+  const step = next.data;
+  const presentation = step?.presentation;
+  const activityId = step?.activity?.activity_id;
+  const back = (
+    <Link to="/app/explore" className={buttonClasses('secondary')}>
+      {t('learn.backToExplore')}
+    </Link>
+  );
+
+  let body: React.JSX.Element;
+  if (next.isError || submit.isError) {
+    body = <ErrorBanner message={t('learn.error')} retryable onRetry={submit.isError ? () => submit.reset() : load} />;
+  } else if (presentation === undefined) {
+    body = <Spinner label={t('learn.loading')} />;
+  } else if (presentation.kind === 'unavailable') {
+    body = <EmptyState title={t('learn.unavailable')} description={presentation.reason} action={back} />;
+  } else if (presentation.kind === 'question') {
+    body = (
+      <>
+        {submit.data === undefined ? (
+          <QuestionView
+            presentation={presentation}
+            onSubmit={(response) => {
+              if (activityId !== undefined) submit.mutate({ activityId, response });
+            }}
+          />
+        ) : (
+          <>
+            <FeedbackPanel result={submit.data} />
+            <div>
+              <Button onClick={load}>{t('learn.next')}</Button>
+            </div>
+          </>
+        )}
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {presentation.kind === 'explanation' ? (
+          <ExplanationView presentation={presentation} />
+        ) : (
+          <WorkedExampleView presentation={presentation} />
+        )}
+        <div>
+          <Button onClick={load}>{t('learn.continue')}</Button>
+        </div>
+      </>
+    );
+  }
+
+  const context = step?.activity?.context;
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-h2 text-foreground">{domain}</h1>
+        {context?.unit_title ? <Badge>{context.unit_title}</Badge> : null}
+      </div>
+      {next.isPending || submit.isPending ? <Spinner label={t('learn.loading')} /> : <div className="flex flex-col gap-5">{body}</div>}
+    </div>
+  );
+}

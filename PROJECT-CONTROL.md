@@ -121,13 +121,13 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E2.2 | Explore | `DomainCard` component | E2.1 | DONE | 2026-10-13 |
 | E2.3 | Explore | `ExplorePage` + route | E2.2, E1.2 | DONE | 2026-10-13 |
 | E2.4 | Explore | Persian coverage test for Explore | E2.3 | DONE | 2026-10-13 |
-| E3.1 | Learn | i18n keys for the learning session | E1.5 | TODO | |
-| E3.2 | Learn | `ExplanationView` + `WorkedExampleView` | E3.1 | TODO | |
-| E3.3 | Learn | `QuestionView` | E3.1 | TODO | |
-| E3.4 | Learn | `FeedbackPanel` | E3.1 | TODO | |
-| E3.5 | Learn | `LearnPage` state machine + route | E3.2, E3.3, E3.4 | TODO | |
-| E3.6 | Learn | Entry points from dashboard and Explore | E3.5, E2.3 | TODO | |
-| E3.7 | Learn | Persian coverage + full-cycle test | E3.6 | TODO | |
+| E3.1 | Learn | i18n keys for the learning session | E1.5 | DONE | |
+| E3.2 | Learn | `ExplanationView` + `WorkedExampleView` | E3.1 | DONE | |
+| E3.3 | Learn | `QuestionView` | E3.1 | DONE | |
+| E3.4 | Learn | `FeedbackPanel` | E3.1 | DONE | |
+| E3.5 | Learn | `LearnPage` state machine + route | E3.2, E3.3, E3.4 | DONE | |
+| E3.6 | Learn | Entry points from dashboard and Explore | E3.5, E2.3 | DONE | |
+| E3.7 | Learn | Persian coverage + full-cycle test | E3.6 | DONE | |
 | E4.1 | Placement | Placement mode banner in `LearnPage` | E3.5 | TODO | |
 | E4.2 | Placement | `PlacementSummary` | E4.1 | TODO | |
 | E4.3 | Placement | Placement tests (en + fa) | E4.2 | TODO | |

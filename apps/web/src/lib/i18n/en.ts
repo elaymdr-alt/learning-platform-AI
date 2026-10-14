@@ -225,6 +225,14 @@ export const en = {
   'learn.yourAnswer': 'Your answer',
   'learn.yourAnswerWasCorrect': 'Your answer was correct.',
   'learn.yourAnswerWasIncorrect': 'Your answer was not correct.',
+  'learn.backToExplore': 'Back to Explore',
+  'learn.error': 'Something went wrong. Please try again.',
+  'learn.loading': 'Preparing your next step…',
+  'learn.unavailable': 'Nothing to study right now',
+  'learn.next': 'Next',
+  'learn.continue': 'Continue',
+  'learn.expectedAnswer': 'Expected answer',
+  'learn.unitCompleted': 'Unit completed',
 } as const;
 
 export type MessageKey = keyof typeof en;

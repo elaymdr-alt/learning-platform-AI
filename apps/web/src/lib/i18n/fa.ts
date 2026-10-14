@@ -222,4 +222,12 @@ export const fa: Messages = {
   'learn.yourAnswer': 'پاسخ شما',
   'learn.yourAnswerWasCorrect': 'پاسخ شما درست بود.',
   'learn.yourAnswerWasIncorrect': 'پاسخ شما درست نبود.',
+  'learn.backToExplore': 'بازگشت به کاوش',
+  'learn.error': 'مشکلی پیش آمد. دوباره تلاش کنید.',
+  'learn.loading': 'در حال آماده‌سازی گام بعدی…',
+  'learn.unavailable': 'فعلاً چیزی برای مطالعه نیست',
+  'learn.next': 'بعدی',
+  'learn.continue': 'ادامه',
+  'learn.expectedAnswer': 'پاسخ مورد انتظار',
+  'learn.unitCompleted': 'درس تمام شد',
 };

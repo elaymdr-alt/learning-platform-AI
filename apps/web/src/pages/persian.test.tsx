@@ -224,7 +224,7 @@ describe('pages in Persian', () => {
 
     render(
       <QueryClientProvider client={client}>
-        <DashboardPage />
+        <MemoryRouter><DashboardPage /></MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -252,7 +252,7 @@ describe('pages in Persian', () => {
 
     render(
       <QueryClientProvider client={client}>
-        <DashboardPage />
+        <MemoryRouter><DashboardPage /></MemoryRouter>
       </QueryClientProvider>,
     );
 

@@ -1,5 +1,8 @@
 import type { CSSProperties } from 'react';
 
+import { Link } from 'react-router-dom';
+
+import { buttonClasses } from './Button.js';
 import { Card } from '../components/Card.js';
 import { useI18n } from '../lib/i18n/index.js';
 import type { DomainState } from '../lib/queries.js';
@@ -61,6 +64,9 @@ export function MasteryCard({ domain, className, style }: MasteryCardProps): Rea
   return (
     <Card className={className} style={style}>
       <h3 className="font-heading text-h3 text-foreground">{label('domain', domain.domain_slug)}</h3>
+      <Link to={`/app/learn/${domain.domain_slug}`} className={`${buttonClasses('secondary')} mt-3`}>
+        {t('explore.continue')}
+      </Link>
 
       <dl className="mt-4 space-y-4">
         {(
