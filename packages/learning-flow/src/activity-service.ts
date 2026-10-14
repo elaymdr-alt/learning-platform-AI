@@ -517,6 +517,60 @@ export class LearningFlowService {
   }
 
   /**
+   * What a mentor needs to explain a missed question: the skill, the stem, the
+   * expected answer and the authored material. Read-only: it never changes
+   * activity, evidence or learner state.
+   */
+  public async explainContext(
+    learnerId: string,
+    activityId: string,
+  ): Promise<
+    Result<{
+      readonly skill_id: string;
+      readonly prompt: string;
+      readonly expected_answer: string;
+      readonly material: {
+        readonly explanation: string;
+        readonly key_points: readonly string[];
+        readonly misconception_hint: string;
+      } | null;
+    }>
+  > {
+    const activity = await this.deps.store.activities.get(activityId);
+    if (activity === undefined) return { ok: false, error: notFound('activity', activityId) };
+    if (activity.learner_id !== learnerId) return { ok: false, error: conflict('activity belongs to a different learner') };
+    if (activity.content_ref === null || !activity.content_ref.startsWith('qvr_')) {
+      return {
+        ok: false,
+        error: lpaError('VALIDATION_FAILED', 'this activity carries material, not a question', { retryable: false }),
+      };
+    }
+    const version = await this.deps.store.questions.getVersion(activity.content_ref);
+    if (version === undefined) return { ok: false, error: notFound('question version', activity.content_ref) };
+    const question = await this.deps.store.questions.getQuestion(version.question_id);
+    if (question === undefined) return { ok: false, error: notFound('question', version.question_id) };
+    const skillId = this.library.skillForObjective(question.objective_id);
+    if (skillId === undefined) return { ok: false, error: notFound('skill for objective', question.objective_id) };
+    const material = this.library.material(skillId);
+    return {
+      ok: true,
+      value: {
+        skill_id: skillId,
+        prompt: version.prompt,
+        expected_answer: version.expected_answer,
+        material:
+          material === undefined
+            ? null
+            : {
+                explanation: material.explanation,
+                key_points: material.key_points,
+                misconception_hint: material.misconception_hint,
+              },
+      },
+    };
+  }
+
+  /**
    * Records an answer: score → evidence → canonical state → feedback.
    *
    * The answer never becomes state directly. It becomes an evidence record, and

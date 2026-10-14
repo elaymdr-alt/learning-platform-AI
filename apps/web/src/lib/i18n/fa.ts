@@ -242,4 +242,10 @@ export const fa: Messages = {
   'placement.summaryTitle': 'نقطه‌ی شروع شما',
   'placement.summaryBody': 'مسیر شما از همین‌جا که نشان دادید شروع می‌شود.',
   'placement.viewProgress': 'دیدن پیشرفت',
+  'mentor.explain': 'این را توضیح بده',
+  'mentor.thinking': 'در حال فکر کردن…',
+  'mentor.sourceModel': 'توضیح هوش مصنوعی — نکته‌های مهم را بررسی کنید',
+  'mentor.sourceStandard': 'توضیح استاندارد',
+  'mentor.error': 'الان نمی‌توان توضیح گرفت.',
+  'mentor.privacy': 'فقط پاسخ کوتاه شما و متن درس ارسال می‌شود. مدل‌های رایگان ممکن است داده‌ی دریافتی را نگه دارند.',
 };

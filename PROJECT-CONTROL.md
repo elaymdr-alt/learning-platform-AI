@@ -137,10 +137,10 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E5.4 | Journal | `JournalTimeline` component | E5.3 | DONE | |
 | E5.5 | Journal | `ProgressPage` replaces the coming-soon route | E5.4 | DONE | |
 | E5.6 | Journal | Persian coverage for Progress | E5.5 | DONE | |
-| E6.1 | AI mentor | Backend `explain` service (gateway + deterministic fallback) | — | TODO | |
-| E6.2 | AI mentor | Backend route `POST …/activities/{id}/explain` | E6.1 | TODO | |
-| E6.3 | AI mentor | Web hook + "Explain this" in `FeedbackPanel` | E6.2, E3.4 | TODO | |
-| E6.4 | AI mentor | Docs: ADR-0012 mentor guardrails | E6.3 | TODO | |
+| E6.1 | AI mentor | Backend `explain` service (gateway + deterministic fallback) | — | DONE | |
+| E6.2 | AI mentor | Backend route `POST …/activities/{id}/explain` | E6.1 | DONE | |
+| E6.3 | AI mentor | Web hook + "Explain this" in `FeedbackPanel` | E6.2, E3.4 | DONE | |
+| E6.4 | AI mentor | Docs: ADR-0012 mentor guardrails | E6.3 | DONE | |
 | E7.1 | Content | Persian content design note (scorer + tokeniser) | — | OWNER | |
 | E7.2 | Content | Hand-write `programming-and-algorithms` | — | TODO | |
 | E7.3 | Content | Hand-write `data-science` | — | TODO | |

@@ -458,3 +458,23 @@ export function useJournalQuery(limit = 30) {
     enabled: learnerId !== undefined,
   });
 }
+
+
+/** The mentor reply: model text or the standard authored explanation. */
+export interface MentorExplanation {
+  readonly text: string;
+  readonly source: 'model' | 'deterministic';
+  readonly degraded: boolean;
+}
+
+/** `POST …/activities/{id}/explain` — never changes learner state, so nothing is invalidated. */
+export function useExplainMutation() {
+  const learnerId = currentLearnerId();
+  return useMutation({
+    mutationFn: ({ activityId, response }: { readonly activityId: string; readonly response: string }) =>
+      apiFetch<MentorExplanation>(`/v1/learners/${learnerId}/activities/${encodeURIComponent(activityId)}/explain`, {
+        method: 'POST',
+        body: JSON.stringify({ response }),
+      }),
+  });
+}

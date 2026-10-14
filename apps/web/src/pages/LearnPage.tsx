@@ -79,7 +79,7 @@ export function LearnPage(): React.JSX.Element {
           />
         ) : (
           <>
-            <FeedbackPanel result={submit.data} />
+            <FeedbackPanel result={submit.data} activityId={activityId} response={submit.variables?.response} />
             <div>
               <Button onClick={load}>{t('learn.next')}</Button>
             </div>

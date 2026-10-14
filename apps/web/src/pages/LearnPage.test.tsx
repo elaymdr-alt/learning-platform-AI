@@ -105,4 +105,24 @@ describe('LearnPage', () => {
     expect(screen.queryByText('Finding your starting point')).toBeNull();
     expect(screen.getByText('Your starting point')).toBeTruthy();
   });
+
+  it('offers an AI explanation after a wrong answer, with the standard fallback label', async () => {
+    const wrong = { ...answer, feedback: { ...answer.feedback, correctness: 'incorrect' } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input) => {
+        const url = String(input);
+        if (url.includes('/explain')) return json({ text: 'Order matters.', source: 'deterministic', degraded: false });
+        if (url.includes('/answer')) return json(wrong);
+        return json(question);
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByLabelText('3'));
+    await user.click(screen.getByRole('button', { name: 'Check answer' }));
+    await user.click(await screen.findByRole('button', { name: 'Explain with AI mentor' }));
+    expect(await screen.findByText('Order matters.')).toBeTruthy();
+    expect(screen.getByText('Standard explanation')).toBeTruthy();
+  });
 });

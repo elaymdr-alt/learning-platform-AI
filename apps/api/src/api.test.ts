@@ -122,6 +122,15 @@ describe('the closed learning loop over HTTP', () => {
     expect(decisions.map((entry) => entry.decision_id)).toContain(decision.decision_id);
   });
 
+  it('validates the explain route: body required, unknown activity is 404', async () => {
+    const url = `${baseUrl}/v1/learners/${LEARNER}/activities/act_missing/explain`;
+    const headers = { ...auth(), 'content-type': 'application/json' };
+    const bad = await fetch(url, { method: 'POST', headers, body: '{}' });
+    expect(bad.status).toBe(400);
+    const missing = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ response: 'x' }) });
+    expect(missing.status).toBe(404);
+  });
+
   it('rejects duplicate evidence with a conflict instead of double-counting', async () => {
     const response = await postEvidence(makeEvidence());
     expect(response.status).toBe(409);

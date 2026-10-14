@@ -245,6 +245,12 @@ export const en = {
   'placement.summaryTitle': 'Your starting point',
   'placement.summaryBody': 'Your path now starts from what you showed us.',
   'placement.viewProgress': 'See your progress',
+  'mentor.explain': 'Explain this',
+  'mentor.thinking': 'Thinking…',
+  'mentor.sourceModel': 'AI explanation — check important facts',
+  'mentor.sourceStandard': 'Standard explanation',
+  'mentor.error': 'Could not get an explanation right now.',
+  'mentor.privacy': 'Only your short answer and the course text are sent. Free AI models may keep what they receive.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -11,6 +11,7 @@ import type { DataStore, UnitOfWork } from '@lpa/persistence';
 import type { PlatformConfig } from '@lpa/platform';
 import { isErr, newId, type Clock, type ErrorCode, type IdPrefix, type LpaError, type Result } from '@lpa/shared-kernel';
 
+import type { MentorService } from './mentor.js';
 import { SessionRegistry, toSseFrame } from './streaming.js';
 
 /**
@@ -33,6 +34,7 @@ export interface AppDependencies {
   /** Optional: without it every decision runs on the baseline policy. */
   readonly experiments?: ExperimentationService;
   readonly flowService?: LearningFlowService;
+  readonly mentor?: MentorService;
   readonly clock: Clock;
   readonly idGenerator?: (prefix: IdPrefix) => string;
   readonly logger: Logger;
@@ -517,6 +519,37 @@ async function flowRoutes(
       status: 200,
       body: { decision, activity: started.value.started, presentation: started.value.started.presentation },
     };
+  }
+
+  const explainMatch = /^\/activities\/([^/]+)\/explain$/.exec(suffix);
+  if (method === 'POST' && explainMatch !== null) {
+    const body = await readJson(req);
+    if (isErr(body) || typeof body.value.response !== 'string') {
+      return {
+        status: 400,
+        body: {
+          error: { code: 'VALIDATION_FAILED' as ErrorCode, message: 'response (string) is required', retryable: false },
+        },
+      };
+    }
+    const context = await flow.explainContext(learnerId, decodeURIComponent(explainMatch[1] as string));
+    if (isErr(context)) return { status: statusFor(context.error), body: { error: context.error } };
+    if (deps.mentor === undefined) {
+      return {
+        status: 501,
+        body: { error: { code: 'NOT_IMPLEMENTED' as ErrorCode, message: 'mentor is not wired', retryable: false } },
+      };
+    }
+    const explained = await deps.mentor.explain({
+      learnerId,
+      prompt: context.value.prompt,
+      expectedAnswer: context.value.expected_answer,
+      response: body.value.response,
+      material: context.value.material,
+    });
+    return isErr(explained)
+      ? { status: statusFor(explained.error), body: { error: explained.error } }
+      : { status: 200, body: explained.value };
   }
 
   const answerMatch = /^\/activities\/([^/]+)\/answer$/.exec(suffix);
