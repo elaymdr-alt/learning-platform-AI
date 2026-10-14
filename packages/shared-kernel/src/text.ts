@@ -27,10 +27,22 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
   'by',
 ]);
 
+/**
+ * Lower-cases and strips punctuation. Persian is kept and unified: Arabic yeh/kaf
+ * become Persian ی/ک, diacritics and tatweel are dropped, the zero-width non-joiner
+ * becomes a space and Persian/Arabic digits become Latin, so an answer typed on any
+ * keyboard scores the same.
+ */
 export function normalise(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[يى]/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/‌/g, ' ')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[^a-z0-9ء-غف-يپچژکگی\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

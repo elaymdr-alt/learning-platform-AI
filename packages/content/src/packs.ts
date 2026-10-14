@@ -2,6 +2,8 @@ import { materialisePack, type MaterialisedPack } from './materialise.js';
 import { AUTHORED_COURSES } from './courses/index.js';
 import { mathematicsPack } from './mathematics.js';
 import { pythonPack } from './python.js';
+import { FA_OVERLAYS } from './fa/index.js';
+import { applyOverlay } from './fa/overlay.js';
 import type { ContentPack } from './types.js';
 
 /**
@@ -15,7 +17,12 @@ import type { ContentPack } from './types.js';
 
 
 /** One hand-written pack per domain (34 domains). */
-export const CONTENT_PACKS: readonly ContentPack[] = [pythonPack, mathematicsPack, ...AUTHORED_COURSES];
+export const ENGLISH_PACKS: readonly ContentPack[] = [pythonPack, mathematicsPack, ...AUTHORED_COURSES];
+
+/** The personal install is Persian-first: a translated pack replaces its English original. */
+export const CONTENT_PACKS: readonly ContentPack[] = ENGLISH_PACKS.map((pack) =>
+  applyOverlay(pack, FA_OVERLAYS.find((overlay) => overlay.domain_slug === pack.domain_slug)),
+);
 
 export const MATERIALISED_PACKS: readonly MaterialisedPack[] = CONTENT_PACKS.map(materialisePack);
 
