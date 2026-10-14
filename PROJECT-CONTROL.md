@@ -174,7 +174,7 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E8.5 | Hardening | One icon library | — | DONE | |
 | E8.6 | Hardening | Root cleanup: specs and old reports | — | DONE | |
 | E8.7 | Hardening | Refresh `docs/phase-status.md` | E6.4 | TODO | |
-| E9.1 | Guardian | Worker job: missed-learning detection (records only) | E5.1 | TODO | |
+| E9.1 | Guardian | Worker job: missed-learning detection (records only) | E5.1 | DONE | |
 | E9.2 | Guardian | Notification delivery (email) | E9.1 | OWNER | |
 
 ## 6. BLOCKED / NEEDS OWNER

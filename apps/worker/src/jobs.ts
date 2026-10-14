@@ -97,6 +97,11 @@ export function buildJobs(deps: JobDependencies): readonly Job[] {
       run: () => runDataLifecycleScan(deps),
     },
     {
+      name: 'detect_missed_learning',
+      schedule_hint: 'daily',
+      run: () => runMissedLearningDetection(deps),
+    },
+    {
       name: 'workflow_recovery',
       schedule_hint: 'on startup and every 5 minutes',
       run: () => runWorkflowRecovery(deps),
@@ -448,4 +453,53 @@ function skillMastery(
     if (skill !== undefined) return skill.mastery;
   }
   return 0;
+}
+
+/** A learner with no evidence for this long is recorded as inactive. */
+export const MISSED_LEARNING_DAYS = 3;
+
+/**
+ * Records `LearnerInactivityDetected` for every learner whose newest evidence
+ * is older than `MISSED_LEARNING_DAYS` (or who never produced any).
+ *
+ * It only writes a fact; nothing is sent to the learner (delivery is an owner
+ * decision, ADR-0006). Idempotent per learner per UTC day: a second run on the
+ * same day finds the record and adds nothing.
+ */
+export async function runMissedLearningDetection(deps: JobDependencies): Promise<JobReport> {
+  const now = deps.clock.now();
+  const cutoff = now.getTime() - MISSED_LEARNING_DAYS * 24 * 60 * 60 * 1000;
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const learners = await deps.store.learnerStates.listLearnerIds();
+  let recorded = 0;
+
+  for (const learnerId of learners) {
+    const [latest] = await deps.store.evidence.listByLearner(learnerId, { limit: 1 });
+    const lastSeen = latest === undefined ? undefined : latest.observed_at;
+    if (lastSeen !== undefined && new Date(lastSeen).getTime() >= cutoff) continue;
+
+    const already = await deps.store.events.read({
+      learner_id: learnerId,
+      event_type: 'LearnerInactivityDetected',
+      since: dayStart,
+    });
+    if (already.length > 0) continue;
+
+    await deps.store.events.append([
+      createDomainEvent(
+        {
+          event_type: 'LearnerInactivityDetected',
+          aggregate_type: 'LearnerState',
+          aggregate_id: learnerId,
+          payload: { last_evidence_at: lastSeen ?? null, threshold_days: MISSED_LEARNING_DAYS },
+          producer: 'worker',
+          learner_id: learnerId,
+        },
+        { clock: deps.clock, idGenerator: deps.idGenerator },
+      ),
+    ]);
+    recorded += 1;
+  }
+
+  return report('detect_missed_learning', 'ok', learners.length, { learners: learners.length, recorded }, deps.clock);
 }

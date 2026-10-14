@@ -5,7 +5,7 @@ import { isErr } from '@lpa/shared-kernel';
 import type { DataLifecyclePolicy } from '@lpa/contracts';
 import { FIXTURE_IDS, makeEvidence, makeLearnerState, makeWorkflowInstance } from '@lpa/test-support';
 
-import { buildJobs, runCostAggregation, runDataLifecycleScan, runDecisionOutcomeEvaluation, runDecisionQualityMetrics, runEvaluationRun, runRetentionScan, runWorkflowRecovery, type JobDependencies } from './jobs.js';
+import { buildJobs, runCostAggregation, runDataLifecycleScan, runDecisionOutcomeEvaluation, runDecisionQualityMetrics, runEvaluationRun, runMissedLearningDetection, runRetentionScan, runWorkflowRecovery, type JobDependencies } from './jobs.js';
 import { composeWorker } from './wiring.js';
 
 /**
@@ -342,6 +342,28 @@ describe('workflow_recovery job (phase 12 §17)', () => {
   });
 });
 
+describe('detect_missed_learning job', () => {
+  it('records inactivity once per day for a learner with old evidence', async () => {
+    const jobDeps = await deps();
+    await jobDeps.stateService.ingestEvidence(makeEvidence({ observed_at: AGED_EVIDENCE }));
+
+    const first = await runMissedLearningDetection(jobDeps);
+    expect(first.details['recorded']).toBe(1);
+    const second = await runMissedLearningDetection(jobDeps);
+    expect(second.details['recorded']).toBe(0);
+
+    const events = await jobDeps.store.events.read({ event_type: 'LearnerInactivityDetected' });
+    expect(events).toHaveLength(1);
+  });
+
+  it('records nothing for a learner who studied today', async () => {
+    const jobDeps = await deps();
+    await jobDeps.stateService.ingestEvidence(makeEvidence({ observed_at: jobDeps.clock.now().toISOString() }));
+    const run = await runMissedLearningDetection(jobDeps);
+    expect(run.details['recorded']).toBe(0);
+  });
+});
+
 describe('job scheduling surface', () => {
   it('exposes the scheduled jobs with named reports', async () => {
     const jobDeps = await deps();
@@ -353,6 +375,7 @@ describe('job scheduling surface', () => {
       'evaluation_run',
       'decision_quality_metrics',
       'data_lifecycle_scan',
+      'detect_missed_learning',
       'workflow_recovery',
     ]);
 
@@ -361,7 +384,7 @@ describe('job scheduling surface', () => {
     expect(report?.ran_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     // The recovery sweep is a real scheduled job, not a declaration.
-    const recovery = await jobs[6]?.run();
+    const recovery = await jobs[7]?.run();
     expect(recovery?.job).toBe('workflow_recovery');
     expect(recovery?.status).toBe('ok');
   });
