@@ -1,6 +1,6 @@
 # Phase status and requirement traceability
 
-Every phase document in the repository root (`sub-doc-phase01` … `sub-doc-phase13`)
+Every phase document (`docs/archive/sub-docs/sub-doc-phase01` … `sub-doc-phase13`)
 is a specification. This file records, for each phase, what is implemented today,
 where it lives, and which test proves it.
 
@@ -9,6 +9,23 @@ exists, behaviour is deliberately stubbed) · **Deferred** (awaiting approval, s
 `docs/adr/ADR-0006`).
 
 Run `npm run verify` to reproduce every claim below.
+
+---
+
+## Product surface as of 2026-10-14
+
+| Capability | Status | Where |
+|---|---|---|
+| Bilingual UI (English/Persian, RTL, Vazirmatn) | Implemented | `apps/web/src/lib/i18n/` |
+| Explore catalogue and enrolment | Implemented | `pages/ExplorePage.tsx` |
+| Learning session (material, questions, feedback, placement banner) | Implemented | `pages/LearnPage.tsx` |
+| Progress page and decision journal | Implemented | `pages/ProgressPage.tsx`, `GET /v1/learners/{id}/decisions` |
+| AI mentor "Explain this" with deterministic fallback, rate-limited | Implemented | `apps/api/src/mentor.ts`, ADR-0012 |
+| Free model provider (9router, `learning` combo) behind the approval gate | Implemented | ADR-0011 |
+| Login/signup throttle (in-process) | Implemented | `apps/api/src/app.ts` |
+| Missed-learning detection (record only, no delivery) | Implemented | `apps/worker/src/jobs.ts` |
+| Course content: 34 domains; 14 hand-written (AI x7, Python, Git, databases, programming, data science, web) and 20 machine drafts awaiting review | Implemented / drafts | `packages/content/src/` |
+| Notification delivery, Persian course content/scoring | Owner decision | `PROJECT-CONTROL.md` |
 
 ---
 

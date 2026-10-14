@@ -142,14 +142,14 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E6.3 | AI mentor | Web hook + "Explain this" in `FeedbackPanel` | E6.2, E3.4 | DONE | |
 | E6.4 | AI mentor | Docs: ADR-0012 mentor guardrails | E6.3 | DONE | |
 | E7.1 | Content | Persian content design note (scorer + tokeniser) | — | OWNER | |
-| E7.2 | Content | Hand-write `programming-and-algorithms` | — | TODO | |
-| E7.3 | Content | Hand-write `data-science` | — | TODO | |
-| E7.4 | Content | Hand-write `git-and-github` | — | TODO | |
+| E7.2 | Content | Hand-write `programming-and-algorithms` | — | DONE | |
+| E7.3 | Content | Hand-write `data-science` | — | DONE | |
+| E7.4 | Content | Hand-write `git-and-github` | — | DONE | |
 | E7.5 | Content | Hand-write `software-architecture` | — | TODO | |
 | E7.6 | Content | Hand-write `system-design` | — | TODO | |
-| E7.7 | Content | Hand-write `databases` | — | TODO | |
+| E7.7 | Content | Hand-write `databases` | — | DONE | |
 | E7.8 | Content | Hand-write `backend-and-api` | — | TODO | |
-| E7.9 | Content | Hand-write `web-development` | — | TODO | |
+| E7.9 | Content | Hand-write `web-development` | — | DONE | |
 | E7.10 | Content | Hand-write `frontend` | — | TODO | |
 | E7.11 | Content | Hand-write `data-engineering` | — | TODO | |
 | E7.12 | Content | Hand-write `linux` | — | TODO | |
@@ -173,7 +173,7 @@ Status: `TODO` | `DONE` | `BLOCKED` | `OWNER` (needs an owner decision; skip unt
 | E8.4 | Hardening | Route-level code splitting + auth-store import fix | — | DONE | |
 | E8.5 | Hardening | One icon library | — | DONE | |
 | E8.6 | Hardening | Root cleanup: specs and old reports | — | DONE | |
-| E8.7 | Hardening | Refresh `docs/phase-status.md` | E6.4 | TODO | |
+| E8.7 | Hardening | Refresh `docs/phase-status.md` | E6.4 | DONE | |
 | E9.1 | Guardian | Worker job: missed-learning detection (records only) | E5.1 | DONE | |
 | E9.2 | Guardian | Notification delivery (email) | E9.1 | OWNER | |
 
