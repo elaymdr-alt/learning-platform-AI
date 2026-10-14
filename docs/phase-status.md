@@ -24,7 +24,7 @@ Run `npm run verify` to reproduce every claim below.
 | Free model provider (9router, `learning` combo) behind the approval gate | Implemented | ADR-0011 |
 | Login/signup throttle (in-process) | Implemented | `apps/api/src/app.ts` |
 | Missed-learning detection (record only, no delivery) | Implemented | `apps/worker/src/jobs.ts` |
-| Course content: 34 domains; 14 hand-written (AI x7, Python, Git, databases, programming, data science, web) and 20 machine drafts awaiting review | Implemented / drafts | `packages/content/src/` |
+| Course content: 34 domains; all 34 hand-written (AI x7, Python, mathematics and 25 more) | Implemented / drafts | `packages/content/src/` |
 | Notification delivery, Persian course content/scoring | Owner decision | `PROJECT-CONTROL.md` |
 
 ---

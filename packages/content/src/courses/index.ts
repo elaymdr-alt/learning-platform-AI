@@ -1,4 +1,15 @@
 import type { ContentPack } from '../types.js';
+import { financialLiteracyCourse } from './financial-literacy.js';
+import { businessAndEntrepreneurshipCourse } from './business-and-entrepreneurship.js';
+import { communicationSkillsCourse } from './communication-skills.js';
+import { productivityAndTimeManagementCourse } from './productivity-and-time-management.js';
+import { technicalEnglishCourse } from './technical-english.js';
+import { researchAndPaperReadingCourse } from './research-and-paper-reading.js';
+import { researchAndLearningSkillsCourse } from './research-and-learning-skills.js';
+import { criticalThinkingCourse } from './critical-thinking.js';
+import { problemSolvingCourse } from './problem-solving.js';
+import { dataEngineeringCourse } from './data-engineering.js';
+import { systemDesignCourse } from './system-design.js';
 import { softwareArchitectureCourse } from './software-architecture.js';
 import { cloudComputingCourse } from './cloud-computing.js';
 import { dockerAndKubernetesCourse } from './docker-and-kubernetes.js';
@@ -50,4 +61,15 @@ export const AUTHORED_COURSES: readonly ContentPack[] = [
   dockerAndKubernetesCourse,
   cloudComputingCourse,
   softwareArchitectureCourse,
+  systemDesignCourse,
+  dataEngineeringCourse,
+  problemSolvingCourse,
+  criticalThinkingCourse,
+  researchAndLearningSkillsCourse,
+  researchAndPaperReadingCourse,
+  technicalEnglishCourse,
+  productivityAndTimeManagementCourse,
+  communicationSkillsCourse,
+  businessAndEntrepreneurshipCourse,
+  financialLiteracyCourse,
 ];
