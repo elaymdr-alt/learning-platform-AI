@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AppShell } from './AppShell.js';
 
-const NAV_LABELS = ['Explore', 'My Learning', 'AI Tutor', 'Progress'] as const;
+const NAV_LABELS = ['Today', 'Practice', 'AI Tutor', 'Assessor', 'My Learning', 'Explore', 'Progress'] as const;
 
 describe('AppShell', () => {
   it('renders every nav item from the reference structure', () => {

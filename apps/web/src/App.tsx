@@ -2,17 +2,20 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell.js';
-import { useI18n } from './lib/i18n/index.js';
 
-const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage.js').then((m) => ({ default: m.ComingSoonPage })));
 const ExplorePage = lazy(() => import('./pages/ExplorePage.js').then((m) => ({ default: m.ExplorePage })));
+const TodayPage = lazy(() => import('./pages/TodayPage.js').then((m) => ({ default: m.TodayPage })));
+const PracticePage = lazy(() => import('./pages/PracticePage.js').then((m) => ({ default: m.PracticePage })));
+const ExercisePage = lazy(() => import('./pages/ExercisePage.js').then((m) => ({ default: m.ExercisePage })));
+const TutorPage = lazy(() => import('./pages/TutorPage.js').then((m) => ({ default: m.TutorPage })));
+const CoachPage = lazy(() => import('./pages/CoachPage.js').then((m) => ({ default: m.CoachPage })));
 const ProgressPage = lazy(() => import('./pages/ProgressPage.js').then((m) => ({ default: m.ProgressPage })));
 const LearnPage = lazy(() => import('./pages/LearnPage.js').then((m) => ({ default: m.LearnPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.js').then((m) => ({ default: m.DashboardPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
 
 /** Where a signed-in user belongs, and where an unauthenticated one does not. */
-const AUTHENTICATED_HOME = '/app/dashboard';
+const AUTHENTICATED_HOME = '/app/today';
 
 /**
  * The `*` fallback: send the user wherever their session puts them.
@@ -37,13 +40,12 @@ function RootRedirect(): React.JSX.Element {
  *
  * `/app/learning` exists because the nav item links to it: in this phase
  * "My Learning" *is* the dashboard, so it redirects rather than duplicating it.
- * The four spec-deferred routes render `ComingSoonPage` instead of 404ing,
+ * Home is `/app/today`, the daily plan. Deferred sections render `ComingSoonPage` instead of 404ing,
  * because a nav item that leads nowhere reads as a broken build. The three
  * utility pages (profile, settings, pricing) are the premium-layer additions:
  * real routes, real content, same protected shell.
  */
 export function App(): React.JSX.Element {
-  const { t } = useI18n();
 
   return (
     <BrowserRouter>
@@ -54,11 +56,15 @@ export function App(): React.JSX.Element {
               <AppShell>
                 <Suspense fallback={null}>
                 <Routes>
+                  <Route path="today" element={<TodayPage />} />
+                  <Route path="practice" element={<PracticePage />} />
+                  <Route path="practice/:id" element={<ExercisePage />} />
+                  <Route path="coach" element={<CoachPage />} />
                   <Route path="dashboard" element={<DashboardPage />} />
-                  <Route path="learning" element={<Navigate to={AUTHENTICATED_HOME} replace />} />
+                  <Route path="learning" element={<Navigate to="/app/dashboard" replace />} />
                   <Route path="explore" element={<ExplorePage />} />
                   <Route path="learn/:domain" element={<LearnPage />} />
-                  <Route path="tutor" element={<ComingSoonPage title={t('nav.tutor')} />} />
+                  <Route path="tutor" element={<TutorPage />} />
                   <Route path="progress" element={<ProgressPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="*" element={<Navigate to={AUTHENTICATED_HOME} replace />} />

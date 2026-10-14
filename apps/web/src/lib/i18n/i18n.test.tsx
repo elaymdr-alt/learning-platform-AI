@@ -105,7 +105,7 @@ describe('translate', () => {
 
 describe('language selection', () => {
   it('has English as the default and Persian as right-to-left', () => {
-    expect(DEFAULT_LANGUAGE).toBe('en');
+    expect(DEFAULT_LANGUAGE).toBe('fa');
     expect(directionOf('en')).toBe('ltr');
     expect(directionOf('fa')).toBe('rtl');
   });
@@ -134,23 +134,18 @@ describe('language selection', () => {
     expect(document.documentElement.dir).toBe('ltr');
   });
 
-  it('prefers a stored choice, then a Persian browser, then English', () => {
-    expect(detectLanguage()).toBe('en');
-
-    const browser = vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('fa-IR');
+  it('prefers a stored choice, then defaults to Persian', () => {
     expect(detectLanguage()).toBe('fa');
 
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
     expect(detectLanguage()).toBe('en');
-
-    browser.mockRestore();
   });
 
   it('ignores a garbage stored value', () => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'klingon');
 
     expect(readStoredLanguage()).toBeUndefined();
-    expect(detectLanguage()).toBe('en');
+    expect(detectLanguage()).toBe('fa');
   });
 
   it('survives storage that refuses to be read or written', () => {

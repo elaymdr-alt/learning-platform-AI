@@ -1,3 +1,6 @@
+import { CodeIcon } from '@phosphor-icons/react/Code';
+import { SunIcon } from '@phosphor-icons/react/Sun';
+import { TargetIcon } from '@phosphor-icons/react/Target';
 import { BookOpenIcon } from '@phosphor-icons/react/BookOpen';
 import { BrainIcon } from '@phosphor-icons/react/Brain';
 import { ChartLineUpIcon } from '@phosphor-icons/react/ChartLineUp';
@@ -31,9 +34,12 @@ interface NavItem {
  * learner's one and only course list.
  */
 const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/app/explore', labelKey: 'nav.explore', icon: HouseIcon },
-  { to: '/app/learning', labelKey: 'nav.learning', icon: BookOpenIcon },
+  { to: '/app/today', labelKey: 'nav.today', icon: SunIcon },
+  { to: '/app/practice', labelKey: 'nav.practice', icon: CodeIcon },
   { to: '/app/tutor', labelKey: 'nav.tutor', icon: BrainIcon },
+  { to: '/app/coach', labelKey: 'nav.coach', icon: TargetIcon },
+  { to: '/app/learning', labelKey: 'nav.learning', icon: BookOpenIcon },
+  { to: '/app/explore', labelKey: 'nav.explore', icon: HouseIcon },
   { to: '/app/progress', labelKey: 'nav.progress', icon: ChartLineUpIcon },
 ];
 

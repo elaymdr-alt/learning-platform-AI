@@ -139,6 +139,12 @@ to whatever the browser picks. When the interface language is Persian (`<html la
   calendar with Latin digits.
 - The signed-out pages (login, sign-up) are English-only and always render LTR.
 
+### Code
+
+Source code (the practice editor, results, solutions) uses the platform monospace stack through
+Tailwind's built-in `font-mono` utility, always `dir="ltr"`, at `text-sm` with relaxed leading,
+on `bg-muted`. No custom code font is loaded.
+
 ## Spacing & radius
 
 Density 6/10 (dashboard-leaning, denser than a marketing page but not a data-grid app):

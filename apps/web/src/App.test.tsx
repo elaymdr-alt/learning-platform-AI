@@ -23,7 +23,11 @@ function jsonResponse(body: unknown, status = 200): Response {
 function stubEmptyLearner(): void {
   const fetchMock = vi
     .fn<typeof fetch>()
-    .mockImplementation(async () => jsonResponse({ state: { domains: {} }, evidence: [] }));
+    .mockImplementation(async (input) =>
+      String(input).endsWith('/today')
+        ? jsonResponse({ date: '2026-10-15', goal_minutes: 120, minutes_today: 0, streak_days: 0, enrolled: [], blocks: [] })
+        : jsonResponse({ state: { domains: {} }, evidence: [] }),
+    );
   vi.stubGlobal('fetch', fetchMock);
 }
 
@@ -41,7 +45,7 @@ describe('App routing (local single-user mode)', () => {
   // Pages are lazy-loaded; transform them once up front so a cold import under a loaded
   // machine cannot make a routing assertion time out.
   beforeAll(async () => {
-    await Promise.all([import('./pages/DashboardPage.js'), import('./pages/ExplorePage.js')]);
+    await Promise.all([import('./pages/DashboardPage.js'), import('./pages/ExplorePage.js'), import('./pages/TodayPage.js')]);
   }, 120_000);
 
   beforeEach(() => {
@@ -52,9 +56,9 @@ describe('App routing (local single-user mode)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lands the root visitor at the dashboard inside the app shell, with no sign-in', async () => {
+  it('lands the root visitor on the Today plan inside the app shell, with no sign-in', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: /my learning/i }, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
   }, 30000);
 
@@ -68,8 +72,8 @@ describe('App routing (local single-user mode)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Explore' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
-  it('no longer has a login page: /login falls back to the dashboard', async () => {
+  it('no longer has a login page: /login falls back to Today', async () => {
     renderApp('/login');
-    expect(await screen.findByRole('heading', { name: /my learning/i }, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' }, { timeout: 10000 })).toBeInTheDocument();
   });
 });

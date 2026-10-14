@@ -21,7 +21,7 @@ import { labelFor as labelForLanguage, type LabelGroup } from './labels.js';
 export type Language = 'en' | 'fa';
 
 export const LANGUAGES: readonly Language[] = ['en', 'fa'];
-export const DEFAULT_LANGUAGE: Language = 'en';
+export const DEFAULT_LANGUAGE: Language = 'fa';
 
 /** Public so the Data & privacy panel can name the real key it writes. */
 export const LANGUAGE_STORAGE_KEY = 'novalearn-language';

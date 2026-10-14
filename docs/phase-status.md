@@ -25,7 +25,12 @@ Run `npm run verify` to reproduce every claim below.
 | Login/signup throttle (in-process) | Implemented | `apps/api/src/app.ts` |
 | Missed-learning detection (record only, no delivery) | Implemented | `apps/worker/src/jobs.ts` |
 | Course content: 34 domains; all 34 hand-written (AI x7, Python, mathematics and 25 more) | Implemented / drafts | `packages/content/src/` |
-| Notification delivery, Persian course content/scoring | Owner decision | `PROJECT-CONTROL.md` |
+| Today page: two-hour plan, focus timer, streak (home) | Implemented | `pages/TodayPage.tsx`, `GET …/today` |
+| Real Python practice: 16 exercises (core + finance track ending in a backtester), tests run locally | Implemented | `packages/content/src/exercises/`, `apps/api/src/coach/runner.ts`, ADR-0013 |
+| Socratic tutor chat and explain-back grading | Implemented | `pages/TutorPage.tsx`, `apps/api/src/coach/tutor.ts` |
+| Assessor report: level, study week, practice, weak skills, recommendations, Persian YouTube searches | Implemented | `pages/CoachPage.tsx`, `apps/api/src/coach/report.ts` |
+| Persian is the default interface language | Implemented | `lib/i18n/index.tsx` |
+| Persian course content/scoring | Owner decision | `PROJECT-CONTROL.md` |
 
 ---
 

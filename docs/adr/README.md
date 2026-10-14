@@ -18,6 +18,7 @@ superseded, not edited (phase 13 §17). The lifecycle is enforced by
 | [0010](ADR-0010-experiments-observe-before-they-serve.md) | Experiments observe before they serve | accepted |
 | [0011](ADR-0011-model-provider-openai-compatible-router.md) | Model provider: OpenAI-compatible router (9router), free-tier only | accepted |
 | [0012](ADR-0012-mentor-explanations-guardrails.md) | Mentor explanations: model-assisted, deterministic fallback, rate-limited | accepted |
+| [0013](ADR-0013-personal-coach-and-local-code-execution.md) | Personal coach: local Python execution, tutor and assessor | accepted |
 
 ## How to read these
 

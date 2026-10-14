@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
 
 import { LANGUAGE_STORAGE_KEY, applyLanguage, useLanguageStore } from './lib/i18n/index.js';
 
@@ -18,6 +18,20 @@ import { LANGUAGE_STORAGE_KEY, applyLanguage, useLanguageStore } from './lib/i18
  * auto-cleanup takes over and this block becomes redundant (harmless, but
  * delete it then).
  */
+/**
+ * The product defaults to Persian (the owner's language), but the suites assert English
+ * unless they opt in, so every test starts in English — before as well as after.
+ */
+function resetLanguage(): void {
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+    useLanguageStore.setState({ language: 'en' });
+    applyLanguage('en');
+  }
+}
+
+beforeEach(resetLanguage);
+
 afterEach(() => {
   cleanup();
   // The interface language is global state (store + <html lang/dir> + localStorage); put it

@@ -35,7 +35,8 @@ function weakSkills(state: LearnerState | undefined, limit: number): WeakSkill[]
     .slice(0, limit)
     .map((skill) => ({
       skill_id: skill.skill_id,
-      label: skill.label,
+      // State created by evidence may carry the id as its label; prefer the authored name.
+      label: skillInfo(skill.skill_id)?.label ?? skill.label,
       domain_slug: skill.domain_slug,
       mastery: skill.mastery,
       confidence: skill.confidence,
