@@ -88,6 +88,7 @@ describe('LearnPage', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ decision: {}, activity: null, presentation: { kind: 'unavailable', reason: 'No content yet', code: 'no_content' } })));
     renderPage();
     expect(await screen.findByText('No content yet')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Professional recap' }).getAttribute('href')).toContain('/app/tutor?mode=chat&prompt=');
   });
 
   it('shows the placement banner during an assessment decision only', async () => {

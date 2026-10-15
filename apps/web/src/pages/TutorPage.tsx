@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { Badge } from '../components/Badge.js';
@@ -28,11 +28,25 @@ function useSkillOptions(linked: { id: string; label: string } | null) {
   return [...options.entries()].map(([id, label]) => ({ id, label }));
 }
 
-function Chat({ skillId }: { readonly skillId: string | null }): React.JSX.Element {
+function Chat({ skillId, initial }: { readonly skillId: string | null; readonly initial: string | null }): React.JSX.Element {
   const { t } = useI18n();
   const chat = useTutorChatMutation();
   const [turns, setTurns] = useState<readonly (ChatTurn & { readonly standard?: boolean })[]>([]);
   const [draft, setDraft] = useState('');
+  const sentInitial = useRef(false);
+
+  // A link may arrive with a ready question (e.g. the end-of-domain recap): ask it once.
+  useEffect(() => {
+    if (initial === null || sentInitial.current) return;
+    sentInitial.current = true;
+    const first = [{ role: 'user' as const, content: initial }];
+    setTurns(first);
+    chat.mutate(
+      { messages: first, skillId },
+      { onSuccess: (answer) => setTurns((c) => [...c, { role: 'assistant', content: answer.text, standard: answer.source !== 'model' }]) },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
 
   const send = (event: React.FormEvent): void => {
     event.preventDefault();
@@ -194,7 +208,7 @@ export function TutorPage(): React.JSX.Element {
           <TabsTrigger value="explain">{t('tutor.tab.explain')}</TabsTrigger>
         </TabsList>
         <TabsContent value="chat">
-          <Chat skillId={skill === '' ? null : skill} />
+          <Chat skillId={skill === '' ? null : skill} initial={params.get('prompt')} />
         </TabsContent>
         <TabsContent value="explain">
           <ExplainBack skillId={skill === '' ? null : skill} />

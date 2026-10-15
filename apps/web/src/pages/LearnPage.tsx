@@ -24,7 +24,7 @@ const PLACEMENT_TARGET = 10;
  * learner studies, scores an answer, or counts progress.
  */
 export function LearnPage(): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, label } = useI18n();
   const { domain } = useParams<{ domain: string }>();
   const next = useNextStepMutation();
   const submit = useSubmitAnswerMutation();
@@ -66,7 +66,19 @@ export function LearnPage(): React.JSX.Element {
   } else if (presentation === undefined) {
     body = <Spinner label={t('learn.loading')} />;
   } else if (presentation.kind === 'unavailable') {
-    body = <EmptyState title={t('learn.unavailable')} description={presentation.reason} action={back} />;
+    // Finishing a domain is the moment to go deeper, not to stop: offer a professional recap.
+    const recap = (
+      <div className="flex flex-wrap gap-2">
+        <Link
+          to={`/app/tutor?mode=chat&prompt=${encodeURIComponent(t('learn.recapPrompt', { domain: label('domain', domain ?? '') }))}`}
+          className={buttonClasses('primary')}
+        >
+          {t('learn.recap')}
+        </Link>
+        {back}
+      </div>
+    );
+    body = <EmptyState title={t('learn.unavailable')} description={presentation.reason} action={recap} />;
   } else if (presentation.kind === 'question') {
     body = (
       <>

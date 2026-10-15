@@ -333,6 +333,8 @@ export const en = {
   'coach.videosNote': 'These are YouTube searches, not hand-picked videos: pick recent, carefully explained ones.',
   'coach.reviewsDue': '{count} reviews due',
   'coach.error': 'Could not load the report.',
+  'learn.recap': 'Professional recap',
+  'learn.recapPrompt': 'I finished the {domain} domain. Give me a professional, deeper recap: advanced ideas the basics skipped, mistakes experts avoid, how it applies to finance and trading, and three challenging exercises.',
 } as const;
 
 export type MessageKey = keyof typeof en;
