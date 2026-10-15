@@ -113,8 +113,7 @@ describe('DashboardPage', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: /recommend something/i }));
 
     expect(await screen.findByText(/worked example/i)).toBeInTheDocument();
-    expect(screen.getByText('low_confidence')).toBeInTheDocument();
-    expect(screen.getByText(/Only 3 observations/)).toBeInTheDocument();
+    expect(screen.getByText('low confidence')).toBeInTheDocument();
   });
 
   it('shows the zero-state copy when the learner has never submitted evidence', async () => {

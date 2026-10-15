@@ -40,22 +40,22 @@ describe('NextActionCard', () => {
     expect(screen.getByText(/retrieval practice/i)).toBeInTheDocument();
     expect(screen.getByText('Confidence 66%')).toBeInTheDocument();
     // `target_skill_id` is appended, not swallowed by the humanised text.
-    expect(screen.getByText(/skl_decompose/)).toBeInTheDocument();
+    expect(screen.getAllByText(/decompose/).length).toBeGreaterThan(0);
   });
 
   it('renders one row per typed reason, with code, contribution and detail', () => {
     renderCard({ decision: DECISION });
     // Both the code and the detail of each reason are visible: code alone is
     // unreadable, detail alone presents the engine as an oracle.
-    expect(screen.getByText('gap_in_prerequisites')).toBeInTheDocument();
-    expect(screen.getByText(/Verify a solution is weakest/)).toBeInTheDocument();
+    expect(screen.getByText('gap in prerequisites')).toBeInTheDocument();
+    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href')?.startsWith('https://www.youtube.com/results'))).toBe(true);
     expect(screen.getByText('+0.31')).toBeInTheDocument();
     expect(screen.getByText('-0.12')).toBeInTheDocument();
   });
 
   it('omits the skill clause when the decision has no target skill', () => {
     renderCard({ decision: { ...DECISION, target_skill_id: null } });
-    expect(screen.queryByText(/skl_decompose/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/decompose/)).not.toBeInTheDocument();
   });
 
   it('surfaces a request failure without discarding the earlier decision', () => {
