@@ -199,7 +199,9 @@ describe('learning flow', () => {
     if (outcome.kind !== 'started') throw new Error('expected a started activity');
 
     const presentation = outcome.started.presentation;
-    const response = presentation.kind === 'question' ? (presentation.options[0] ?? 'float') : 'float';
+    // Options are shuffled, so answer with the stored expected answer rather than the first option.
+    const version = presentation.kind === 'question' ? await h.store.questions.getVersion(presentation.version_id) : undefined;
+    const response = version?.expected_answer ?? 'float';
     const answered = await answer(h, outcome, response);
     expect(answered.ok).toBe(true);
     if (!answered.ok) return;
