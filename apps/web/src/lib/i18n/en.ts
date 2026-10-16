@@ -335,6 +335,14 @@ export const en = {
   'coach.error': 'Could not load the report.',
   'learn.recap': 'Professional recap',
   'learn.recapPrompt': 'I finished the {domain} domain. Give me a professional, deeper recap: advanced ideas the basics skipped, mistakes experts avoid, how it applies to finance and trading, and three challenging exercises.',
+  'video.button': 'Learn with video',
+  'video.loading': 'Searching YouTube…',
+  'video.none': 'No video could be read right now.',
+  'video.search': 'Search YouTube',
+  'tutor.quick.simpler': 'Explain it more simply',
+  'tutor.quick.example': 'Give me an example',
+  'tutor.quick.quiz': 'Quiz me with a multiple-choice question',
+  'tutor.quick.deeper': 'How do professionals do this?',
 } as const;
 
 export type MessageKey = keyof typeof en;

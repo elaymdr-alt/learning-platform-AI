@@ -96,3 +96,21 @@ describe('coach', () => {
     expect(grade.score).toBe(0.5);
   });
 });
+
+describe('findVideos', () => {
+  it('reads three videos from the search page and falls back to a search link', async () => {
+    const { findVideos } = await import('./videos.js');
+    const page = `<script>var ytInitialData = ${JSON.stringify({
+      a: [1, 2, 3, 4].map((n) => ({
+        videoRenderer: { videoId: `v${n}`, title: { runs: [{ text: `T${n}` }] }, ownerText: { runs: [{ text: 'C' }] }, lengthText: { simpleText: '1:00' } },
+      })),
+    })};</script>`;
+    const ok = await findVideos('پایتون', { fetchImpl: (async () => new Response(page)) as typeof fetch });
+    expect(ok.source).toBe('page');
+    expect(ok.videos.map((v) => v.id)).toEqual(['v1', 'v2', 'v3']);
+
+    const down = await findVideos('python', { fetchImpl: (async () => new Response('', { status: 500 })) as typeof fetch });
+    expect(down.source).toBe('none');
+    expect(down.search_url).toContain('search_query=');
+  });
+});

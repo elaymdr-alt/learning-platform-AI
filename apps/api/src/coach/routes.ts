@@ -6,6 +6,7 @@ import type { CoachDeps } from './context.js';
 import { chat, explainBack, listExercises, logStudy, runExercise } from './practice.js';
 import { assessorReport, today } from './report.js';
 import type { ChatMessage } from './tutor.js';
+import { findVideos } from './videos.js';
 
 type Reply = { readonly status: number; readonly body: unknown };
 type ReadJson = (req: IncomingMessage) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: LpaError }>;
@@ -34,6 +35,7 @@ export async function coachRoutes(
     suffix === '/coach/report' ||
     suffix === '/exercises' ||
     suffix === '/study-sessions' ||
+    suffix === '/videos' ||
     suffix.startsWith('/tutor/') ||
     /^\/exercises\/[^/]+\/run$/.test(suffix);
   if (!known) return undefined;
@@ -43,6 +45,11 @@ export async function coachRoutes(
 
   if (method === 'GET' && suffix === '/today') return { status: 200, body: await today(coach, learnerId) };
   if (method === 'GET' && suffix === '/coach/report') return { status: 200, body: await assessorReport(coach, learnerId) };
+  if (method === 'GET' && suffix === '/videos') {
+    const topic = new URL(req.url ?? '/', 'http://local').searchParams.get('topic')?.trim() ?? '';
+    if (topic === '' || topic.length > 200) return bad('?topic= is required');
+    return { status: 200, body: await findVideos(topic, { apiKey: process.env['LPA_YOUTUBE_API_KEY'] }) };
+  }
   if (method === 'GET' && suffix === '/exercises') return { status: 200, body: { exercises: listExercises(coach) } };
 
   const body = await readJson(req);

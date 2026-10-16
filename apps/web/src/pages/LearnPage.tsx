@@ -9,6 +9,7 @@ import { ExplanationView, WorkedExampleView } from '../components/ExplanationVie
 import { FeedbackPanel } from '../components/FeedbackPanel.js';
 import { QuestionView } from '../components/QuestionView.js';
 import { Spinner } from '../components/Spinner.js';
+import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
 import { useNextStepMutation, useSubmitAnswerMutation } from '../lib/queries.js';
 
@@ -138,6 +139,9 @@ export function LearnPage(): React.JSX.Element {
             {t('placement.viewProgress')}
           </Link>
         </div>
+      ) : null}
+      {presentation !== undefined && presentation.kind !== 'unavailable' ? (
+        <VideoHelp topic={`${label('domain', domain ?? '')} ${'title' in presentation ? presentation.title : ''}`.trim()} />
       ) : null}
       {next.isPending || submit.isPending ? <Spinner label={t('learn.loading')} /> : <div className="flex flex-col gap-5">{body}</div>}
     </div>

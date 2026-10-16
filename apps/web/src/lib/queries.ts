@@ -667,3 +667,21 @@ export function useCoachReportQuery() {
     enabled: learnerId !== undefined,
   });
 }
+
+export interface VideoResult {
+  readonly query: string;
+  readonly videos: readonly { readonly id: string; readonly title: string; readonly channel: string; readonly duration: string; readonly url: string }[];
+  readonly search_url: string;
+  readonly source: 'api' | 'page' | 'none';
+}
+
+/** `GET …/videos?topic=` — three YouTube videos; fetched only when the learner asks. */
+export function useVideosQuery(topic: string, enabled: boolean) {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['videos', topic],
+    queryFn: () => apiFetch<VideoResult>(`/v1/learners/${learnerId}/videos?topic=${encodeURIComponent(topic)}`),
+    enabled: enabled && learnerId !== undefined && topic.trim() !== '',
+    staleTime: Infinity,
+  });
+}

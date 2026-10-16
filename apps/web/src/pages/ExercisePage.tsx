@@ -8,6 +8,7 @@ import { CodeEditor } from '../components/CodeEditor.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
 import { Spinner } from '../components/Spinner.js';
+import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
 import { useExercisesQuery, useRunExerciseMutation } from '../lib/queries.js';
 
@@ -99,6 +100,8 @@ export function ExercisePage(): React.JSX.Element {
         </button>
         {showConcept ? <p className="mt-2 leading-relaxed text-foreground">{exercise.concept}</p> : null}
       </Card>
+
+      <VideoHelp topic={`پایتون ${exercise.title}`} />
 
       <CodeEditor label={t('exercise.code')} value={code} onChange={update} />
 

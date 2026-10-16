@@ -48,9 +48,9 @@ function Chat({ skillId, initial }: { readonly skillId: string | null; readonly 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
-  const send = (event: React.FormEvent): void => {
+  const send = (event: React.FormEvent, preset?: string): void => {
     event.preventDefault();
-    const text = draft.trim();
+    const text = (preset ?? draft).trim();
     if (text.length === 0 || chat.isPending) return;
     const next = [...turns, { role: 'user' as const, content: text }];
     setTurns(next);
@@ -83,6 +83,15 @@ function Chat({ skillId, initial }: { readonly skillId: string | null; readonly 
             ) : null}
           </div>
         ))}
+        {turns.length > 0 && turns[turns.length - 1]?.role === 'assistant' && !chat.isPending ? (
+          <div className="flex flex-wrap gap-2">
+            {(['tutor.quick.simpler', 'tutor.quick.example', 'tutor.quick.quiz', 'tutor.quick.deeper'] as const).map((key) => (
+              <Button key={key} type="button" size="sm" variant="outline" onClick={(event) => send(event, t(key))}>
+                {t(key)}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         {chat.isPending ? <p className="text-sm text-muted-foreground">{t('tutor.thinking')}</p> : null}
         {chat.isError ? <ErrorBanner message={t('tutor.error')} /> : null}
       </div>

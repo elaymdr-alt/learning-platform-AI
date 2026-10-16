@@ -22,7 +22,8 @@
     "start:api": "tsx apps/api/src/main.ts",
     "jobs:once": "tsx apps/worker/src/main.ts",
     "verify": "npm run typecheck && npm run test",
-    "translate:fa": "tsx scripts/translate-content.mts"
+    "translate:fa": "tsx scripts/translate-content.mts",
+    "choices:fa": "tsx scripts/generate-choices.mts"
   },
   "dependencies": {
     "zod": "^4.6.5"
