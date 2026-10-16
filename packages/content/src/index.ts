@@ -23,3 +23,5 @@ export { AUTHORED_COURSES } from './courses/index.js';
 export * from './exercises/index.js';
 export * from './fa/overlay.js';
 export * from './mc/overlay.js';
+export * from './depth/types.js';
+export * from './depth/lookup.js';

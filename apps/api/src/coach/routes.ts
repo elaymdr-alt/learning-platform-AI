@@ -7,6 +7,7 @@ import { chat, explainBack, listExercises, logStudy, runExercise } from './pract
 import { assessorReport, today } from './report.js';
 import type { ChatMessage } from './tutor.js';
 import { findVideos } from './videos.js';
+import { answerDeep, deepLesson } from './depth.js';
 
 type Reply = { readonly status: number; readonly body: unknown };
 type ReadJson = (req: IncomingMessage) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: LpaError }>;
@@ -36,6 +37,7 @@ export async function coachRoutes(
     suffix === '/exercises' ||
     suffix === '/study-sessions' ||
     suffix === '/videos' ||
+    /^\/deep\/[^/]+(\/answer)?$/.test(suffix) ||
     suffix.startsWith('/tutor/') ||
     /^\/exercises\/[^/]+\/run$/.test(suffix);
   if (!known) return undefined;
@@ -50,6 +52,8 @@ export async function coachRoutes(
     if (topic === '' || topic.length > 200) return bad('?topic= is required');
     return { status: 200, body: await findVideos(topic, { apiKey: process.env['LPA_YOUTUBE_API_KEY'] }) };
   }
+  const deep = /^\/deep\/([^/]+)$/.exec(suffix);
+  if (method === 'GET' && deep !== null) return { status: 200, body: deepLesson(decodeURIComponent(deep[1] as string)) };
   if (method === 'GET' && suffix === '/exercises') return { status: 200, body: { exercises: listExercises(coach) } };
 
   const body = await readJson(req);
@@ -59,6 +63,18 @@ export async function coachRoutes(
   if (method === 'POST' && run !== null) {
     if (typeof body.value['code'] !== 'string') return bad('code (string) is required');
     const result = await runExercise(coach, learnerId, decodeURIComponent(run[1] as string), body.value['code']);
+    return isErr(result) ? { status: statusFor(result.error), body: { error: result.error } } : { status: 200, body: result.value };
+  }
+
+  const deepAnswer = /^\/deep\/([^/]+)\/answer$/.exec(suffix);
+  if (method === 'POST' && deepAnswer !== null) {
+    const layer = body.value['layer'];
+    const index = Number(body.value['index']);
+    const choice = Number(body.value['choice']);
+    if ((layer !== 'pro' && layer !== 'master') || !Number.isInteger(index) || !Number.isInteger(choice)) {
+      return bad('layer (pro|master), index and choice are required');
+    }
+    const result = await answerDeep(coach, learnerId, decodeURIComponent(deepAnswer[1] as string), layer, index, choice);
     return isErr(result) ? { status: statusFor(result.error), body: { error: result.error } } : { status: 200, body: result.value };
   }
 

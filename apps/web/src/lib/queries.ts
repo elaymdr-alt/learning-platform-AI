@@ -685,3 +685,57 @@ export function useVideosQuery(topic: string, enabled: boolean) {
     staleTime: Infinity,
   });
 }
+
+export interface DeepQuestion {
+  readonly prompt: string;
+  readonly options: readonly string[];
+}
+
+export interface DeepLesson {
+  readonly skill_id: string;
+  readonly label: string;
+  readonly available: boolean;
+  readonly pro: {
+    readonly hook: string;
+    readonly title: string;
+    readonly explanation: string;
+    readonly techniques: readonly string[];
+    readonly example: string;
+    readonly pitfalls: readonly string[];
+    readonly questions: readonly DeepQuestion[];
+  } | null;
+  readonly master: {
+    readonly hook: string;
+    readonly title: string;
+    readonly goal: string;
+    readonly steps: readonly string[];
+    readonly template: string;
+    readonly questions: readonly DeepQuestion[];
+  } | null;
+  readonly next: { readonly skill_id: string; readonly label: string; readonly domain_slug: string; readonly hook: string | null } | null;
+}
+
+/** `GET …/deep/{skillId}` — the professional and mastery layers (answers stay on the server). */
+export function useDeepLessonQuery(skillId: string | undefined) {
+  const learnerId = currentLearnerId();
+  return useQuery({
+    queryKey: ['deep', skillId],
+    queryFn: () => apiFetch<DeepLesson>(`/v1/learners/${learnerId}/deep/${encodeURIComponent(skillId ?? '')}`),
+    enabled: learnerId !== undefined && skillId !== undefined,
+    staleTime: Infinity,
+  });
+}
+
+/** `POST …/deep/{skillId}/answer` — scored on the server; moves application/transfer mastery. */
+export function useDeepAnswerMutation(skillId: string) {
+  const learnerId = currentLearnerId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { readonly layer: 'pro' | 'master'; readonly index: number; readonly choice: number }) =>
+      apiFetch<{ readonly correct: boolean; readonly answer_index: number; readonly why: string }>(
+        `/v1/learners/${learnerId}/deep/${encodeURIComponent(skillId)}/answer`,
+        { method: 'POST', body: JSON.stringify(input) },
+      ),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] }),
+  });
+}

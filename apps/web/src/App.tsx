@@ -9,6 +9,7 @@ const PracticePage = lazy(() => import('./pages/PracticePage.js').then((m) => ({
 const ExercisePage = lazy(() => import('./pages/ExercisePage.js').then((m) => ({ default: m.ExercisePage })));
 const TutorPage = lazy(() => import('./pages/TutorPage.js').then((m) => ({ default: m.TutorPage })));
 const CoachPage = lazy(() => import('./pages/CoachPage.js').then((m) => ({ default: m.CoachPage })));
+const DeepPage = lazy(() => import('./pages/DeepPage.js').then((m) => ({ default: m.DeepPage })));
 const ProgressPage = lazy(() => import('./pages/ProgressPage.js').then((m) => ({ default: m.ProgressPage })));
 const LearnPage = lazy(() => import('./pages/LearnPage.js').then((m) => ({ default: m.LearnPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.js').then((m) => ({ default: m.DashboardPage })));
@@ -60,6 +61,7 @@ export function App(): React.JSX.Element {
                   <Route path="practice" element={<PracticePage />} />
                   <Route path="practice/:id" element={<ExercisePage />} />
                   <Route path="coach" element={<CoachPage />} />
+                  <Route path="deep/:skill" element={<DeepPage />} />
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="learning" element={<Navigate to="/app/dashboard" replace />} />
                   <Route path="explore" element={<ExplorePage />} />

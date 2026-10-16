@@ -9,7 +9,8 @@ loadLocalEnvFile();
 const env = process.env;
 const BASE = (env['LPA_TRANSLATE_BASE_URL'] ?? env['LPA_MODEL_BASE_URL'] ?? '').replace(/\/$/, '');
 const KEY = env['LPA_TRANSLATE_API_KEY'] ?? env['LPA_MODEL_API_KEY'] ?? '';
-const MODELS = (env['LPA_TRANSLATE_MODEL'] ?? env['LPA_MODEL_NAME'] ?? '')
+// LPA_LLM_MODEL lets one script (e.g. the long depth layers) pick a faster model list.
+const MODELS = (env['LPA_LLM_MODEL'] ?? env['LPA_TRANSLATE_MODEL'] ?? env['LPA_MODEL_NAME'] ?? '')
   .split(',')
   .map((m) => m.trim())
   .filter((m) => m !== '');
@@ -45,7 +46,8 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
         model: MODELS[0],
         ...(MODELS.length > 1 ? { models: MODELS } : {}),
         temperature: 0.3,
-        stream: false,
+        // Streamed: long replies keep bytes flowing, so the connection is not dropped mid-answer.
+        stream: true,
         max_tokens: 6000,
         messages: [
           { role: 'system', content: system },

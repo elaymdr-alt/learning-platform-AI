@@ -55,6 +55,7 @@ export function LearnPage(): React.JSX.Element {
   }, [inPlacement, placementDone, step]);
   const presentation = step?.presentation;
   const activityId = step?.activity?.activity_id;
+  const skillId = step?.activity?.teaches_skill_id ?? step?.activity?.context.skill_id;
   const back = (
     <Link to="/app/explore" className={buttonClasses('secondary')}>
       {t('learn.backToExplore')}
@@ -93,6 +94,16 @@ export function LearnPage(): React.JSX.Element {
         ) : (
           <>
             <FeedbackPanel result={submit.data} activityId={activityId} response={submit.variables?.response} />
+            {submit.data.feedback.correctness === 'correct' && skillId !== undefined ? (
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/app/deep/${encodeURIComponent(skillId)}`} className={buttonClasses('primary')}>
+                  {t('hook.pro')}
+                </Link>
+                <Link to={`/app/deep/${encodeURIComponent(skillId)}?layer=master`} className={buttonClasses('secondary')}>
+                  {t('hook.master')}
+                </Link>
+              </div>
+            ) : null}
             <div>
               <Button onClick={load}>{t('learn.next')}</Button>
             </div>

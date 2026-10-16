@@ -114,3 +114,13 @@ describe('findVideos', () => {
     expect(down.search_url).toContain('search_query=');
   });
 });
+
+describe('deep lessons', () => {
+  it('reports an unknown skill as not available and refuses to score it', async () => {
+    const { deepLesson, answerDeep } = await import('./depth.js');
+    expect(deepLesson('skl_nope').available).toBe(false);
+    const deps = await coach();
+    const result = await answerDeep(deps, LEARNER, 'skl_nope', 'pro', 0, 0);
+    expect(result.ok).toBe(false);
+  });
+});
