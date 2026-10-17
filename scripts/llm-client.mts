@@ -48,6 +48,8 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
       body: JSON.stringify({
         model: MODELS[0],
         ...(MODELS.length > 1 ? { models: MODELS } : {}),
+        // OpenRouter: route to the fastest provider; slow ones outlast this network's ~60 s limit.
+        provider: { sort: 'throughput' },
         temperature: 0.3,
         // Streamed: long replies keep bytes flowing, so the connection is not dropped mid-answer.
         stream: true,

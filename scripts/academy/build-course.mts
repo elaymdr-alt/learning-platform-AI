@@ -79,6 +79,33 @@ function validQuiz(value: unknown): LessonQuiz[] {
     .map((q) => ({ prompt: q['prompt'] as string, options: q['options'] as string[], answer_index: Number(q['answer_index']), why: String(q['why'] ?? '') }));
 }
 
+/** Coerces model variations into the lesson schema: objects in string lists, empty code blocks. */
+function text(v: unknown): string {
+  if (typeof v === 'string') return v;
+  if (v !== null && typeof v === 'object') return Object.values(v as Record<string, unknown>).map(text).filter(Boolean).join(' — ');
+  return v === undefined || v === null ? '' : String(v);
+}
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(text).filter((s) => s.trim() !== '') : []);
+function normalise(lesson: AcademyLesson): AcademyLesson {
+  return {
+    ...lesson,
+    sections: lesson.sections.map((s) => {
+      const code = s.code as { language?: unknown; code?: unknown } | undefined;
+      const hasCode = code !== undefined && typeof code.code === 'string' && code.code.trim() !== '';
+      return {
+        heading: text(s.heading),
+        paragraphs: list(s.paragraphs),
+        ...(list(s.bullets).length > 0 ? { bullets: list(s.bullets) } : {}),
+        ...(hasCode ? { code: { language: text(code!.language) || 'text', code: code!.code as string } } : {}),
+      };
+    }),
+    key_points: list(lesson.key_points),
+    pitfalls: list(lesson.pitfalls),
+    pro_tip: text(lesson.pro_tip),
+    quiz: lesson.quiz.map((q) => ({ prompt: text(q.prompt), options: list(q.options), answer_index: q.answer_index, why: text(q.why) })),
+  };
+}
+
 async function lesson(chapter: PlanChapter, plan: PlanLesson): Promise<AcademyLesson | undefined> {
   const file = join(dir, 'lessons', `${plan.id}.json`);
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')) as AcademyLesson;
@@ -144,7 +171,7 @@ for (let i = 0; i < jobs.length; i += 8) {
   await Promise.all(
     jobs.slice(i, i + 8).map(async ({ c, l }) => {
       const written = await lesson(c, l);
-      if (written !== undefined) results.set(l.id, written);
+      if (written !== undefined) results.set(l.id, normalise(written));
       process.stdout.write(written === undefined ? 'x' : '.');
     }),
   );

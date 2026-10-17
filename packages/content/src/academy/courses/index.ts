@@ -1,3 +1,5 @@
 import type { AcademyCourseContent } from '../types.js';
+import { course as course_ai_agents } from './ai-agents.js';
 
-export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [];
+/** Generated — do not edit by hand. */
+export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents];
