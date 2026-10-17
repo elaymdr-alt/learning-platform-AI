@@ -13,6 +13,7 @@ import { isErr, newId, type Clock, type ErrorCode, type IdPrefix, type LpaError,
 
 import type { CoachDeps } from './coach/context.js';
 import { coachRoutes } from './coach/routes.js';
+import { academyRoutes } from './academy/routes.js';
 import type { MentorService } from './mentor.js';
 import { SessionRegistry, toSseFrame } from './streaming.js';
 
@@ -311,6 +312,9 @@ async function routeRequest(
 
   const coached = await coachRoutes(deps.coach, req, learnerId, suffix, readJson, statusFor);
   if (coached !== undefined) return coached;
+
+  const academy = await academyRoutes(deps.coach, req, suffix, readJson);
+  if (academy !== undefined) return academy;
 
   if (method === 'GET' && suffix === '/state') {
     const state = await deps.stateService.getState(learnerId);

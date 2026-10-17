@@ -1,3 +1,4 @@
+import { GraduationCapIcon } from '@phosphor-icons/react/GraduationCap';
 import { CodeIcon } from '@phosphor-icons/react/Code';
 import { SunIcon } from '@phosphor-icons/react/Sun';
 import { TargetIcon } from '@phosphor-icons/react/Target';
@@ -34,6 +35,7 @@ interface NavItem {
  * learner's one and only course list.
  */
 const NAV_ITEMS: readonly NavItem[] = [
+  { to: '/app/courses', labelKey: 'nav.courses', icon: GraduationCapIcon },
   { to: '/app/today', labelKey: 'nav.today', icon: SunIcon },
   { to: '/app/practice', labelKey: 'nav.practice', icon: CodeIcon },
   { to: '/app/tutor', labelKey: 'nav.tutor', icon: BrainIcon },

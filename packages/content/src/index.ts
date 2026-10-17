@@ -25,3 +25,6 @@ export * from './fa/overlay.js';
 export * from './mc/overlay.js';
 export * from './depth/types.js';
 export * from './depth/lookup.js';
+export * from './academy/catalog.js';
+export * from './academy/types.js';
+export * from './academy/courses/index.js';

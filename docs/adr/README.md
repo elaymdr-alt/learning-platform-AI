@@ -19,6 +19,7 @@ superseded, not edited (phase 13 §17). The lifecycle is enforced by
 | [0011](ADR-0011-model-provider-openai-compatible-router.md) | Model provider: OpenAI-compatible router (9router), free-tier only | accepted |
 | [0012](ADR-0012-mentor-explanations-guardrails.md) | Mentor explanations: model-assisted, deterministic fallback, rate-limited | accepted |
 | [0013](ADR-0013-personal-coach-and-local-code-execution.md) | Personal coach: local Python execution, tutor and assessor | accepted |
+| [0014](ADR-0014-academy-grounded-courses.md) | Academy: courses grounded in official sources with local RAG | accepted |
 
 ## How to read these
 

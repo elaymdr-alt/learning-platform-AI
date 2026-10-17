@@ -739,3 +739,109 @@ export function useDeepAnswerMutation(skillId: string) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['learner-state', learnerId] }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Academy: courses → syllabus → lessons, grounded in each course's dataset.
+// ---------------------------------------------------------------------------
+
+export interface AcademyCourseSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly ready: boolean;
+  readonly chapters: number;
+  readonly lessons: number;
+  readonly completed: number;
+  readonly minutes: number;
+}
+
+export interface AcademySyllabus {
+  readonly id: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly chapters: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly summary: string;
+    readonly lessons: readonly { readonly id: string; readonly title: string; readonly objective: string; readonly minutes: number; readonly completed: boolean }[];
+  }[];
+}
+
+export interface AcademyLessonView {
+  readonly id: string;
+  readonly course: string;
+  readonly title: string;
+  readonly objective: string;
+  readonly minutes: number;
+  readonly completed: boolean;
+  readonly sections: readonly { readonly heading: string; readonly paragraphs: readonly string[]; readonly bullets?: readonly string[]; readonly code?: { readonly language: string; readonly code: string } }[];
+  readonly key_points: readonly string[];
+  readonly pitfalls: readonly string[];
+  readonly pro_tip: string;
+  readonly sources: readonly { readonly title: string; readonly url: string }[];
+  readonly quiz: readonly { readonly prompt: string; readonly options: readonly string[] }[];
+  readonly next: { readonly id: string; readonly title: string } | null;
+  readonly prev: { readonly id: string; readonly title: string } | null;
+}
+
+export interface AcademyAnswer {
+  readonly text: string;
+  readonly source: 'model' | 'deterministic';
+  readonly citations: readonly { readonly n: number; readonly title: string; readonly url: string }[];
+}
+
+const academyPath = (rest: string): string => `/v1/learners/${currentLearnerId()}/academy/${rest}`;
+
+export function useAcademyCoursesQuery() {
+  return useQuery({
+    queryKey: ['academy-courses'],
+    queryFn: () =>
+      apiFetch<{ readonly courses: readonly AcademyCourseSummary[]; readonly resume: { readonly lesson_id: string; readonly title: string; readonly course: string } | null }>(academyPath('courses')),
+    enabled: currentLearnerId() !== undefined,
+  });
+}
+
+export function useSyllabusQuery(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ['academy-course', courseId],
+    queryFn: () => apiFetch<AcademySyllabus>(academyPath(`courses/${encodeURIComponent(courseId ?? '')}`)),
+    enabled: currentLearnerId() !== undefined && courseId !== undefined,
+  });
+}
+
+export function useAcademyLessonQuery(lessonId: string | undefined) {
+  return useQuery({
+    queryKey: ['academy-lesson', lessonId],
+    queryFn: () => apiFetch<AcademyLessonView>(academyPath(`lessons/${encodeURIComponent(lessonId ?? '')}`)),
+    enabled: currentLearnerId() !== undefined && lessonId !== undefined,
+  });
+}
+
+export function useCompleteLessonMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (lessonId: string) => apiFetch<{ readonly completed: boolean }>(academyPath(`lessons/${encodeURIComponent(lessonId)}/complete`), { method: 'POST', body: '{}' }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['academy-courses'] });
+      void queryClient.invalidateQueries({ queryKey: ['academy-course'] });
+      void queryClient.invalidateQueries({ queryKey: ['academy-lesson'] });
+    },
+  });
+}
+
+export function useLessonQuizMutation(lessonId: string) {
+  return useMutation({
+    mutationFn: (input: { readonly index: number; readonly choice: number }) =>
+      apiFetch<{ readonly correct: boolean; readonly answer_index: number; readonly why: string }>(academyPath(`lessons/${encodeURIComponent(lessonId)}/quiz`), {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+  });
+}
+
+export function useAskCourseMutation(courseId: string) {
+  return useMutation({
+    mutationFn: (input: { readonly question: string; readonly history: readonly ChatTurn[] }) =>
+      apiFetch<AcademyAnswer>(academyPath(`courses/${encodeURIComponent(courseId)}/ask`), { method: 'POST', body: JSON.stringify(input) }),
+  });
+}

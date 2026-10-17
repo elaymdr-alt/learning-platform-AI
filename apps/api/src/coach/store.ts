@@ -30,6 +30,10 @@ export class PersonalStore {
     sessions: [] as StudySession[],
     attempts: [] as ExerciseAttempt[],
     explains: [] as ExplainRecord[],
+    /** Academy lessons the learner marked as read. */
+    completed: [] as string[],
+    /** Academy quiz answers, scored on the server. */
+    quiz: [] as { lesson: string; index: number; correct: boolean; at: string }[],
   };
 }
 

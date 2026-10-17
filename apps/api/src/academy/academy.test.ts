@@ -1,0 +1,24 @@
+import { isErr } from '@lpa/shared-kernel';
+import type { IncomingMessage } from 'node:http';
+import { describe, expect, it } from 'vitest';
+
+import { compose } from '../wiring.js';
+import { academyRoutes } from './routes.js';
+
+function req(method: string): IncomingMessage {
+  return { method } as IncomingMessage;
+}
+
+describe('academy routes', () => {
+  it('lists all 20 catalogue courses and ignores unrelated paths', async () => {
+    const composed = await compose({ LPA_LOG_LEVEL: 'error' });
+    if (isErr(composed)) throw new Error('composition failed');
+    const readJson = async () => ({ ok: true as const, value: {} });
+    const listed = await academyRoutes(composed.value.deps.coach, req('GET'), '/academy/courses', readJson);
+    expect(listed?.status).toBe(200);
+    expect((listed?.body as { courses: unknown[] }).courses).toHaveLength(20);
+    expect(await academyRoutes(composed.value.deps.coach, req('GET'), '/state', readJson)).toBeUndefined();
+    const missing = await academyRoutes(composed.value.deps.coach, req('GET'), '/academy/lessons/nope', readJson);
+    expect(missing?.status).toBe(404);
+  });
+});

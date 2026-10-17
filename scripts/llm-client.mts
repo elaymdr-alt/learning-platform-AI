@@ -18,7 +18,8 @@ if (BASE === '' || MODELS.length === 0) throw new Error('set LPA_TRANSLATE_BASE_
 
 function replyText(raw: string): string {
   const trimmed = raw.trim();
-  if (!trimmed.startsWith('data:')) {
+  // SSE may open with comment lines such as ": OPENROUTER PROCESSING".
+  if (!trimmed.startsWith('data:') && !trimmed.startsWith(':')) {
     const body = JSON.parse(trimmed) as { choices?: { message?: { content?: string } }[] };
     return body.choices?.[0]?.message?.content ?? '';
   }
@@ -41,6 +42,8 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
   try {
     const response = await fetch(`${BASE}/chat/completions`, {
       method: 'POST',
+      // A hung stream must fail and retry, not block a whole build.
+      signal: AbortSignal.timeout(Number(env['LPA_LLM_TIMEOUT_MS'] ?? 120_000)),
       headers: { 'content-type': 'application/json', ...(KEY === '' ? {} : { authorization: `Bearer ${KEY}` }) },
       body: JSON.stringify({
         model: MODELS[0],
@@ -48,7 +51,7 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
         temperature: 0.3,
         // Streamed: long replies keep bytes flowing, so the connection is not dropped mid-answer.
         stream: true,
-        max_tokens: 6000,
+        max_tokens: Number(env['LPA_LLM_MAX_TOKENS'] ?? 2500),
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: JSON.stringify(payload) },

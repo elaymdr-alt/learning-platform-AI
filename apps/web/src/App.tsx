@@ -9,6 +9,9 @@ const PracticePage = lazy(() => import('./pages/PracticePage.js').then((m) => ({
 const ExercisePage = lazy(() => import('./pages/ExercisePage.js').then((m) => ({ default: m.ExercisePage })));
 const TutorPage = lazy(() => import('./pages/TutorPage.js').then((m) => ({ default: m.TutorPage })));
 const CoachPage = lazy(() => import('./pages/CoachPage.js').then((m) => ({ default: m.CoachPage })));
+const CoursesPage = lazy(() => import('./pages/CoursesPage.js').then((m) => ({ default: m.CoursesPage })));
+const SyllabusPage = lazy(() => import('./pages/SyllabusPage.js').then((m) => ({ default: m.SyllabusPage })));
+const AcademyLessonPage = lazy(() => import('./pages/AcademyLessonPage.js').then((m) => ({ default: m.AcademyLessonPage })));
 const DeepPage = lazy(() => import('./pages/DeepPage.js').then((m) => ({ default: m.DeepPage })));
 const ProgressPage = lazy(() => import('./pages/ProgressPage.js').then((m) => ({ default: m.ProgressPage })));
 const LearnPage = lazy(() => import('./pages/LearnPage.js').then((m) => ({ default: m.LearnPage })));
@@ -16,7 +19,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage.js').then((m) => 
 const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
 
 /** Where a signed-in user belongs, and where an unauthenticated one does not. */
-const AUTHENTICATED_HOME = '/app/today';
+const AUTHENTICATED_HOME = '/app/courses';
 
 /**
  * The `*` fallback: send the user wherever their session puts them.
@@ -57,6 +60,9 @@ export function App(): React.JSX.Element {
               <AppShell>
                 <Suspense fallback={null}>
                 <Routes>
+                  <Route path="courses" element={<CoursesPage />} />
+                  <Route path="courses/:id" element={<SyllabusPage />} />
+                  <Route path="lesson/:id" element={<AcademyLessonPage />} />
                   <Route path="today" element={<TodayPage />} />
                   <Route path="practice" element={<PracticePage />} />
                   <Route path="practice/:id" element={<ExercisePage />} />
