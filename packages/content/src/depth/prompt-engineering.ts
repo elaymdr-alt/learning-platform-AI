@@ -280,6 +280,98 @@ export const overlay: DepthOverlay = {
         ]
       }
     },
+    "skl_prompt-engineering-structured-output": {
+      "pro": {
+        "hook": "آیا می‌دانید تفاوت یک اسکریپت ساده با یک سیستم صنعتی در نحوه مدیریت خروجی‌های غیرقابل پیش‌بینی مدل‌های زبانی است؟",
+        "title": "مهندسی خروجی‌های ساختاریافته در مقیاس صنعتی",
+        "explanation": "برنامه‌نویسان حرفه‌ای هرگز به «وعده» مدل برای ارسال JSON اکتفا نمی‌کنند. در سطح صنعتی، مدل زبانی (LLM) به عنوان یک جزء غیرقطعی (non-deterministic) در نظر گرفته می‌شود. مدل ذهنی حرفه‌ای‌ها این است: «خروجی مدل تا زمانی که توسط یک Schema Validator تایید نشود، معتبر نیست». تفاوت اصلی در استفاده از ابزارهای سخت‌گیرانه برای اجبار مدل به پیروی از ساختار است. به جای تکیه بر دستورات متنی (Prompting)، از قابلیت‌هایی مانند JSON Mode یا Function Calling استفاده می‌کنند که در لایه توکن‌سازی (Tokenization)، احتمال تولید کاراکترهای غیرمجاز را به صفر می‌رساند. همچنین، برای کاهش هزینه‌ها و افزایش سرعت، تعداد فیلدها را به حداقل می‌رسانند و از Enumهای دقیق استفاده می‌کنند تا فضای احتمالات مدل محدود شود. در سیستم‌های پیچیده، از تکنیک‌های چندمرحله‌ای استفاده می‌شود؛ یعنی ابتدا داده‌ها استخراج شده و سپس در یک مرحله مجزا، ساختار نهایی اعتبارسنجی و اصلاح می‌شود تا احتمال شکست (Failure rate) به زیر ۱٪ برسد.",
+        "example": "❌ بد (آماتور): \"خروجی را به صورت JSON بده که شامل نام و سن باشد.\"\n\n✅ حرفه‌ای (استفاده از Pydantic و JSON Mode):\n```python\nclass UserProfile(BaseModel):\n    name: str\n    age: int = Field(gt=0, lt=120)\n    role: Literal['admin', 'user', 'guest']\n\n# Prompt: \"Extract user info. Return ONLY JSON matching the schema: {name: string, age: integer, role: 'admin'|'user'|'guest'}\"\n# Implementation: Use openai.chat.completions.create(response_format={ \"type\": \"json_object\" }) \n```",
+        "techniques": [
+          "استفاده از JSON Schema برای تعریف دقیق Types و Constraints که مستقیماً به API ارسال می‌شود.",
+          "به‌کارگیری Few-Shot Prompting با ارائه مثال‌های لبه‌ای (Edge Cases) برای جلوگیری از توهم (Hallucination) در فیلدهای خاص.",
+          "پیاده‌سازی Pydantic در پایتون برای تبدیل خروجی خام به اشیای تایپ‌دار (Typed Objects) و اعتبارسنجی خودکار.",
+          "استفاده از Logprobs برای تحلیل میزان اطمینان مدل به مقادیر Enum تولید شده.",
+          "طراحی سیستم Retry با بازخورد خطا (Error-Feedback Loop) که پیام خطای Parser را به مدل برمی‌گرداند تا خروجی را اصلاح کند."
+        ],
+        "pitfalls": [
+          "اعتماد به JSON Mode بدون اعتبارسنجی: مدل ممکن است JSON معتبر اما با مقادیر منطقاً غلط تولید کند. راه حل: استفاده از Pydantic یا Zod.",
+          "درخواست فیلدهای بیش از حد زیاد در یک درخواست: باعث افزایش احتمال قطع شدن خروجی (Truncation) می‌شود. راه حل: شکستن درخواست به چندین مرحله (Chaining).",
+          "نادیده گرفتن توکن‌های اضافی (Markdown wrappers): مدل‌ها گاهی خروجی را در ```json ... ``` قرار می‌دهند. راه حل: استفاده از Regex برای استخراج محتوای بین براکت‌ها."
+        ],
+        "questions": [
+          {
+            "prompt": "سیستم شما در تولید محیطی (Production) با خطای 'Unexpected token' در هنگام Parse کردن JSON مواجه شده است. اولین اقدام مهندسی شما چیست؟",
+            "options": [
+              "تغییر مدل به نسخه‌ای بزرگتر و گران‌تر",
+              "اضافه کردن عبارت 'Please be careful' به پرامپت",
+              "پیاده‌سازی یک Regex برای پاکسازی خروجی و سپس ارسال خطای Parser به مدل برای Retry",
+              "حذف فیلدهای پیچیده از Schema"
+            ],
+            "answer_index": 2,
+            "why": "در محیط صنعتی، اولین قدم پاکسازی داده‌های خام و سپس استفاده از حلقه بازخورد برای اصلاح خودکار خطا است."
+          },
+          {
+            "prompt": "برای کاهش نرخ خطا در یک فیلد که باید یکی از ۱۰ دسته‌بندی خاص باشد، کدام روش موثرتر است؟",
+            "options": [
+              "دادن لیست دسته‌بندی‌ها در ابتدای پرامپت",
+              "استفاده از Enum در Schema و ارائه مثال‌هایی از موارد مبهم (Ambiguous) در Few-shot",
+              "درخواست از مدل که ابتدا فکر کند و سپس JSON را بنویسد",
+              "افزایش Temperature برای خلاقیت بیشتر مدل در دسته‌بندی"
+            ],
+            "answer_index": 1,
+            "why": "ترکیب محدودیت سخت‌گیرانه (Enum) با مثال‌های لبه‌ای، فضای جستجوی مدل را محدود و دقت را افزایش می‌دهد."
+          },
+          {
+            "prompt": "چه زمانی باید از Function Calling به جای JSON Mode استفاده کرد؟",
+            "options": [
+              "وقتی می‌خواهیم هزینه توکن‌ها را کاهش دهیم",
+              "وقتی خروجی باید حتماً توسط یک تابع خارجی در کد اجرا شود و ساختار ورودی آن تابع حیاتی است",
+              "وقتی مدل زبانی ما قدیمی است و JSON Mode ندارد",
+              "وقتی می‌خواهیم پاسخ مدل برای انسان قابل خواندن باشد"
+            ],
+            "answer_index": 1,
+            "why": "Function Calling برای اتصال مدل به ابزارهای خارجی (Tool Use) طراحی شده و سخت‌گیرانه‌ترین روش برای تضمین ساختار ورودی توابع است."
+          }
+        ]
+      },
+      "master": {
+        "hook": "می‌خواهید یک سیستم استخراج داده بسازید که هر متنی را به یک دیتابیس ساختاریافته تبدیل کند و هرگز کرش نکند؟",
+        "title": "ساخت Pipeline استخراج داده‌های صنعتی",
+        "goal": "طراحی و پیاده‌سازی یک سیستم کامل استخراج داده (Data Extraction Pipeline) که شامل لایه‌های Prompting، Parsing و Validation باشد.",
+        "template": "### Professional Extraction Template\n\n**1. Schema Definition:**\n```python\nclass ExtractionSchema(BaseModel):\n    # Define fields with types and constraints\n    entity_name: str = Field(description='The official name of the company')\n    confidence_score: float = Field(ge=0, le=1)\n    status: Literal['active', 'inactive', 'unknown']\n```\n\n**2. System Prompt:**\n\"You are a precision data extraction engine. Your goal is to extract information from the provided text into a strict JSON format.\n\nConstraints:\n- Field 'status' MUST be one of: [active, inactive, unknown].\n- If information is missing, use null or 'unknown'.\n- Return ONLY the JSON object. No preamble or explanation.\"\n\n**3. Execution Logic:**\n- Call LLM (JSON Mode: ON)\n- Try: `ExtractionSchema.model_validate_json(response)`\n- Except ValidationError as e: `retry_with_error(e)`",
+        "steps": [
+          "تعریف یک Schema دقیق با استفاده از Pydantic (پایتون) یا Zod (تایپ‌اسکریپت).",
+          "نوشتن یک System Prompt که نقش مدل را به عنوان یک 'Structured Data Extractor' تعریف کرده و محدودیت‌های هر فیلد را شرح دهد.",
+          "پیاده‌سازی لایه Wrapper برای فراخوانی API که JSON Mode را فعال کرده و خروجی را دریافت می‌کند.",
+          "ایجاد یک تابع Validator که خروجی را با Schema تطبیق داده و در صورت خطا، پیام خطا را به مدل بازگرداند (Max 2 retries).",
+          "طراحی یک Fallback Mechanism برای مواردی که پس از Retryها باز هم خروجی نامعتبر بود (مثلاً ثبت در Log برای بررسی دستی)."
+        ],
+        "questions": [
+          {
+            "prompt": "در مرحله ساخت Pipeline، اگر مدل مدام در یک فیلد خاص خطا می‌کند، بهترین استراتژی اصلاحی چیست؟",
+            "options": [
+              "حذف آن فیلد از Schema",
+              "افزایش تعداد توکن‌های Max Tokens",
+              "اضافه کردن یک مثال Few-shot دقیقاً برای آن فیلد مشکل‌دار در پرامپت",
+              "تغییر مدل به یک مدل کوچک‌تر برای سرعت بیشتر"
+            ],
+            "answer_index": 2,
+            "why": "مثال‌های هدفمند (Targeted Few-shot) موثرترین راه برای آموزش مدل در مورد نحوه مدیریت فیلدهای خاص و دشوار است."
+          },
+          {
+            "prompt": "برای جلوگیری از 'Hallucination' در فیلدهای اجباری، کدام تکنیک در Template موثرتر است؟",
+            "options": [
+              "اجبار مدل به پر کردن تمام فیلدها با هر قیمتی",
+              "تعریف مقدار 'unknown' یا 'null' در Enum و دستور دادن به مدل برای استفاده از آن در صورت نبود داده",
+              "استفاده از Temperature بالا برای یافتن پاسخ‌های احتمالی",
+              "تکرار دستور 'Do not hallucinate' در پرامپت"
+            ],
+            "answer_index": 1,
+            "why": "دادن یک راه خروج قانونی (مانند unknown) به مدل، احتمال ساختن داده‌های جعلی را به شدت کاهش می‌دهد."
+          }
+        ]
+      }
+    },
     "skl_prompt-engineering-reasoning-prompts": {
       "pro": {
         "hook": "آیا می‌خواهید بدانید مهندسان ارشد چطور مدل‌های زبانی را از حدس زدن به تحلیل دقیق و قابل اعتماد می‌رسانند؟",
