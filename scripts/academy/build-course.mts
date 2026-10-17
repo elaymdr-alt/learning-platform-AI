@@ -22,7 +22,7 @@ mkdirSync(join(dir, 'lessons'), { recursive: true });
 interface PlanLesson { id: string; title: string; objective: string; queries: string[] }
 interface PlanChapter { id: string; title: string; summary: string; lessons: PlanLesson[] }
 
-const SYLLABUS = `You design professional course syllabi like the best paid academies. The learner is an adult Persian speaker aiming for a senior professional level.
+const SYLLABUS = `Never add transliteration (Finglish). Never repeat a lesson title. Use the standard Persian term for each concept (e.g. Context Engineering = «مهندسی زمینه (Context Engineering)»). You design professional course syllabi like the best paid academies. The learner is an adult Persian speaker aiming for a senior professional level.
 From the outline of the source documents (the only material available), design a complete, logically ordered syllabus that covers the material from foundations to advanced practice.
 8 to 12 chapters, 3 to 6 lessons per chapter. Titles and summaries in Persian (technical terms in English in parentheses once). For each lesson give 2-3 English search queries that will find its passages in the sources.
 Return ONLY JSON: {"chapters":[{"title":"...","summary":"one sentence","lessons":[{"title":"...","objective":"what the learner can do after it","queries":["...","..."]}]}]}`;
@@ -55,7 +55,19 @@ For THIS step return only the chapters: {"chapters":[{"title":"...","summary":"o
 For THIS step design only the lessons of one chapter: {"lessons":[{"title":"...","objective":"...","queries":["...","..."]}]}`,
       { course: course!.title, chapter: head, all_chapters: heads.map((h) => h.title), outline: lines },
     );
-    const lessons = ((reply['lessons'] as { title: string; objective: string; queries: string[] }[] | undefined) ?? []).slice(0, 6);
+    let lessons = ((reply['lessons'] as { title: string; objective: string; queries: string[] }[] | undefined) ?? []).slice(0, 6);
+    // Validate: real lessons, no duplicates across the course; one retry, then skip the chapter.
+    const seen = new Set(chapters.flatMap((c) => c.lessons.map((l) => l.title.trim())));
+    lessons = lessons.filter((l) => typeof l.title === 'string' && l.title.trim() !== '' && !seen.has(l.title.trim()));
+    if (lessons.length < 2) {
+      const retry = await askJson(
+        `${SYLLABUS}
+For THIS step design only 3-5 NEW lessons of one chapter, none repeating: ${[...seen].join(' | ')}. Return {"lessons":[{"title":"...","objective":"...","queries":["..."]}]}`,
+        { course: course!.title, chapter: head, outline: lines.slice(0, 120) },
+      );
+      lessons = ((retry['lessons'] as typeof lessons | undefined) ?? []).filter((l) => typeof l.title === 'string' && !seen.has(l.title.trim())).slice(0, 6);
+    }
+    if (lessons.length < 2) continue;
     chapters.push({
       id: `${course!.id}-c${ci + 1}`,
       title: head.title,

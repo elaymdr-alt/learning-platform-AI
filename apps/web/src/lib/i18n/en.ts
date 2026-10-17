@@ -390,6 +390,9 @@ export const en = {
   'ask.preset.simpler': 'Explain “{lesson}” more simply',
   'ask.preset.example': 'Give a real example of “{lesson}”',
   'ask.preset.pro': 'How do professionals use “{lesson}”?',
+  'academy.lab': 'Hands-on lab',
+  'academy.labBody': 'Build it yourself: real code, real tests, run on your machine.',
+  'practice.track.lab': 'Course labs',
 } as const;
 
 export type MessageKey = keyof typeof en;

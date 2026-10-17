@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { ExerciseTest } from '@lpa/content';
+import type { ExerciseLanguage, ExerciseTest } from '@lpa/content';
 
 export interface TestOutcome {
   readonly name: string;
@@ -21,7 +21,7 @@ export interface RunResult {
 }
 
 /** Runs learner code against tests. Injected so routes are testable without Python. */
-export type CodeRunner = (code: string, tests: readonly ExerciseTest[]) => Promise<RunResult>;
+export type CodeRunner = (code: string, tests: readonly ExerciseTest[], language?: ExerciseLanguage) => Promise<RunResult>;
 
 /**
  * The harness executes the learner file once, then each test in a fresh copy of

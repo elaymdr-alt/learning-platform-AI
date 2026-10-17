@@ -1,5 +1,5 @@
 import type { CoachDeps } from './coach/context.js';
-import { pythonRunner } from './coach/runner.js';
+import { codeRunner } from './coach/node-runner.js';
 import { PersonalStore } from './coach/store.js';
 import { Tutor } from './coach/tutor.js';
 import { MentorService } from './mentor.js';
@@ -232,7 +232,7 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
       stateService,
       flow: flowService,
       tutor: new Tutor(modelsResult.value),
-      runner: pythonRunner(),
+      runner: codeRunner(),
       clock,
       idGenerator,
     },

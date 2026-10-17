@@ -70,7 +70,7 @@ export async function runExercise(
   if (exercise === undefined) {
     return { ok: false, error: lpaError('NOT_FOUND', `exercise ${exerciseId} not found`, { retryable: false }) };
   }
-  const result = await deps.runner(code, exercise.tests);
+  const result = await deps.runner(code, exercise.tests, exercise.language ?? 'python');
   const total = exercise.tests.length;
   const passedTests = result.results.filter((r) => r.passed).length;
   const codeHash = hashCode(code);

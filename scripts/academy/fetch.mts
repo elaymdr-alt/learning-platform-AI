@@ -4,7 +4,7 @@
  * Run: npx tsx scripts/academy/fetch.mts [course ...]
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { ACADEMY_CATALOG } from '@lpa/content';
@@ -92,11 +92,27 @@ for (const course of ACADEMY_CATALOG) {
 
   for (const source of course.sources) {
     const target = join(dir, 'src', source.repo.replace('/', '__'));
-    if (!existsSync(target)) {
+    // A source counts as fetched only when its marker exists; a half-finished clone is redone.
+    const marker = join(target, '.lpa-fetched');
+    if (!existsSync(marker)) {
       process.stdout.write(`  cloning ${source.repo}... `);
-      git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', `https://github.com/${source.repo}.git`, target]);
-      git(['sparse-checkout', 'set', '--no-cone', ...source.paths.map((p) => `/${p}`)], target);
-      console.log('ok');
+      const patterns = source.paths.flatMap((p) =>
+        EXT.test(p) ? [`/${p}`] : ['md', 'mdx', 'rst', 'sgml'].map((ext) => `/${p}/**/*.${ext}`),
+      );
+      let ok = false;
+      for (let attempt = 1; attempt <= 4 && !ok; attempt += 1) {
+        try {
+          rmSync(target, { recursive: true, force: true });
+          git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', `https://github.com/${source.repo}.git`, target]);
+          git(['sparse-checkout', 'set', '--no-cone', ...patterns, '!/**/translations/**', '!/**/translated_images/**'], target);
+          writeFileSync(marker, new Date().toISOString());
+          ok = true;
+        } catch {
+          process.stdout.write(`retry ${attempt}... `);
+        }
+      }
+      console.log(ok ? 'ok' : 'FAILED');
+      if (!ok) continue;
     }
     for (const file of files(target)) {
       const rel = relative(target, file).replace(/\\/g, '/');

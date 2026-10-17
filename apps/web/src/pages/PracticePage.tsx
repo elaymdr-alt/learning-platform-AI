@@ -10,6 +10,7 @@ import { useExercisesQuery, type ExerciseSummary } from '../lib/queries.js';
 const TRACKS = [
   { id: 'core', key: 'practice.track.core' },
   { id: 'finance', key: 'practice.track.finance' },
+  { id: 'lab', key: 'practice.track.lab' },
 ] as const;
 
 /** The exercise bank by track, easiest first, with what is already solved. */

@@ -38,6 +38,23 @@ export function SyllabusPage(): React.JSX.Element {
         )}
       </header>
 
+      {course.labs !== undefined && course.labs.length > 0 ? (
+        <Card padding="md" variant="bordered">
+          <h2 className="font-heading text-h3 text-foreground">{t('academy.lab')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t('academy.labBody')}</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {course.labs.map((lab) => (
+              <li key={lab.id}>
+                <Link to={`/app/practice/${lab.id}`} className={buttonClasses(lab.solved ? 'secondary' : 'primary')}>
+                  {lab.solved ? '✓ ' : ''}
+                  {lab.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       <ol className="flex flex-col gap-4">
         {course.chapters.map((chapter, ci) => (
           <li key={chapter.id}>

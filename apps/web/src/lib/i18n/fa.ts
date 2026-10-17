@@ -387,4 +387,7 @@ export const fa: Messages = {
   'ask.preset.simpler': '«{lesson}» را ساده‌تر توضیح بده',
   'ask.preset.example': 'یک مثال واقعی از «{lesson}» بزن',
   'ask.preset.pro': 'حرفه‌ای‌ها «{lesson}» را چطور به کار می‌برند؟',
+  'academy.lab': 'آزمایشگاه عملی',
+  'academy.labBody': 'خودت بساز: کد واقعی، تست واقعی، اجرا روی کامپیوتر خودت.',
+  'practice.track.lab': 'آزمایشگاه‌های دوره‌ها',
 };

@@ -508,7 +508,8 @@ export interface TodayPlan {
 
 export interface ExerciseSummary {
   readonly id: string;
-  readonly track: 'core' | 'finance';
+  readonly track: 'core' | 'finance' | 'lab';
+  readonly language?: 'python' | 'typescript' | 'html';
   readonly level: number;
   readonly skill_id: string;
   readonly domain_slug: string;
@@ -759,6 +760,7 @@ export interface AcademySyllabus {
   readonly id: string;
   readonly title: string;
   readonly summary: string;
+  readonly labs?: readonly { readonly id: string; readonly title: string; readonly solved: boolean }[];
   readonly chapters: readonly {
     readonly id: string;
     readonly title: string;

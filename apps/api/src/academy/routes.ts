@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ACADEMY_CATALOG, ACADEMY_COURSES, type AcademyLesson } from '@lpa/content';
+import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES, type AcademyLesson } from '@lpa/content';
 import { isErr, type LpaError } from '@lpa/shared-kernel';
 
 import type { CoachDeps } from '../coach/context.js';
@@ -68,6 +68,11 @@ export async function academyRoutes(
         id: course.id,
         title: course.title,
         summary: course.summary,
+        labs: EXERCISES.filter((e) => e.course === course.id).map((e) => ({
+          id: e.id,
+          title: e.title,
+          solved: coach.store.log.attempts.some((a) => a.exercise_id === e.id && a.passed),
+        })),
         chapters: course.chapters.map((c) => ({
           id: c.id,
           title: c.title,

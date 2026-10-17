@@ -4,17 +4,17 @@
  * Usage: npx tsx scripts/check-exercises.mts
  */
 import { EXERCISES } from '@lpa/content';
-import { pythonRunner } from '../apps/api/src/coach/runner.js';
+import { codeRunner } from '../apps/api/src/coach/node-runner.js';
 
-const run = pythonRunner();
+const run = codeRunner();
 let problems = 0;
 for (const exercise of EXERCISES) {
-  const solved = await run(exercise.solution, exercise.tests);
+  const solved = await run(exercise.solution, exercise.tests, exercise.language ?? 'python');
   if (!solved.passed) {
     problems += 1;
     console.log(`${exercise.id}: solution fails`, JSON.stringify(solved));
   }
-  const starter = await run(exercise.starter, exercise.tests);
+  const starter = await run(exercise.starter, exercise.tests, exercise.language ?? 'python');
   if (starter.passed) {
     problems += 1;
     console.log(`${exercise.id}: starter already passes`);

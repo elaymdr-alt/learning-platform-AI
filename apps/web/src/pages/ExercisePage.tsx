@@ -101,7 +101,7 @@ export function ExercisePage(): React.JSX.Element {
         {showConcept ? <p className="mt-2 leading-relaxed text-foreground">{exercise.concept}</p> : null}
       </Card>
 
-      <VideoHelp topic={`پایتون ${exercise.title}`} />
+      <VideoHelp topic={exercise.title} />
 
       <CodeEditor label={t('exercise.code')} value={code} onChange={update} />
 
