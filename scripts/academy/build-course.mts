@@ -179,9 +179,10 @@ console.log(`${course.id}: syllabus ${chapters.length} chapters, ${chapters.redu
 // Lessons in parallel, a few at a time.
 const jobs = chapters.flatMap((c) => c.lessons.map((l) => ({ c, l })));
 const results = new Map<string, AcademyLesson>();
-for (let i = 0; i < jobs.length; i += 8) {
+const PARALLEL = Number(process.env['LPA_LLM_CONCURRENCY'] ?? 8);
+for (let i = 0; i < jobs.length; i += PARALLEL) {
   await Promise.all(
-    jobs.slice(i, i + 8).map(async ({ c, l }) => {
+    jobs.slice(i, i + PARALLEL).map(async ({ c, l }) => {
       const written = await lesson(c, l);
       if (written !== undefined) results.set(l.id, normalise(written));
       process.stdout.write(written === undefined ? 'x' : '.');

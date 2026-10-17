@@ -7,8 +7,9 @@ import { loadLocalEnvFile } from '@lpa/platform';
 
 loadLocalEnvFile();
 const env = process.env;
-const BASE = (env['LPA_TRANSLATE_BASE_URL'] ?? env['LPA_MODEL_BASE_URL'] ?? '').replace(/\/$/, '');
-const KEY = env['LPA_TRANSLATE_API_KEY'] ?? env['LPA_MODEL_API_KEY'] ?? '';
+// LPA_LLM_* overrides let content builds use another endpoint (e.g. the local 9router).
+const BASE = (env['LPA_LLM_BASE_URL'] ?? env['LPA_TRANSLATE_BASE_URL'] ?? env['LPA_MODEL_BASE_URL'] ?? '').replace(/\/$/, '');
+const KEY = env['LPA_LLM_API_KEY'] ?? env['LPA_TRANSLATE_API_KEY'] ?? env['LPA_MODEL_API_KEY'] ?? '';
 // LPA_LLM_MODEL lets one script (e.g. the long depth layers) pick a faster model list.
 const MODELS = (env['LPA_LLM_MODEL'] ?? env['LPA_TRANSLATE_MODEL'] ?? env['LPA_MODEL_NAME'] ?? '')
   .split(',')
@@ -47,9 +48,9 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
       headers: { 'content-type': 'application/json', ...(KEY === '' ? {} : { authorization: `Bearer ${KEY}` }) },
       body: JSON.stringify({
         model: MODELS[0],
-        ...(MODELS.length > 1 ? { models: MODELS } : {}),
+        ...(MODELS.length > 1 && BASE.includes('openrouter.ai') ? { models: MODELS } : {}),
         // OpenRouter: route to the fastest provider; slow ones outlast this network's ~60 s limit.
-        provider: { sort: 'throughput' },
+        ...(BASE.includes('openrouter.ai') ? { provider: { sort: 'throughput' } } : {}),
         temperature: 0.3,
         // Streamed: long replies keep bytes flowing, so the connection is not dropped mid-answer.
         stream: true,
@@ -69,7 +70,8 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
     return JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
   } catch (error) {
     if (attempt >= 4) throw error;
-    await new Promise((r) => setTimeout(r, 4000 * attempt));
+    // Free tiers rate-limit: back off longer each time.
+    await new Promise((r) => setTimeout(r, 8000 * attempt));
     return askJson(system, payload, attempt + 1);
   }
 }
