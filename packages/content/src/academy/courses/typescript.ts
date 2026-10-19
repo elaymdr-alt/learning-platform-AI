@@ -89,14 +89,6 @@ export const course: AcademyCourseContent = {
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Basics.md"
             },
             {
-              "title": "Erased Types",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Basics.md"
-            },
-            {
-              "title": "Strictness",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Basics.md"
-            },
-            {
               "title": "Non-Goals",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/The Handbook.md"
             }
@@ -218,14 +210,6 @@ export const course: AcademyCourseContent = {
           "sources": [
             {
               "title": "Working with Union Types",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Everyday Types.md"
-            },
-            {
-              "title": "Literal Types",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Everyday Types.md"
-            },
-            {
-              "title": "Differences Between Type Aliases and Interfaces",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Everyday Types.md"
             },
             {
@@ -353,18 +337,6 @@ export const course: AcademyCourseContent = {
           "sources": [
             {
               "title": "Optional Properties",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Object Types.md"
-            },
-            {
-              "title": "Index Signatures",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Object Types.md"
-            },
-            {
-              "title": "Excess Property Checks",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Object Types.md"
-            },
-            {
-              "title": "Tuple Types",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Object Types.md"
             }
           ],
@@ -504,18 +476,6 @@ export const course: AcademyCourseContent = {
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Narrowing.md"
             },
             {
-              "title": "Truthiness narrowing",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Narrowing.md"
-            },
-            {
-              "title": "Using type predicates",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Narrowing.md"
-            },
-            {
-              "title": "Discriminated unions",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Narrowing.md"
-            },
-            {
               "title": "`never`",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/More on Functions.md"
             }
@@ -641,15 +601,7 @@ export const course: AcademyCourseContent = {
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Generics.md"
             },
             {
-              "title": "Generic Constraints",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Generics.md"
-            },
-            {
               "title": "Guidelines for Writing Good Generic Functions",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/More on Functions.md"
-            },
-            {
-              "title": "Function Overloads",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/More on Functions.md"
             }
           ],
@@ -769,18 +721,6 @@ export const course: AcademyCourseContent = {
           "sources": [
             {
               "title": "Fields",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Classes.md"
-            },
-            {
-              "title": "Initialization Order",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Classes.md"
-            },
-            {
-              "title": "Caveats",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Classes.md"
-            },
-            {
-              "title": "`abstract` Classes and Members",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Classes.md"
             }
           ],
@@ -1055,15 +995,7 @@ export const course: AcademyCourseContent = {
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Mapped Types.md"
             },
             {
-              "title": "Key Remapping via `as`",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Mapped Types.md"
-            },
-            {
               "title": "Type Manipulation / Template Literal Types",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Template Literal Types.md"
-            },
-            {
-              "title": "Intrinsic String Manipulation Types",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Template Literal Types.md"
             }
           ],
@@ -1189,18 +1121,6 @@ export const course: AcademyCourseContent = {
           "sources": [
             {
               "title": "Type Manipulation / Conditional Types",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Conditional Types.md"
-            },
-            {
-              "title": "Conditional Type Constraints",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Conditional Types.md"
-            },
-            {
-              "title": "Inferring Within Conditional Types",
-              "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Conditional Types.md"
-            },
-            {
-              "title": "Distributive Conditional Types",
               "url": "https://github.com/microsoft/TypeScript-Website/blob/v2/packages/documentation/copy/en/handbook-v2/Type Manipulation/Conditional Types.md"
             },
             {

@@ -114,6 +114,7 @@ function normalise(lesson: AcademyLesson): AcademyLesson {
     key_points: list(lesson.key_points),
     pitfalls: list(lesson.pitfalls),
     pro_tip: text(lesson.pro_tip),
+    sources: lesson.sources.filter((src, i, all) => all.findIndex((o) => o.url === src.url) === i),
     quiz: lesson.quiz.map((q) => ({ prompt: text(q.prompt), options: list(q.options), answer_index: q.answer_index, why: text(q.why) })),
   };
 }
