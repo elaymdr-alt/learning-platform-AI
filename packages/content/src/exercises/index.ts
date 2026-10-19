@@ -3,6 +3,7 @@ import { FINANCE_EXERCISES } from './finance.js';
 import { AI_LABS } from './labs-ai.js';
 import { BACKEND_LABS } from './labs-backend.js';
 import { BACKEND_LABS_2 } from './labs-backend2.js';
+import { CORE_LABS_3 } from './labs-core-3.js';
 import { WEB_LABS } from './labs-web.js';
 import { WEB_LABS_2 } from './labs-web2.js';
 import type { Exercise } from './types.js';
@@ -10,7 +11,16 @@ import type { Exercise } from './types.js';
 export * from './types.js';
 
 /** Every hands-on exercise, ordered by track then level. */
-export const EXERCISES: readonly Exercise[] = [...CORE_EXERCISES, ...FINANCE_EXERCISES, ...AI_LABS, ...BACKEND_LABS, ...BACKEND_LABS_2, ...WEB_LABS, ...WEB_LABS_2];
+export const EXERCISES: readonly Exercise[] = [
+  ...CORE_EXERCISES,
+  ...FINANCE_EXERCISES,
+  ...AI_LABS,
+  ...BACKEND_LABS,
+  ...BACKEND_LABS_2,
+  ...WEB_LABS,
+  ...WEB_LABS_2,
+  ...CORE_LABS_3,
+];
 
 export function exerciseById(id: string): Exercise | undefined {
   return EXERCISES.find((exercise) => exercise.id === id);
