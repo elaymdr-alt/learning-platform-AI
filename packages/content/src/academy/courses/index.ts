@@ -8,6 +8,7 @@ import { course as course_html_css } from './html-css.js';
 import { course as course_javascript } from './javascript.js';
 import { course as course_llm_prompting } from './llm-prompting.js';
 import { course as course_ml_foundations } from './ml-foundations.js';
+import { course as course_nodejs } from './nodejs.js';
 import { course as course_programming_foundations } from './programming-foundations.js';
 import { course as course_python } from './python.js';
 import { course as course_rag } from './rag.js';
@@ -17,4 +18,4 @@ import { course as course_typescript } from './typescript.js';
 import { course as course_ui_ux } from './ui-ux.js';
 
 /** Generated — do not edit by hand. */
-export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_dsa, course_fastapi, course_git, course_html_css, course_javascript, course_llm_prompting, course_ml_foundations, course_programming_foundations, course_python, course_rag, course_react, course_system_design, course_typescript, course_ui_ux];
+export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_dsa, course_fastapi, course_git, course_html_css, course_javascript, course_llm_prompting, course_ml_foundations, course_nodejs, course_programming_foundations, course_python, course_rag, course_react, course_system_design, course_typescript, course_ui_ux];
