@@ -10,7 +10,8 @@ import { join, relative } from 'node:path';
 import { ACADEMY_CATALOG } from '@lpa/content';
 
 const ROOT = 'data/academy';
-const EXT = /\.(md|mdx|rst|sgml|txt)$/i;
+const EXT = /\.(md|mdx|rst|sgml|txt|asc|adoc)$/i;
+const EXTS = ['md', 'mdx', 'rst', 'sgml', 'asc', 'adoc'];
 const MAX = 1800;
 
 export interface Chunk {
@@ -48,7 +49,9 @@ function files(dir: string): string[] {
 
 /** Strips front matter, JSX/HTML tags, image links and SGML markup; keeps code fences. */
 function clean(raw: string): string {
+  // Git on Windows checks files out with CRLF; every split below assumes LF.
   return raw
+    .replace(/\r\n?/g, '\n')
     .replace(/^---[\s\S]*?\n---\n/, '')
     .replace(/^import .*$/gm, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -97,7 +100,7 @@ for (const course of ACADEMY_CATALOG) {
     if (!existsSync(marker)) {
       process.stdout.write(`  cloning ${source.repo}... `);
       const patterns = source.paths.flatMap((p) =>
-        EXT.test(p) ? [`/${p}`] : ['md', 'mdx', 'rst', 'sgml'].map((ext) => `/${p}/**/*.${ext}`),
+        EXT.test(p) ? [`/${p}`] : EXTS.map((ext) => `/${p}/**/*.${ext}`),
       );
       let ok = false;
       for (let attempt = 1; attempt <= 4 && !ok; attempt += 1) {
@@ -114,7 +117,13 @@ for (const course of ACADEMY_CATALOG) {
       console.log(ok ? 'ok' : 'FAILED');
       if (!ok) continue;
     }
-    for (const file of files(target)) {
+    const found = files(target);
+    if (found.length === 0) {
+      console.log(`  EMPTY SOURCE: ${source.repo} (${source.paths.join(', ')}) — fix the paths in catalog.ts`);
+      rmSync(marker, { force: true });
+      process.exitCode = 1;
+    }
+    for (const file of found) {
       const rel = relative(target, file).replace(/\\/g, '/');
       const name = rel.split('/').slice(-2).join(' / ').replace(EXT, '');
       chunk(clean(readFileSync(file, 'utf8')), name).forEach((c, i) => {

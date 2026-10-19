@@ -47,7 +47,8 @@ export async function askJson(system: string, payload: unknown, attempt = 1): Pr
       signal: AbortSignal.timeout(Number(env['LPA_LLM_TIMEOUT_MS'] ?? 120_000)),
       headers: { 'content-type': 'application/json', ...(KEY === '' ? {} : { authorization: `Bearer ${KEY}` }) },
       body: JSON.stringify({
-        model: MODELS[0],
+        // Outside OpenRouter, rotate through the list on each retry: a model out of quota hands over to the next.
+        model: BASE.includes('openrouter.ai') ? MODELS[0] : MODELS[(attempt - 1) % MODELS.length],
         ...(MODELS.length > 1 && BASE.includes('openrouter.ai') ? { models: MODELS } : {}),
         // OpenRouter: route to the fastest provider; slow ones outlast this network's ~60 s limit.
         ...(BASE.includes('openrouter.ai') ? { provider: { sort: 'throughput' } } : {}),

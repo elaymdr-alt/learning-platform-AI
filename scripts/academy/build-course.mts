@@ -183,8 +183,20 @@ const PARALLEL = Number(process.env['LPA_LLM_CONCURRENCY'] ?? 8);
 for (let i = 0; i < jobs.length; i += PARALLEL) {
   await Promise.all(
     jobs.slice(i, i + PARALLEL).map(async ({ c, l }) => {
-      const written = await lesson(c, l);
-      if (written !== undefined) results.set(l.id, normalise(written));
+      // One failing lesson (e.g. retrieval timed out) must not crash the whole course.
+      const written = await lesson(c, l).catch((error: unknown) => {
+        console.log(`
+  ${l.id}: failed (${String(error)})`);
+        return undefined;
+      });
+      if (written !== undefined) {
+        try {
+          results.set(l.id, normalise(written));
+        } catch (error) {
+          console.log(`
+  ${l.id}: malformed (${String(error)})`);
+        }
+      }
       process.stdout.write(written === undefined ? 'x' : '.');
     }),
   );

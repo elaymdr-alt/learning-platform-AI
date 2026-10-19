@@ -11,7 +11,7 @@ import { ACADEMY_CATALOG } from '@lpa/content';
 
 const OLLAMA = process.env['LPA_OLLAMA_URL'] ?? 'http://127.0.0.1:11434';
 const MODEL = process.env['LPA_EMBED_MODEL'] ?? 'bge-m3';
-const BATCH = 16;
+const BATCH = 8;
 
 async function embed(texts: string[]): Promise<number[][]> {
   const response = await fetch(`${OLLAMA}/api/embed`, {
@@ -35,7 +35,7 @@ for (const course of ACADEMY_CATALOG) {
   const chunks = readFileSync(chunksFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { id: string; title: string; text: string });
   const vectors: number[][] = [];
   for (let i = 0; i < chunks.length; i += BATCH) {
-    const batch = chunks.slice(i, i + BATCH).map((c) => `${c.title}\n${c.text}`.slice(0, 4000));
+    const batch = chunks.slice(i, i + BATCH).map((c) => `${c.title}\n${c.text}`.slice(0, 1500));
     vectors.push(...(await embed(batch)));
     process.stdout.write(`\r${course.id}: ${Math.min(i + BATCH, chunks.length)}/${chunks.length}`);
   }

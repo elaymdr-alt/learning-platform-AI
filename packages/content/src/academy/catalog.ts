@@ -46,7 +46,7 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     title: 'RAG و Embedding',
     summary: 'ساخت سیستم‌هایی که از روی داده‌ی خودت جواب می‌دهند: بردارسازی، جست‌وجو، ارزیابی.',
     sources: [
-      { repo: 'run-llama/llama_index', paths: ['docs/docs/understanding', 'docs/docs/optimizing'], license: 'MIT', web: gh('run-llama/llama_index') },
+      { repo: 'run-llama/llama_index', paths: ['docs/src/content/docs/framework/understanding', 'docs/src/content/docs/framework/optimizing', 'docs/src/content/docs/framework/module_guides/indexing', 'docs/src/content/docs/framework/module_guides/storing', 'docs/src/content/docs/framework/module_guides/querying', 'docs/src/content/docs/framework/module_guides/evaluating'], license: 'MIT', web: gh('run-llama/llama_index') },
       { repo: 'microsoft/generative-ai-for-beginners', paths: ['15-rag-and-vector-databases', '08-building-search-applications'], license: 'MIT', web: gh('microsoft/generative-ai-for-beginners') },
     ],
   },
@@ -126,13 +126,13 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     id: 'nodejs',
     title: 'Node.js و بک‌اند جاوااسکریپت',
     summary: 'رویدادمحور، ماژول‌ها، فایل، شبکه، کارایی و امنیت در Node.',
-    sources: [{ repo: 'nodejs/nodejs.org', paths: ['apps/site/pages/en/learn'], license: 'MIT', web: gh('nodejs/nodejs.org') }],
+    sources: [{ repo: 'nodejs/node', paths: ['doc/api/events.md', 'doc/api/stream.md', 'doc/api/fs.md', 'doc/api/http.md', 'doc/api/process.md', 'doc/api/modules.md', 'doc/api/esm.md', 'doc/api/worker_threads.md', 'doc/api/child_process.md', 'doc/api/buffer.md', 'doc/api/timers.md', 'doc/api/errors.md', 'doc/api/test.md', 'doc/api/path.md', 'doc/api/url.md', 'doc/api/crypto.md'], license: 'MIT', web: gh('nodejs/node') }],
   },
   {
     id: 'sql',
     title: 'پایگاه داده و SQL',
     summary: 'مدل‌سازی داده، کوئری حرفه‌ای، ایندکس، تراکنش و کارایی در PostgreSQL.',
-    sources: [{ repo: 'postgres/postgres', paths: ['doc/src/sgml/tutorial.sgml', 'doc/src/sgml/query.sgml', 'doc/src/sgml/advanced.sgml', 'doc/src/sgml/ddl.sgml', 'doc/src/sgml/dml.sgml', 'doc/src/sgml/queries.sgml', 'doc/src/sgml/indices.sgml', 'doc/src/sgml/mvcc.sgml', 'doc/src/sgml/perform.sgml'], license: 'PostgreSQL', web: gh('postgres/postgres', 'master') }],
+    sources: [{ repo: 'postgres/postgres', paths: ['doc/src/sgml'], license: 'PostgreSQL', web: gh('postgres/postgres', 'master') }],
   },
   {
     id: 'api-security',

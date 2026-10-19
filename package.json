@@ -26,7 +26,8 @@
     "choices:fa": "tsx scripts/generate-choices.mts",
     "depth:fa": "tsx scripts/generate-depth.mts",
     "academy:status": "tsx scripts/academy/status.mts",
-    "academy:build": "bash scripts/academy/build-all.sh"
+    "academy:build": "bash scripts/academy/build-all.sh",
+    "academy:validate": "tsx scripts/academy/validate.mts"
   },
   "dependencies": {
     "zod": "^4.6.5"
