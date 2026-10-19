@@ -4,6 +4,7 @@ import { AI_LABS } from './labs-ai.js';
 import { BACKEND_LABS } from './labs-backend.js';
 import { BACKEND_LABS_2 } from './labs-backend2.js';
 import { CORE_LABS_3 } from './labs-core-3.js';
+import { WEB_LABS_3 } from './labs-web-3.js';
 import { WEB_LABS } from './labs-web.js';
 import { WEB_LABS_2 } from './labs-web2.js';
 import type { Exercise } from './types.js';
@@ -20,6 +21,7 @@ export const EXERCISES: readonly Exercise[] = [
   ...WEB_LABS,
   ...WEB_LABS_2,
   ...CORE_LABS_3,
+  ...WEB_LABS_3,
 ];
 
 export function exerciseById(id: string): Exercise | undefined {
