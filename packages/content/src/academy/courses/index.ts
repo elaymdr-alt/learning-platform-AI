@@ -4,6 +4,7 @@ import { course as course_android_kotlin } from './android-kotlin.js';
 import { course as course_dsa } from './dsa.js';
 import { course as course_git } from './git.js';
 import { course as course_html_css } from './html-css.js';
+import { course as course_javascript } from './javascript.js';
 import { course as course_llm_prompting } from './llm-prompting.js';
 import { course as course_ml_foundations } from './ml-foundations.js';
 import { course as course_programming_foundations } from './programming-foundations.js';
@@ -14,4 +15,4 @@ import { course as course_system_design } from './system-design.js';
 import { course as course_typescript } from './typescript.js';
 
 /** Generated — do not edit by hand. */
-export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_dsa, course_git, course_html_css, course_llm_prompting, course_ml_foundations, course_programming_foundations, course_python, course_rag, course_react, course_system_design, course_typescript];
+export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_dsa, course_git, course_html_css, course_javascript, course_llm_prompting, course_ml_foundations, course_programming_foundations, course_python, course_rag, course_react, course_system_design, course_typescript];
