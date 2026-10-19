@@ -54,6 +54,10 @@ export function CoursesPage(): React.JSX.Element {
                   <div role="progressbar" aria-label={course.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
                   </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t('academy.progress', { done: course.completed, total: course.lessons })}
+                    {course.labs === 0 ? null : ` · ${t('academy.labsProgress', { solved: course.labs_solved, total: course.labs })}`}
+                  </p>
                 </>
               ) : null}
             </Card>

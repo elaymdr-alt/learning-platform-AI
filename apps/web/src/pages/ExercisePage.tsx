@@ -11,6 +11,7 @@ import { Spinner } from '../components/Spinner.js';
 import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
 import { useExercisesQuery, useRunExerciseMutation } from '../lib/queries.js';
+import { useOpenTeacher, useTeacherDetail } from '../lib/teacher.js';
 
 const draftKey = (id: string): string => `novalearn-draft-${id}`;
 
@@ -40,12 +41,17 @@ export function ExercisePage(): React.JSX.Element {
   const { id = '' } = useParams<{ id: string }>();
   const query = useExercisesQuery();
   const run = useRunExerciseMutation();
+  const openTeacher = useOpenTeacher();
   const exercise = query.data?.exercises.find((e) => e.id === id);
 
   const [code, setCode] = useState('');
   const [hints, setHints] = useState(0);
   const [showConcept, setShowConcept] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
+
+  // On an exercise page the teacher gets the task *and* the code, so "why does this fail?"
+  // is answerable without pasting anything (§1.2.1).
+  useTeacherDetail(exercise === undefined ? {} : { exercise_id: exercise.id, exercise_title: exercise.title, code });
 
   useEffect(() => {
     if (exercise !== undefined) setCode(readDraft(exercise.id) ?? exercise.starter);
@@ -80,9 +86,14 @@ export function ExercisePage(): React.JSX.Element {
         <Link to="/app/practice" className="text-sm text-muted-foreground hover:text-foreground">
           {t('exercise.back')}
         </Link>
-        <Link to={`/app/tutor?mode=chat&skill=${encodeURIComponent(exercise.skill_id)}`} className={buttonClasses('ghost', 'sm')}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => openTeacher({ exercise_id: exercise.id, exercise_title: exercise.title, code })}
+        >
           {t('exercise.askTutor')}
-        </Link>
+        </Button>
       </div>
 
       <header className="flex flex-col gap-2">

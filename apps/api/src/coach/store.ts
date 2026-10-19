@@ -25,6 +25,19 @@ export interface ExplainRecord {
   readonly at: string;
 }
 
+export interface TeacherTurn {
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly at: string;
+}
+
+/** One "ask the teacher" conversation, keyed by the page it belongs to. */
+export interface TeacherConversation {
+  page: string;
+  turns: TeacherTurn[];
+  at: string;
+}
+
 export class PersonalStore {
   public readonly log = {
     sessions: [] as StudySession[],
@@ -34,7 +47,42 @@ export class PersonalStore {
     completed: [] as string[],
     /** Academy quiz answers, scored on the server. */
     quiz: [] as { lesson: string; index: number; correct: boolean; at: string }[],
+    /**
+     * Teacher conversations, one per page (`lesson:<id>`, `course:<id>`,
+     * `exercise:<id>`, `page:<route>`). Persisted by the same file snapshot as the
+     * rest of this log — no second database, per PLATFORM-INTEGRATION.md §1.2.5.
+     */
+    teacher: [] as TeacherConversation[],
   };
+}
+
+/** How much of a conversation is kept: enough for "this" to have a referent, not a transcript. */
+export const MAX_TEACHER_TURNS = 12;
+/** Oldest conversations are dropped past this; the learner visits a few pages, not thousands. */
+export const MAX_TEACHER_PAGES = 40;
+
+export function teacherTurns(store: PersonalStore, page: string): readonly TeacherTurn[] {
+  return store.log.teacher.find((c) => c.page === page)?.turns ?? [];
+}
+
+/** Appends turns to a page's conversation, trimming to the last `MAX_TEACHER_TURNS`. */
+export function appendTeacherTurns(store: PersonalStore, page: string, turns: readonly TeacherTurn[], at: string): void {
+  if (page === '' || turns.length === 0) return;
+  let conversation = store.log.teacher.find((c) => c.page === page);
+  if (conversation === undefined) {
+    conversation = { page, turns: [], at };
+    store.log.teacher.push(conversation);
+    if (store.log.teacher.length > MAX_TEACHER_PAGES) store.log.teacher.shift();
+  }
+  conversation.turns.push(...turns);
+  if (conversation.turns.length > MAX_TEACHER_TURNS) conversation.turns = conversation.turns.slice(-MAX_TEACHER_TURNS);
+  conversation.at = at;
+}
+
+/** "New conversation": forget this page's turns, keep the page itself. */
+export function resetTeacher(store: PersonalStore, page: string): void {
+  const index = store.log.teacher.findIndex((c) => c.page === page);
+  if (index !== -1) store.log.teacher.splice(index, 1);
 }
 
 /** Local calendar date (YYYY-MM-DD) for a timestamp, in the server's time zone. */

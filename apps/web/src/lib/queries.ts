@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, apiFetch } from './api-client.js';
 import { useAuthStore } from './auth-store.js';
+import type { TeacherContext } from './teacher.js';
 
 /**
  * The slice of `@lpa/contracts` this app actually renders.
@@ -753,6 +754,9 @@ export interface AcademyCourseSummary {
   readonly chapters: number;
   readonly lessons: number;
   readonly completed: number;
+  /** Labs that belong to this course, and how many the learner has passed. */
+  readonly labs: number;
+  readonly labs_solved: number;
   readonly minutes: number;
 }
 
@@ -782,14 +786,29 @@ export interface AcademyLessonView {
   readonly pro_tip: string;
   readonly sources: readonly { readonly title: string; readonly url: string }[];
   readonly quiz: readonly { readonly prompt: string; readonly options: readonly string[] }[];
+  /** This course's labs, so a lesson can point at the hands-on work it prepares you for. */
+  readonly labs: readonly { readonly id: string; readonly title: string; readonly solved: boolean }[];
   readonly next: { readonly id: string; readonly title: string } | null;
   readonly prev: { readonly id: string; readonly title: string } | null;
 }
 
-export interface AcademyAnswer {
+/** One answer from the teacher, with the passages it was built from. */
+export interface TeacherAnswer {
   readonly text: string;
   readonly source: 'model' | 'deterministic';
   readonly citations: readonly { readonly n: number; readonly title: string; readonly url: string }[];
+  readonly course: string | null;
+  readonly lesson: string | null;
+  /** False when the model answered twice and neither answer was Persian. */
+  readonly persian: boolean;
+  readonly turns: readonly { readonly role: 'user' | 'assistant'; readonly content: string; readonly at: string }[];
+}
+
+export interface TeacherAskInput {
+  readonly question: string;
+  readonly history: readonly ChatTurn[];
+  readonly context: TeacherContext;
+  readonly page: string;
 }
 
 const academyPath = (rest: string): string => `/v1/learners/${currentLearnerId()}/academy/${rest}`;
@@ -841,9 +860,34 @@ export function useLessonQuizMutation(lessonId: string) {
   });
 }
 
-export function useAskCourseMutation(courseId: string) {
+/**
+ * `POST …/academy/teacher` — the one chat endpoint, used by the panel, the tutor
+ * page and the lesson page. The context travels with the question, which is what
+ * lets "اینو ساده‌تر بگو" mean something.
+ */
+export function useTeacherAskMutation() {
   return useMutation({
-    mutationFn: (input: { readonly question: string; readonly history: readonly ChatTurn[] }) =>
-      apiFetch<AcademyAnswer>(academyPath(`courses/${encodeURIComponent(courseId)}/ask`), { method: 'POST', body: JSON.stringify(input) }),
+    mutationFn: (input: TeacherAskInput) => apiFetch<TeacherAnswer>(academyPath('teacher'), { method: 'POST', body: JSON.stringify(input) }),
+  });
+}
+
+/** `GET …/academy/teacher?page=` — the conversation this page already has. */
+export function useTeacherHistoryQuery(page: string, enabled = true) {
+  return useQuery({
+    queryKey: ['teacher-history', page],
+    queryFn: () => apiFetch<{ readonly page: string; readonly turns: TeacherAnswer['turns'] }>(academyPath(`teacher?page=${encodeURIComponent(page)}`)),
+    enabled: currentLearnerId() !== undefined && enabled,
+  });
+}
+
+/** `POST …/academy/teacher/reset` — "new conversation", without a new database. */
+export function useTeacherResetMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (page: string) =>
+      apiFetch<{ readonly page: string; readonly turns: readonly unknown[] }>(academyPath('teacher/reset'), { method: 'POST', body: JSON.stringify({ page }) }),
+    onSuccess: (_data, page) => {
+      void queryClient.invalidateQueries({ queryKey: ['teacher-history', page] });
+    },
   });
 }

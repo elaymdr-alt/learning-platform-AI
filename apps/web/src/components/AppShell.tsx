@@ -1,16 +1,16 @@
 import { GraduationCapIcon } from '@phosphor-icons/react/GraduationCap';
 import { CodeIcon } from '@phosphor-icons/react/Code';
 import { SunIcon } from '@phosphor-icons/react/Sun';
-import { TargetIcon } from '@phosphor-icons/react/Target';
-import { BookOpenIcon } from '@phosphor-icons/react/BookOpen';
 import { BrainIcon } from '@phosphor-icons/react/Brain';
 import { ChartLineUpIcon } from '@phosphor-icons/react/ChartLineUp';
 import { HouseIcon } from '@phosphor-icons/react/House';
-import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 
 import { useI18n, type MessageKey } from '../lib/i18n/index.js';
+import { useTeacherStore } from '../lib/teacher.js';
 import { LanguageSwitcher } from './LanguageSwitcher.js';
+import { TeacherPanel } from './TeacherPanel.js';
 
 interface NavItem {
   readonly to: string;
@@ -28,21 +28,20 @@ interface NavItem {
 }
 
 /**
- * MASTER.md §4.2's top navigation, in the reference's order. Every item is a
- * real route in this phase — `Explore`, `AI Tutor`, `Progress` and `Community`
- * render `ComingSoonPage` (spec §4.2 marks them phase 2 / E5), and `My Learning`
- * redirects to the dashboard because in this phase the dashboard *is* the
- * learner's one and only course list.
+ * The five places the learner actually goes (PLATFORM-INTEGRATION.md §1.3).
+ *
+ * Earlier versions carried eight entries: `Explore`, `My Learning` and
+ * `Assessor` were either dead ends, duplicates of the dashboard, or the
+ * explain-back tab of the tutor page. Removing them is the coherence pass — a
+ * menu that lists everything teaches the learner nothing about where they are.
+ * The routes themselves still exist, so old links keep working.
  */
 const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/app/courses', labelKey: 'nav.courses', icon: GraduationCapIcon },
   { to: '/app/today', labelKey: 'nav.today', icon: SunIcon },
+  { to: '/app/courses', labelKey: 'nav.courses', icon: GraduationCapIcon },
   { to: '/app/practice', labelKey: 'nav.practice', icon: CodeIcon },
-  { to: '/app/tutor', labelKey: 'nav.tutor', icon: BrainIcon },
-  { to: '/app/coach', labelKey: 'nav.coach', icon: TargetIcon },
-  { to: '/app/learning', labelKey: 'nav.learning', icon: BookOpenIcon },
-  { to: '/app/explore', labelKey: 'nav.explore', icon: HouseIcon },
   { to: '/app/progress', labelKey: 'nav.progress', icon: ChartLineUpIcon },
+  { to: '/app/tutor', labelKey: 'nav.teacher', icon: BrainIcon },
 ];
 
 interface AppShellProps {
@@ -57,6 +56,10 @@ interface AppShellProps {
  * component that renders under a plain `MemoryRouter` — the route tree is the
  * only thing that has to know about outlets.
  *
+ * It also owns two things every page shares: the teacher panel, and the single
+ * place that tells that panel which page it is looking at. Putting the route
+ * there means a new page inherits both without doing anything.
+ *
  * Logging out clears the persisted session *and* navigates. Clearing alone
  * would unmount the protected subtree via `ProtectedRoute`, but only after a
  * render pass; navigating in the same tick lands on `/login` immediately with
@@ -64,6 +67,12 @@ interface AppShellProps {
  */
 export function AppShell({ children }: AppShellProps): React.JSX.Element {
   const { t } = useI18n();
+  const location = useLocation();
+  const setPath = useTeacherStore((state) => state.setPath);
+
+  useEffect(() => {
+    setPath(location.pathname);
+  }, [location.pathname, setPath]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -92,6 +101,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
         </div>
       </header>
       <main className="flex-1 px-6 py-8">{children}</main>
+      <TeacherPanel />
     </div>
   );
 }

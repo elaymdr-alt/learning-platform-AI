@@ -23,7 +23,8 @@ function renderAt(path: string) {
 function stub(): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.endsWith('/tutor/chat')) return json({ text: 'چرا فکر می‌کنید؟', source: 'model' });
+    if (url.includes('/academy/teacher?page=')) return json({ page: 'page:/app/tutor', turns: [] });
+    if (url.endsWith('/academy/teacher')) return json({ text: 'چرا فکر می‌کنید؟', source: 'model', citations: [], course: null, lesson: null, persian: true, turns: [] });
     if (url.endsWith('/tutor/explain-back')) {
       void init;
       return json({ score: 0.7, strengths: ['تعریف درست'], gaps: ['مثال ندارد'], feedback: 'خوب است.', source: 'deterministic' });
@@ -37,13 +38,17 @@ function stub(): ReturnType<typeof vi.fn> {
 describe('TutorPage', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('holds a Socratic conversation', async () => {
-    stub();
+  it('holds a Socratic conversation through the shared teacher endpoint', async () => {
+    const fetchMock = stub();
     renderAt('/app/tutor');
-    fireEvent.change(screen.getByLabelText('Ask anything, or say where you are stuck'), { target: { value: 'What is a return?' } });
+    fireEvent.change(screen.getByLabelText('Type your question…'), { target: { value: 'What is a return?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
     expect(screen.getByText('What is a return?')).toBeInTheDocument();
     expect(await screen.findByText('چرا فکر می‌کنید؟')).toBeInTheDocument();
+    // One endpoint for every surface: the tutor page is not a second implementation.
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/academy/teacher'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/tutor/chat'))).toBe(false);
   });
 
   it('grades an explanation for the linked skill and labels an approximate grade', async () => {

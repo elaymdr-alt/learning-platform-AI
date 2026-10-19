@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { Badge } from '../components/Badge.js';
@@ -8,16 +7,23 @@ import { ErrorBanner } from '../components/ErrorBanner.js';
 import { Spinner } from '../components/Spinner.js';
 import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
-import {
-  useAcademyLessonQuery,
-  useAskCourseMutation,
-  useCompleteLessonMutation,
-  useLessonQuizMutation,
-  type AcademyAnswer,
-  type ChatTurn,
-} from '../lib/queries.js';
+import { useAcademyLessonQuery, useCompleteLessonMutation, useLessonQuizMutation } from '../lib/queries.js';
+import { useOpenTeacher, useTeacherDetail } from '../lib/teacher.js';
 
-function QuizItem({ lessonId, index, prompt, options }: { readonly lessonId: string; readonly index: number; readonly prompt: string; readonly options: readonly string[] }) {
+function QuizItem({
+  lessonId,
+  index,
+  prompt,
+  options,
+  onAsk,
+}: {
+  readonly lessonId: string;
+  readonly index: number;
+  readonly prompt: string;
+  readonly options: readonly string[];
+  readonly onAsk: (prompt: string) => void;
+}) {
+  const { t } = useI18n();
   const answer = useLessonQuizMutation(lessonId);
   const result = answer.data;
   return (
@@ -47,83 +53,10 @@ function QuizItem({ lessonId, index, prompt, options }: { readonly lessonId: str
           {result.why}
         </p>
       )}
-    </Card>
-  );
-}
-
-/** "Ask the master": questions answered only from this course's sources, with citations. */
-function AskTeacher({ courseId, lessonTitle }: { readonly courseId: string; readonly lessonTitle: string }) {
-  const { t } = useI18n();
-  const ask = useAskCourseMutation(courseId);
-  const [turns, setTurns] = useState<readonly (ChatTurn & { citations?: AcademyAnswer['citations'] })[]>([]);
-  const [draft, setDraft] = useState('');
-
-  const send = (question: string): void => {
-    const text = question.trim();
-    if (text === '' || ask.isPending) return;
-    const history = turns.map(({ role, content }) => ({ role, content }));
-    setTurns((c) => [...c, { role: 'user', content: text }]);
-    setDraft('');
-    ask.mutate(
-      { question: text, history },
-      { onSuccess: (a) => setTurns((c) => [...c, { role: 'assistant', content: a.text, citations: a.citations }]) },
-    );
-  };
-
-  const presets = [t('ask.preset.simpler', { lesson: lessonTitle }), t('ask.preset.example', { lesson: lessonTitle }), t('ask.preset.pro', { lesson: lessonTitle })];
-
-  return (
-    <Card padding="md">
-      <h2 className="font-heading text-h3 text-foreground">{t('ask.title')}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t('ask.subtitle')}</p>
-      <div className="mt-3 flex flex-col gap-3" aria-live="polite">
-        {turns.map((turn, i) => (
-          <div key={i} className={`whitespace-pre-wrap rounded-2xl p-3 leading-relaxed text-foreground ${turn.role === 'user' ? 'bg-muted' : 'border border-border/50'}`}>
-            {turn.content}
-            {turn.citations !== undefined && turn.citations.length > 0 ? (
-              <ul className="mt-2 flex flex-col gap-1 text-xs">
-                {turn.citations.map((c) => (
-                  <li key={c.n}>
-                    <a href={c.url} target="_blank" rel="noreferrer noopener" className="text-accent underline-offset-4 hover:underline" dir="ltr">
-                      [{c.n}] {c.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ))}
-        {ask.isPending ? <p className="text-sm text-muted-foreground">{t('tutor.thinking')}</p> : null}
-        {ask.isError ? <ErrorBanner message={t('ask.error')} /> : null}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {presets.map((p) => (
-          <Button key={p} type="button" size="sm" variant="outline" onClick={() => send(p)}>
-            {p}
-          </Button>
-        ))}
-      </div>
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(draft);
-        }}
-      >
-        <label htmlFor="ask-input" className="sr-only">
-          {t('ask.placeholder')}
-        </label>
-        <input
-          id="ask-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={t('ask.placeholder')}
-          className="min-h-11 flex-1 rounded-xl border border-border bg-card px-3 text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        <Button type="submit" disabled={draft.trim() === ''}>
-          {t('tutor.send')}
-        </Button>
-      </form>
+      {/* The panel knows the question you are looking at, not just the lesson (§1.2.1). */}
+      <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={() => onAsk(prompt)}>
+        {t('teacher.askThis')}
+      </Button>
     </Card>
   );
 }
@@ -134,6 +67,12 @@ export function AcademyLessonPage(): React.JSX.Element {
   const { id } = useParams<{ id: string }>();
   const query = useAcademyLessonQuery(id);
   const complete = useCompleteLessonMutation();
+  const openTeacher = useOpenTeacher();
+  const loaded = query.data;
+  // Tell the panel what "this" is on this page: the lesson, its course, and its title.
+  useTeacherDetail(
+    loaded === undefined ? {} : { lesson_id: loaded.id, lesson_title: loaded.title, course_id: loaded.course },
+  );
 
   if (query.isError) return <ErrorBanner message={t('academy.error')} retryable onRetry={() => void query.refetch()} />;
   if (query.data === undefined) return <Spinner label={t('learn.loading')} />;
@@ -207,11 +146,51 @@ export function AcademyLessonPage(): React.JSX.Element {
       <section className="flex flex-col gap-3">
         <h2 className="font-heading text-h2 text-foreground">{t('academy.quiz')}</h2>
         {lesson.quiz.map((q, i) => (
-          <QuizItem key={`${lesson.id}-${i}`} lessonId={lesson.id} index={i} prompt={q.prompt} options={q.options} />
+          <QuizItem
+            key={`${lesson.id}-${i}`}
+            lessonId={lesson.id}
+            index={i}
+            prompt={q.prompt}
+            options={q.options}
+            onAsk={(prompt) => openTeacher({ lesson_id: lesson.id, lesson_title: lesson.title, course_id: lesson.course, quiz_question: prompt })}
+          />
         ))}
       </section>
 
-      <AskTeacher courseId={lesson.course} lessonTitle={lesson.title} />
+      {lesson.labs.length === 0 ? null : (
+        <Card padding="md">
+          <h2 className="font-heading text-h3 text-foreground">{t('academy.labs')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t('academy.labBody')}</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {lesson.labs.map((lab) => (
+              <li key={lab.id}>
+                <Link
+                  to={`/app/practice/${encodeURIComponent(lab.id)}`}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border/50 px-3 text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span className="text-sm">{lab.title}</span>
+                  {lab.solved ? <Badge variant="primary">{t('practice.solved')}</Badge> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* The inline chat moved into the panel: one component, one endpoint, on every page. */}
+      <Card padding="md">
+        <h2 className="font-heading text-h3 text-foreground">{t('ask.title')}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t('ask.subtitle')}</p>
+        <div className="mt-3">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => openTeacher({ lesson_id: lesson.id, lesson_title: lesson.title, course_id: lesson.course })}
+          >
+            {t('teacher.openLesson')}
+          </Button>
+        </div>
+      </Card>
 
       <section className="flex flex-col gap-1 text-xs text-muted-foreground">
         <p>{t('academy.sources')}</p>

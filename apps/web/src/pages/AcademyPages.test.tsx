@@ -20,6 +20,7 @@ const LESSON = {
   pro_tip: 'همیشه سقف تکرار بگذار',
   sources: [{ title: 'Intro', url: 'https://github.com/x/y' }],
   quiz: [{ prompt: 'کدام درست است؟', options: ['الف', 'ب', 'ج', 'د'] }],
+  labs: [{ id: 'lab-ai-agents-2', title: 'آزمایشگاه: حلقه‌ی عامل', solved: false }],
   next: { id: 'ai-agents-c1-l2', title: 'ابزارها' },
   prev: null,
 };
@@ -53,8 +54,8 @@ describe('academy pages', () => {
         json({
           resume: null,
           courses: [
-            { id: 'ai-agents', title: 'AI Agent', summary: 's', ready: true, chapters: 9, lessons: 40, completed: 10, minutes: 600 },
-            { id: 'python', title: 'Python', summary: 's', ready: false, chapters: 0, lessons: 0, completed: 0, minutes: 0 },
+            { id: 'ai-agents', title: 'AI Agent', summary: 's', ready: true, chapters: 9, lessons: 40, completed: 10, labs: 4, labs_solved: 1, minutes: 600 },
+            { id: 'python', title: 'Python', summary: 's', ready: false, chapters: 0, lessons: 0, completed: 0, labs: 0, labs_solved: 0, minutes: 0 },
           ],
         }),
       ),
@@ -63,6 +64,7 @@ describe('academy pages', () => {
     expect(await screen.findByRole('link', { name: /AI Agent/ })).toHaveAttribute('href', '/app/courses/ai-agents');
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'AI Agent' })).toHaveAttribute('aria-valuenow', '25');
+    expect(screen.getByText(/1 of 4 labs passed/)).toBeInTheDocument();
   });
 
   it('shows a full syllabus with chapters and lessons', async () => {
@@ -93,5 +95,8 @@ describe('academy pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'الف' }));
     expect(await screen.findByText('چون ج درست است')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Next: ابزارها' })).toHaveAttribute('href', '/app/lesson/ai-agents-c1-l2');
+    // The lesson points at its own labs and at the teacher, instead of owning a second chat box.
+    expect(screen.getByRole('link', { name: /آزمایشگاه: حلقه‌ی عامل/ })).toHaveAttribute('href', '/app/practice/lab-ai-agents-2');
+    expect(screen.getByRole('button', { name: 'Ask the teacher about this lesson' })).toBeInTheDocument();
   });
 });
