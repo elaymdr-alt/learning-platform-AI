@@ -97,3 +97,24 @@ Never claim a course is done without its commit hash and both results. List sepa
 - If you run out of room/time mid-course: stop after finishing the current lesson file. The owner will say "continue"; then resume from section 2 (the check tells you which lesson files are missing).
 - If `check-lessons` complains the dataset is missing, stop and report; do not fetch anything.
 - `npm run academy:status` shows progress for all courses; `npm run academy:validate` checks all datasets (read-only, safe to run).
+
+## 7. Course `genai-apps` — Microsoft's 22-lesson course, one chapter per upstream lesson (special rules)
+This course mirrors the official course "Generative AI for Beginners" (22 lessons, folders 00..21). It is built like every
+other course (sections 3-5) with these differences. They override sections 1-3 where they conflict:
+- **Exactly 22 chapters**, in the upstream order; chapter N is upstream lesson N-1 (c1 = `00-course-setup`, c2 = `01-introduction-to-genai`, ... c22 = `21-meta`).
+  Use the Persian title of each upstream lesson as the chapter title (technical terms in English in parentheses once).
+  `check-lessons` enforces 22 chapters for this course.
+- **2 to 4 lessons per chapter** (split by the upstream lesson's own headings; roughly 2 for the short ones, 3-4 for the long ones such as
+  04 prompt fundamentals, 05 advanced prompts, 06 text-generation apps, 10 low-code, 11 function calling). About 55-70 lessons in total.
+- **Facts only from** `data/academy/genai-apps/chunks.jsonl` (the English lesson text; every passage id starts with the lesson folder, e.g.
+  `genai-apps:04-prompt-engineering-fundamentals/README.md#3`). A chapter must be written from the passages of ITS folder (search the file by that prefix).
+  `sources` urls must be copied exactly from those passages.
+- **Terminology reference (not a source of facts):** the official Persian translation is on disk at
+  `data/academy/genai-apps/fa-src/repo/translations/fa/<folder>/README.md`. It is a heavily shortened machine translation (about 30% of the English
+  length), so do NOT copy it and do NOT cite it; only check how it renders a term (for example «ساختگی» for hallucination) and keep Persian terms
+  consistent across the course. Do not invent a term the learner would not find in Persian technical writing.
+- The upstream lessons are application-building lessons that use Azure OpenAI, OpenAI, GitHub Models or Hugging Face with Python/TypeScript/Jupyter.
+  Keep the code from the passages exactly. Mention which service a snippet uses, and note when a free alternative exists in the passage; never assume the learner has a paid key.
+- Order of work: write `syllabus.json` first (22 chapters, ids `genai-apps-c1` ... `genai-apps-c22`, lessons `genai-apps-c<N>-l<M>`), then the lessons chapter by chapter.
+  The check, assemble and commit steps are the same (section 4). The commit message is `content(academy): genai-apps course (22 chapters) written from the dataset, checked`.
+  If you run out of room, stop after finishing the current chapter; the check tells you which lesson files are missing.
