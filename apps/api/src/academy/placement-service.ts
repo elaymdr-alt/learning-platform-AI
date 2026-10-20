@@ -50,11 +50,24 @@ export interface PlacementView {
   readonly result: PlacementResult;
 }
 
+/** Saves the conclusion of a finished test so the planner can skip what is known (latest test wins per chapter). */
+function recordPlaced(store: PersonalStore, result: PlacementResult, now: Date): void {
+  for (const skill of result.skills) {
+    const verdict = skill.verdict === 'known' || skill.verdict === 'inferred_known' ? skill.verdict : skill.verdict === 'undecided' ? undefined : ('unknown' as const);
+    if (verdict === undefined) continue;
+    const entry = { skill_id: skill.skill_id, verdict, at: now.toISOString() };
+    const index = store.log.placed.findIndex((p) => p.skill_id === skill.skill_id);
+    if (index === -1) store.log.placed.push(entry);
+    else store.log.placed[index] = entry;
+  }
+}
+
 function view(store: PersonalStore, session: PlacementSession, now: Date): PlacementView {
   const state = stateOf(store, session);
   const item = nextItem(state);
   session.pending = item?.item_id ?? null;
   session.done = item === null;
+  if (session.done) recordPlaced(store, placementResult(state, now), now);
   return { session_id: session.id, course_id: session.course_id, item: serve(item), result: placementResult(state, now) };
 }
 

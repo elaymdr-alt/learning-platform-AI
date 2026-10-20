@@ -3,7 +3,7 @@
  * grades. Shaped as `{ repo: { arrays } }` so the generic file snapshot
  * (`attachFileSnapshot`) persists it exactly like the main store.
  */
-import type { SkillMastery } from '@lpa/content';
+import type { LearnerProfile, SkillMastery } from '@lpa/content';
 
 export interface StudySession {
   readonly date: string;
@@ -72,6 +72,10 @@ export class PersonalStore {
     mastery: [] as SkillMastery[],
     /** Placement tests (adaptive search for what the learner already knows). */
     placements: [] as PlacementSession[],
+    /** What finished placement tests concluded per chapter (the planner skips known ones). */
+    placed: [] as { skill_id: string; verdict: 'known' | 'inferred_known' | 'unknown'; at: string }[],
+    /** The learner profile (at most one entry; an array because the file snapshot persists arrays). */
+    profile: [] as LearnerProfile[],
   };
 }
 

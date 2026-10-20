@@ -6,6 +6,7 @@ import { isErr, type LpaError } from '@lpa/shared-kernel';
 import type { CoachDeps } from '../coach/context.js';
 import { appendTeacherTurns, resetTeacher, teacherTurns } from '../coach/store.js';
 import type { ChatMessage } from '../coach/tutor.js';
+import { getProfile, planView, setProfile } from './plan-service.js';
 import { answerSession, getSession, startSession } from './placement-service.js';
 import { masteryReport, recordLessonRead, recordQuizAnswer } from './mastery-service.js';
 import { askTeacher, findLesson, type TeacherContext } from './teacher.js';
@@ -146,7 +147,7 @@ export async function academyRoutes(
     return { status: 200, body: { page, turns: teacherTurns(coach.store, page) } };
   }
 
-  const body = method === 'POST' ? await readJson(req) : undefined;
+  const body = method === 'POST' || method === 'PUT' ? await readJson(req) : undefined;
   if (body !== undefined && isErr(body)) return { status: 400, body: { error: body.error } };
   const value = body?.ok === true ? body.value : {};
 
@@ -192,6 +193,18 @@ export async function academyRoutes(
     if (outcome.ok) return { status: 200, body: { correct: outcome.correct, answer_index: outcome.answer_index, why: outcome.why, ...outcome.view } };
     if (outcome.code === 'not_found') return notFound('placement session');
     return bad(outcome.code === 'bad_choice' ? 'choice must be an option index' : 'that item is not the pending question of this session');
+  }
+
+  if (method === 'GET' && suffix === '/academy/plan') {
+    return { status: 200, body: planView(coach.store, coach.clock.now()) };
+  }
+
+  if (suffix === '/academy/profile') {
+    if (method === 'GET') return { status: 200, body: getProfile(coach.store) };
+    if (method === 'PUT') {
+      const saved = setProfile(coach.store, value);
+      return saved.ok ? { status: 200, body: saved.profile } : bad(saved.message);
+    }
   }
 
   if (method === 'GET' && suffix === '/academy/mastery') {
