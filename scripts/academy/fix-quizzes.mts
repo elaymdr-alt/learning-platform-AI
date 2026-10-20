@@ -16,7 +16,8 @@ import { ACADEMY_COURSES, type AcademyLesson } from '@lpa/content';
 
 import { askJson } from '../llm-client.mjs';
 
-const CACHE = 'data/academy/quiz-fix.json';
+// A second pass (LPA_FIX_MODE=longest) keeps its own decisions so it never mixes with the first pass.
+const CACHE = process.env['LPA_FIX_MODE'] === 'longest' ? 'data/academy/quiz-fix-longest.json' : 'data/academy/quiz-fix.json';
 type Decision = { status: 'accepted' | 'rejected' | 'unchanged'; reason: string };
 const cache: Record<string, Decision> = existsSync(CACHE) ? (JSON.parse(readFileSync(CACHE, 'utf8')) as Record<string, Decision>) : {};
 const only = process.argv.slice(2);
@@ -64,6 +65,12 @@ async function judge(text: string, questions: readonly { prompt: string; options
 function structural(q: Q): string[] {
   const out: string[] = [];
   if (!similarLengths(q.options, q.answer_index)) out.push('option lengths differ too much (the correct one stands out)');
+  // Second-pass mode: the exploitable case is the key being the longest option, even by a little.
+  if (process.env['LPA_FIX_MODE'] === 'longest') {
+    const l = q.options.map((o) => o.length);
+    const rest = l.filter((_, i) => i !== q.answer_index);
+    if ((l[q.answer_index] as number) - Math.max(...rest) >= 4) out.push('the correct option is the longest: shorten it or lengthen the wrong ones so no option stands out by length');
+  }
   if (q.options.some((o) => ANY_ALL.test(o))) out.push('uses an all/none of the above option');
   if (q.prompt.trim().length < 25) out.push('prompt too short');
   return out;
