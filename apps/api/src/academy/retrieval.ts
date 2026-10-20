@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -53,12 +54,53 @@ function load(course: string): Index {
   return index;
 }
 
-export async function embedQuery(text: string, fetchImpl: typeof fetch = fetch): Promise<Float32Array> {
-  const response = await fetchImpl(`${OLLAMA}/api/embed`, {
-    method: 'POST',
-    body: JSON.stringify({ model: MODEL, input: [text.slice(0, 2000)] }),
-    signal: AbortSignal.timeout(30_000),
+let starting: Promise<boolean> | undefined;
+
+/**
+ * Starts Ollama on demand (the owner does not keep it running): when a request finds it down,
+ * launch `ollama serve` detached and wait up to 25 s for it to answer. Returns whether it is up.
+ */
+export function ensureOllama(): Promise<boolean> {
+  starting ??= (async () => {
+    const up = async (): Promise<boolean> => {
+      try {
+        return (await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(2_000) })).ok;
+      } catch {
+        return false;
+      }
+    };
+    if (await up()) return true;
+    try {
+      spawn('ollama', ['serve'], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => undefined).unref();
+    } catch {
+      return false;
+    }
+    for (let i = 0; i < 25; i += 1) {
+      await new Promise((r) => setTimeout(r, 1_000));
+      if (await up()) return true;
+    }
+    return false;
+  })().finally(() => {
+    starting = undefined;
   });
+  return starting;
+}
+
+export async function embedQuery(text: string, fetchImpl?: typeof fetch): Promise<Float32Array> {
+  const call = (): Promise<Response> =>
+    (fetchImpl ?? fetch)(`${OLLAMA}/api/embed`, {
+      method: 'POST',
+      body: JSON.stringify({ model: MODEL, input: [text.slice(0, 2000)] }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  let response: Response;
+  try {
+    response = await call();
+  } catch (error) {
+    // Only the real network path may start Ollama; tests inject fetchImpl and stay offline.
+    if (fetchImpl !== undefined || !(await ensureOllama())) throw error;
+    response = await call();
+  }
   if (!response.ok) throw new Error(`embedding failed: ${response.status}`);
   const v = ((await response.json()) as { embeddings: number[][] }).embeddings[0] ?? [];
   const norm = Math.hypot(...v) || 1;

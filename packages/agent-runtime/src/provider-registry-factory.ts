@@ -3,6 +3,7 @@ import { lpaError, type Result } from '@lpa/shared-kernel';
 import { FallbackModelGateway } from './fallback-model-gateway.js';
 import { ProviderRegistry, StubModelGateway } from './model-gateway.js';
 import { OpenAiCompatibleGateway } from './openai-compatible-gateway.js';
+import { StartOnDemandGateway } from './start-on-demand-gateway.js';
 
 export interface ProviderRegistryOptions {
   /** `LPA_MODEL_PROVIDER`. `stub` (the default) or `openai-compatible`. */
@@ -16,6 +17,15 @@ export interface ProviderRegistryOptions {
    * file; this factory only refuses to build a real provider without a pass.
    */
   readonly approvalVerdict: Result<unknown>;
+  /** A second endpoint (e.g. a local router) that backs up the main one when every main model fails. */
+  readonly fallback?: {
+    readonly baseUrl: string;
+    readonly apiKey: string;
+    /** Comma separated model names. */
+    readonly modelName: string;
+    /** Starts the server if it is down; resolves whether it is up. */
+    readonly ensureUp?: () => Promise<boolean>;
+  };
   readonly fetchImpl?: typeof fetch;
 }
 
@@ -64,7 +74,19 @@ export function createProviderRegistry(options: ProviderRegistryOptions): Result
     model,
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
   }));
-  const gateway = gateways.length === 1 ? (gateways[0] as OpenAiCompatibleGateway) : new FallbackModelGateway(gateways);
+  const backups = (options.fallback?.modelName ?? "").split(",").map((m) => m.trim()).filter((m) => m !== "").map((model) => {
+    const backup = new OpenAiCompatibleGateway({
+      baseUrl: (options.fallback as NonNullable<typeof options.fallback>).baseUrl,
+      apiKey: (options.fallback as NonNullable<typeof options.fallback>).apiKey,
+      model,
+      provider: "fallback-router",
+      ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+    });
+    const ensureUp = options.fallback?.ensureUp;
+    return ensureUp === undefined ? backup : new StartOnDemandGateway(backup, ensureUp);
+  });
+  const chain = [...gateways, ...backups];
+  const gateway = chain.length === 1 ? (chain[0] as OpenAiCompatibleGateway) : new FallbackModelGateway(chain);
   // `ProviderRegistry.resolve` takes the first eligible entry in registration order, so
   // the real provider must come first or the always-eligible stub would shadow it. The
   // stub still serves the classes the real one does not (`no_model`, `embedding`).

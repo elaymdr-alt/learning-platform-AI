@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 
 import { AuthService } from '@lpa/accounts';
 import { createProviderRegistry, type ProviderRegistry } from '@lpa/agent-runtime';
+import { fallbackFromEnv } from './model-fallback.js';
 import { InMemoryEventBus, type EventBus } from '@lpa/events';
 import { ExperimentationService } from '@lpa/experimentation';
 import { DecisionEngine, DEFAULT_DECISION_POLICY } from '@lpa/intelligence';
@@ -178,6 +179,7 @@ export async function createModels(
     baseUrl: config.model_base_url,
     apiKey: config.model_api_key,
     modelName: config.model_name,
+    ...(fetchImpl === undefined && fallbackFromEnv(process.env) !== undefined ? { fallback: fallbackFromEnv(process.env) } : {}),
     approvalVerdict: config.model_provider === 'stub' ? { ok: true, value: undefined } : assertTechnologyApproved('prv_model-provider', approvals),
     ...(fetchImpl === undefined ? {} : { fetchImpl }),
   });

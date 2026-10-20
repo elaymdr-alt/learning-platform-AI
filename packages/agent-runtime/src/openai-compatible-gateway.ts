@@ -58,6 +58,7 @@ export class OpenAiCompatibleGateway implements ModelGateway {
 
     const body = {
       model: this.model,
+      stream: false,
       messages: [
         ...(system === '' ? [] : [{ role: 'system', content: system }]),
         { role: 'user', content: request.prompt },
