@@ -109,7 +109,12 @@ async function repair(file: string, lesson: AcademyLesson): Promise<void> {
       const candidate: Q = { prompt: q.prompt, options: q.options, answer_index: q.answer_index, why: quiz[qi]!.why };
       const issues = [...structural(candidate), ...ambiguity(candidate, verdicts[k] as boolean[])];
       if (issues.length === 0) {
-        quiz[qi] = candidate;
+        // The model likes to put the key first: spread the positions (swap the key with the option that sits at the target).
+        const seed = [...lesson.id].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+        const target = (seed + qi) % 4;
+        const options = [...candidate.options];
+        [options[candidate.answer_index], options[target]] = [options[target] as string, options[candidate.answer_index] as string];
+        quiz[qi] = { ...candidate, options, answer_index: target };
         problems[qi] = [];
         fixed += 1;
       } else {
@@ -152,6 +157,6 @@ async function worker(): Promise<void> {
     await job();
   }
 }
-await Promise.all([worker(), worker(), worker()]);
+await Promise.all(Array.from({ length: Number(process.env['LPA_FIX_WORKERS'] ?? 3) }, () => worker()));
 const tally = Object.values(cache).reduce<Record<string, number>>((n, d) => ({ ...n, [d.status]: (n[d.status] ?? 0) + 1 }), {});
 console.log(`\ndone: ${JSON.stringify(tally)}`);
