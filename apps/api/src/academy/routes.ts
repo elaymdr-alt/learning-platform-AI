@@ -6,6 +6,7 @@ import { isErr, type LpaError } from '@lpa/shared-kernel';
 import type { CoachDeps } from '../coach/context.js';
 import { appendTeacherTurns, resetTeacher, teacherTurns } from '../coach/store.js';
 import type { ChatMessage } from '../coach/tutor.js';
+import { masteryReport, recordLessonRead, recordQuizAnswer } from './mastery-service.js';
 import { askTeacher, findLesson, type TeacherContext } from './teacher.js';
 
 type Reply = { readonly status: number; readonly body: unknown };
@@ -152,7 +153,10 @@ export async function academyRoutes(
   if (method === 'POST' && completeMatch !== null) {
     const id = decodeURIComponent(completeMatch[1] as string);
     if (findLesson(id) === undefined) return notFound('lesson');
-    if (!done.has(id)) coach.store.log.completed.push(id);
+    if (!done.has(id)) {
+      coach.store.log.completed.push(id);
+      recordLessonRead(coach.store, id, coach.clock.now());
+    }
     return { status: 200, body: { completed: true } };
   }
 
@@ -165,7 +169,13 @@ export async function academyRoutes(
     if (question === undefined || !Number.isInteger(choice)) return bad('index and choice are required');
     const correct = choice === question.answer_index;
     coach.store.log.quiz.push({ lesson: found!.lesson.id, index, correct, at: coach.clock.now().toISOString() });
+    // `sure` is the learner's own confidence tick (optional); it decides how much the answer proves.
+    recordQuizAnswer(coach.store, found!.lesson.id, correct, typeof value['sure'] === 'boolean' ? value['sure'] : undefined, coach.clock.now());
     return { status: 200, body: { correct, answer_index: question.answer_index, why: question.why } };
+  }
+
+  if (method === 'GET' && suffix === '/academy/mastery') {
+    return { status: 200, body: masteryReport(coach.store, coach.clock.now()) };
   }
 
   if (method === 'POST' && suffix === '/academy/teacher/reset') {

@@ -3,6 +3,8 @@
  * grades. Shaped as `{ repo: { arrays } }` so the generic file snapshot
  * (`attachFileSnapshot`) persists it exactly like the main store.
  */
+import type { SkillMastery } from '@lpa/content';
+
 export interface StudySession {
   readonly date: string;
   readonly minutes: number;
@@ -53,6 +55,8 @@ export class PersonalStore {
      * rest of this log — no second database, per PLATFORM-INTEGRATION.md §1.2.5.
      */
     teacher: [] as TeacherConversation[],
+    /** One mastery state per academy skill (chapter), updated by academy/mastery-service.ts. */
+    mastery: [] as SkillMastery[],
   };
 }
 

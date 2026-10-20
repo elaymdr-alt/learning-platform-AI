@@ -2,6 +2,7 @@ import { exerciseById, EXERCISES, type Exercise } from '@lpa/content';
 import type { LearningEvidence } from '@lpa/contracts';
 import { lpaError, type Result } from '@lpa/shared-kernel';
 
+import { recordLabRun } from '../academy/mastery-service.js';
 import { hashCode, materialFor, skillInfo, type CoachDeps } from './context.js';
 import type { RunResult } from './runner.js';
 import { localDate } from './store.js';
@@ -65,6 +66,8 @@ export async function runExercise(
   learnerId: string,
   exerciseId: string,
   code: string,
+  hints?: number,
+  solutionViewed?: boolean,
 ): Promise<Result<RunResult & { readonly solution: string | null; readonly evidence_recorded: boolean }>> {
   const exercise = exerciseById(exerciseId);
   if (exercise === undefined) {
@@ -84,6 +87,8 @@ export async function runExercise(
     code_hash: codeHash,
     at: deps.clock.now().toISOString(),
   });
+
+  recordLabRun(deps.store, { exercise_id: exerciseId, passed: result.passed && result.compile_error === null && !result.timed_out, ...(hints === undefined ? {} : { hints }), ...(solutionViewed === true ? { solution_viewed: true } : {}) }, deps.clock.now());
 
   let recorded = false;
   if (!duplicate && result.compile_error === null && !result.timed_out) {

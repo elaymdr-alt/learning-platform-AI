@@ -62,7 +62,10 @@ export async function coachRoutes(
   const run = /^\/exercises\/([^/]+)\/run$/.exec(suffix);
   if (method === 'POST' && run !== null) {
     if (typeof body.value['code'] !== 'string') return bad('code (string) is required');
-    const result = await runExercise(coach, learnerId, decodeURIComponent(run[1] as string), body.value['code']);
+    // Optional honesty fields from the UI: hints opened before this run, and whether the reference solution was shown.
+    const hints = typeof body.value['hints_used'] === 'number' && body.value['hints_used'] >= 0 ? Math.floor(body.value['hints_used']) : undefined;
+    const solutionViewed = body.value['solution_viewed'] === true ? true : undefined;
+    const result = await runExercise(coach, learnerId, decodeURIComponent(run[1] as string), body.value['code'], hints, solutionViewed);
     return isErr(result) ? { status: statusFor(result.error), body: { error: result.error } } : { status: 200, body: result.value };
   }
 
