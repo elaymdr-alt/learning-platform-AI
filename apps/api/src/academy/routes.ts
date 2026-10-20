@@ -1,11 +1,12 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES, type AcademyLesson } from '@lpa/content';
+import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES } from '@lpa/content';
 import { isErr, type LpaError } from '@lpa/shared-kernel';
 
 import type { CoachDeps } from '../coach/context.js';
+import { appendTeacherTurns, resetTeacher, teacherTurns } from '../coach/store.js';
 import type { ChatMessage } from '../coach/tutor.js';
-import { hasDataset, retrieve } from './retrieval.js';
+import { askTeacher, findLesson, type TeacherContext } from './teacher.js';
 
 type Reply = { readonly status: number; readonly body: unknown };
 type ReadJson = (req: IncomingMessage) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: LpaError }>;
@@ -13,19 +14,56 @@ type ReadJson = (req: IncomingMessage) => Promise<{ ok: true; value: Record<stri
 const notFound = (what: string): Reply => ({ status: 404, body: { error: { code: 'NOT_FOUND', message: `${what} not found`, retryable: false } } });
 const bad = (message: string): Reply => ({ status: 400, body: { error: { code: 'VALIDATION_FAILED', message, retryable: false } } });
 
-function findLesson(id: string): { course: string; lesson: AcademyLesson; next: AcademyLesson | undefined; prev: AcademyLesson | undefined } | undefined {
-  for (const course of ACADEMY_COURSES) {
-    const all = course.chapters.flatMap((c) => c.lessons);
-    const i = all.findIndex((l) => l.id === id);
-    if (i !== -1) return { course: course.id, lesson: all[i] as AcademyLesson, next: all[i + 1], prev: all[i - 1] };
-  }
-  return undefined;
+/** Labs for a course, with the learner's solved flag — shared by the syllabus, the lesson and the catalogue. */
+function labsFor(coach: CoachDeps, courseId: string): { id: string; title: string; solved: boolean }[] {
+  return EXERCISES.filter((e) => e.course === courseId).map((e) => ({
+    id: e.id,
+    title: e.title,
+    solved: coach.store.log.attempts.some((a) => a.exercise_id === e.id && a.passed),
+  }));
+}
+
+function parseContext(raw: unknown): TeacherContext {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const value = raw as Record<string, unknown>;
+  const text = (key: string, max = 400): string | undefined => {
+    const v = value[key];
+    return typeof v === 'string' && v.trim() !== '' ? v.slice(0, max) : undefined;
+  };
+  return {
+    route: text('route', 200),
+    course_id: text('course_id', 80),
+    lesson_id: text('lesson_id', 120),
+    lesson_title: text('lesson_title', 200),
+    exercise_id: text('exercise_id', 120),
+    exercise_title: text('exercise_title', 200),
+    code: text('code', 4000),
+    quiz_question: text('quiz_question', 600),
+  };
+}
+
+function parseHistory(raw: unknown): ChatMessage[] {
+  return Array.isArray(raw)
+    ? (raw as { role?: string; content?: unknown }[])
+        .filter((m) => typeof m.content === 'string')
+        .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content as string }) as ChatMessage)
+    : [];
+}
+
+/** The memory key for a conversation: explicit, else derived from what the page is. */
+function pageKey(explicit: unknown, context: TeacherContext): string {
+  if (typeof explicit === 'string' && explicit.trim() !== '') return explicit.slice(0, 200);
+  if (context.lesson_id !== undefined) return `lesson:${context.lesson_id}`;
+  if (context.exercise_id !== undefined) return `exercise:${context.exercise_id}`;
+  if (context.course_id !== undefined) return `course:${context.course_id}`;
+  return `page:${context.route ?? '/'}`;
 }
 
 /**
  * The academy (learner-scoped): GET /academy/courses · GET /academy/courses/{id} ·
  * GET /academy/lessons/{id} · POST /academy/lessons/{id}/complete · POST /academy/lessons/{id}/quiz ·
- * POST /academy/courses/{id}/ask (tutor grounded in the course dataset).
+ * GET|POST /academy/teacher · POST /academy/teacher/reset · POST /academy/courses/{id}/ask
+ * (kept as a thin alias of the teacher so nothing has two implementations).
  */
 export async function academyRoutes(
   coach: CoachDeps | undefined,
@@ -42,6 +80,7 @@ export async function academyRoutes(
     const courses = ACADEMY_CATALOG.map((entry) => {
       const built = ACADEMY_COURSES.find((c) => c.id === entry.id);
       const lessons = built?.chapters.flatMap((c) => c.lessons) ?? [];
+      const labs = labsFor(coach, entry.id);
       return {
         id: entry.id,
         title: entry.title,
@@ -50,6 +89,8 @@ export async function academyRoutes(
         chapters: built?.chapters.length ?? 0,
         lessons: lessons.length,
         completed: lessons.filter((l) => done.has(l.id)).length,
+        labs: labs.length,
+        labs_solved: labs.filter((l) => l.solved).length,
         minutes: lessons.reduce((n, l) => n + l.minutes, 0),
       };
     });
@@ -68,11 +109,7 @@ export async function academyRoutes(
         id: course.id,
         title: course.title,
         summary: course.summary,
-        labs: EXERCISES.filter((e) => e.course === course.id).map((e) => ({
-          id: e.id,
-          title: e.title,
-          solved: coach.store.log.attempts.some((a) => a.exercise_id === e.id && a.passed),
-        })),
+        labs: labsFor(coach, course.id),
         chapters: course.chapters.map((c) => ({
           id: c.id,
           title: c.title,
@@ -95,10 +132,16 @@ export async function academyRoutes(
         course: found.course,
         completed: done.has(lesson.id),
         quiz: quiz.map(({ prompt, options }) => ({ prompt, options })),
+        labs: labsFor(coach, found.course),
         next: found.next === undefined ? null : { id: found.next.id, title: found.next.title },
         prev: found.prev === undefined ? null : { id: found.prev.id, title: found.prev.title },
       },
     };
+  }
+
+  if (method === 'GET' && suffix === '/academy/teacher') {
+    const page = new URL(req.url ?? '/', 'http://local').searchParams.get('page') ?? '';
+    return { status: 200, body: { page, turns: teacherTurns(coach.store, page) } };
   }
 
   const body = method === 'POST' ? await readJson(req) : undefined;
@@ -125,24 +168,40 @@ export async function academyRoutes(
     return { status: 200, body: { correct, answer_index: question.answer_index, why: question.why } };
   }
 
+  if (method === 'POST' && suffix === '/academy/teacher/reset') {
+    const page = typeof value['page'] === 'string' ? value['page'].slice(0, 200) : '';
+    if (page === '') return bad('page is required');
+    resetTeacher(coach.store, page);
+    return { status: 200, body: { page, turns: [] } };
+  }
+
+  if (method === 'POST' && suffix === '/academy/teacher') {
+    const question = typeof value['question'] === 'string' ? value['question'].trim() : '';
+    if (question === '') return bad('question is required');
+    const context = parseContext(value['context']);
+    const page = pageKey(value['page'], context);
+    const at = coach.clock.now().toISOString();
+    const answer = await askTeacher({ coach }, { question, history: parseHistory(value['history']), context, page });
+    appendTeacherTurns(
+      coach.store,
+      page,
+      [
+        { role: 'user', content: question, at },
+        { role: 'assistant', content: answer.text, at },
+      ],
+      at,
+    );
+    return { status: 200, body: { ...answer, page, turns: teacherTurns(coach.store, page) } };
+  }
+
   const askMatch = /^\/academy\/courses\/([^/]+)\/ask$/.exec(suffix);
   if (method === 'POST' && askMatch !== null) {
     const course = askMatch[1] as string;
     const question = typeof value['question'] === 'string' ? value['question'].trim() : '';
     if (question === '') return bad('question is required');
-    const history = Array.isArray(value['history'])
-      ? (value['history'] as { role?: string; content?: unknown }[])
-          .filter((m) => typeof m.content === 'string')
-          .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content as string }) as ChatMessage)
-      : [];
-    if (!hasDataset(course)) return { status: 200, body: { text: 'منبع این دوره هنوز آماده نیست.', source: 'deterministic', citations: [] } };
-    try {
-      const passages = await retrieve(course, [question], 6);
-      const reply = await coach.tutor.answerFromSources(question, passages, history);
-      return { status: 200, body: { ...reply, citations: passages.map((p, i) => ({ n: i + 1, title: p.title, url: p.url })) } };
-    } catch (error) {
-      return { status: 503, body: { error: { code: 'DEPENDENCY_UNAVAILABLE', message: `retrieval failed (is Ollama running?): ${String(error)}`, retryable: true } } };
-    }
+    const context: TeacherContext = { course_id: course, route: `/app/courses/${course}` };
+    const answer = await askTeacher({ coach }, { question, history: parseHistory(value['history']), context, page: `course:${course}` });
+    return { status: 200, body: { text: answer.text, source: answer.source, citations: answer.citations } };
   }
 
   return undefined;
