@@ -108,12 +108,14 @@ export async function embedQuery(text: string, fetchImpl?: typeof fetch): Promis
 }
 
 /** Top-k passages for a query; several queries are merged keeping each passage's best score. */
-export async function retrieve(course: string, queries: readonly string[], k = 8): Promise<Passage[]> {
+export async function retrieve(course: string, queries: readonly string[], k = 8, include?: (chunkId: string) => boolean): Promise<Passage[]> {
   const index = load(course);
   const best = new Map<number, number>();
   for (const query of queries) {
     const q = await embedQuery(query);
     for (let row = 0; row < index.chunks.length; row += 1) {
+      // Optional filter: e.g. a lesson of a course that mirrors an upstream course reads only its own upstream folder.
+      if (include !== undefined && !include((index.chunks[row] as Index['chunks'][number]).id)) continue;
       let dot = 0;
       const base = row * index.dim;
       for (let c = 0; c < index.dim; c += 1) dot += (index.vectors[base + c] as number) * (q[c] as number);

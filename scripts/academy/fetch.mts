@@ -117,7 +117,8 @@ for (const course of ACADEMY_CATALOG) {
       console.log(ok ? 'ok' : 'FAILED');
       if (!ok) continue;
     }
-    const found = files(target);
+    const excluded = source.exclude ?? [];
+    const found = files(target).filter((f) => !excluded.some((x) => f.replace(/\\/g, '/').includes(x)));
     if (found.length === 0) {
       console.log(`  EMPTY SOURCE: ${source.repo} (${source.paths.join(', ')}) — fix the paths in catalog.ts`);
       rmSync(marker, { force: true });

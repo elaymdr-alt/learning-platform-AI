@@ -10,6 +10,8 @@ export interface CourseSource {
   readonly license: string;
   /** Base URL for citing a file: `${web}/${path}`. */
   readonly web: string;
+  /** Files whose path contains any of these strings are left out (sample data, scripts: not teaching text). */
+  readonly exclude?: readonly string[];
 }
 
 export interface AcademyCourse {
@@ -162,7 +164,7 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     id: 'genai-apps',
     title: 'ساخت برنامه‌های هوش مصنوعی مولد (دوره‌ی Microsoft)',
     summary: 'دوره‌ی کامل ۲۲ درسی Microsoft: از مبانی مدل‌های زبانی و پرامپت تا ساخت برنامه‌ی متن، چت، جست‌وجو، تصویر، RAG، عامل، تنظیم دقیق و امنیت.',
-    sources: [{ repo: 'microsoft/generative-ai-for-beginners', paths: ['0*', '1*', '2*'], license: 'MIT', web: gh('microsoft/generative-ai-for-beginners') }],
+    sources: [{ repo: 'microsoft/generative-ai-for-beginners', paths: ['0*', '1*', '2*'], license: 'MIT', web: gh('microsoft/generative-ai-for-beginners'), exclude: ['/data/', '/scripts/'] }],
   },
   {
     id: 'system-design',

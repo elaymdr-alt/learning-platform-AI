@@ -64,7 +64,9 @@ chapters.forEach((c, ci) => {
     if ((x.pitfalls ?? []).length < 3) bad(`${where}: pitfalls must be >=3`);
     if (typeof x.pro_tip !== 'string' || x.pro_tip.trim().length < 20) bad(`${where}: pro_tip missing`);
     const src = x.sources ?? [];
-    if (src.length < 2 || src.length > 5) bad(`${where}: sources must be 2-5 (got ${src.length})`);
+    // A course that mirrors an upstream course keeps one README per lesson, so one real source file is all there is.
+    const minSources = fixed !== undefined ? 1 : 2;
+    if (src.length < minSources || src.length > 5) bad(`${where}: sources must be ${minSources}-5 (got ${src.length})`);
     if (new Set(src.map((s) => s.url)).size !== src.length) bad(`${where}: duplicate source urls`);
     for (const s of src) if (s.url === undefined || !urls.has(s.url)) bad(`${where}: source url not in dataset: ${s.url}`);
     const quiz = x.quiz ?? [];
