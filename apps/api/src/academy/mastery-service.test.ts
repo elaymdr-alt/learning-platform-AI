@@ -1,4 +1,4 @@
-import { ACADEMY_COURSES } from '@lpa/content';
+import { ACADEMY_COURSES, ACADEMY_SKILLS } from '@lpa/content';
 import { restoreStore, serializeStore } from '@lpa/persistence';
 import { isErr } from '@lpa/shared-kernel';
 import type { IncomingMessage } from 'node:http';
@@ -112,10 +112,10 @@ describe('persistence', () => {
 });
 
 describe('report', () => {
-  it('lists all 161 skills and 20 courses, unknown until measured', () => {
+  it('lists every skill and course, unknown until measured', () => {
     const report = masteryReport(new PersonalStore(), T0);
-    expect(report.skills).toHaveLength(161);
-    expect(report.courses).toHaveLength(20);
+    expect(report.skills).toHaveLength(ACADEMY_SKILLS.length);
+    expect(report.courses).toHaveLength(ACADEMY_COURSES.length);
     expect(report.skills.every((s) => s.status === 'unknown')).toBe(true);
     expect(report.courses.every((c) => c.mean_effective === null)).toBe(true);
   });

@@ -26,7 +26,12 @@ const urls = new Set(readFileSync(join(dir, 'chunks.jsonl'), 'utf8').split('\n')
 const syllabus = existsSync(join(dir, 'syllabus.json')) ? read<Chapter[]>(join(dir, 'syllabus.json')) : undefined;
 if (syllabus === undefined) bad('syllabus.json missing or invalid');
 const chapters = syllabus ?? [];
-if (chapters.length < 6 || chapters.length > 12) bad(`syllabus has ${chapters.length} chapters (want 8-10, accepted 6-12)`);
+// A course that mirrors an upstream course lesson by lesson has a fixed chapter count.
+const FIXED_CHAPTERS: Record<string, number> = { 'genai-apps': 22 };
+const fixed = FIXED_CHAPTERS[course];
+if (fixed !== undefined) {
+  if (chapters.length !== fixed) bad(`syllabus has ${chapters.length} chapters (this course must have exactly ${fixed}, one per upstream lesson)`);
+} else if (chapters.length < 6 || chapters.length > 12) bad(`syllabus has ${chapters.length} chapters (want 8-10, accepted 6-12)`);
 const titles = new Set<string>();
 const planned = new Set<string>();
 let allAnswers = '';

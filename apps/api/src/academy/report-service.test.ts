@@ -1,3 +1,4 @@
+import { ACADEMY_COURSES, ACADEMY_SKILLS } from '@lpa/content';
 import { describe, expect, it } from 'vitest';
 
 import { PersonalStore } from '../coach/store.js';
@@ -15,9 +16,9 @@ function attempt(store: PersonalStore, exerciseId: string, passed: boolean, when
 describe('academy report', () => {
   it('says plainly that nothing is measured yet', () => {
     const report = academyReport(new PersonalStore(), T0);
-    expect(report.overall).toMatchObject({ skills: 161, measured: 0, mastered: 0, mean_effective: null, evidence_items: 0 });
+    expect(report.overall).toMatchObject({ skills: ACADEMY_SKILLS.length, measured: 0, mastered: 0, mean_effective: null, evidence_items: 0 });
     expect(report.caveats).toEqual(['nothing_measured']);
-    expect(report.courses).toHaveLength(20);
+    expect(report.courses).toHaveLength(ACADEMY_COURSES.length);
     expect(report.courses.every((c) => c.verdict === 'not_started' && c.mean_effective === null && c.confidence === null)).toBe(true);
     expect(report.strengths).toEqual([]);
     expect(report.gaps).toEqual([]);

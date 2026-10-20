@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ACADEMY_CATALOG } from './catalog.js';
 import { ACADEMY_COURSES } from './courses/index.js';
 import { COURSE_EDGES, DEFAULT_PROFILE, courseDepth, IN_COURSE_PREDECESSORS, SKILL_PREREQUISITES, TRACKS, requirementSkills, studyOrder, validateGraph, type LearnerProfile, type Requirement } from './graph.js';
 import { ACADEMY_SKILLS, academySkillById } from './skills.js';
@@ -15,7 +16,11 @@ describe('academy prerequisite graph', () => {
   it('keeps every authored edge consistent with the content', () => {
     for (const edge of COURSE_EDGES) {
       const course = ACADEMY_COURSES.find((c) => c.id === edge.course);
-      expect(course, edge.course).toBeDefined();
+      // A course that is in the catalog but not written yet has edges ready; they are checked once it exists.
+      if (course === undefined) {
+        expect(ACADEMY_CATALOG.some((c) => c.id === edge.course), edge.course).toBe(true);
+        continue;
+      }
       expect(edge.from_chapter).toBeGreaterThanOrEqual(1);
       expect(edge.from_chapter).toBeLessThanOrEqual(course!.chapters.length);
       expect(edge.reason.length).toBeGreaterThan(20);
@@ -27,7 +32,9 @@ describe('academy prerequisite graph', () => {
 
   it('only lists earlier chapters as in-course predecessors', () => {
     for (const [courseId, chapters] of Object.entries(IN_COURSE_PREDECESSORS)) {
-      const count = ACADEMY_COURSES.find((c) => c.id === courseId)!.chapters.length;
+      const built = ACADEMY_COURSES.find((c) => c.id === courseId);
+      if (built === undefined) continue;
+      const count = built.chapters.length;
       for (const [chapter, before] of Object.entries(chapters)) {
         expect(Number(chapter)).toBeLessThanOrEqual(count);
         for (const n of before) expect(n).toBeLessThan(Number(chapter));
@@ -38,7 +45,7 @@ describe('academy prerequisite graph', () => {
   it('assigns every course to at least one track', () => {
     const inTracks = new Set(Object.values(TRACKS).flat());
     for (const course of ACADEMY_COURSES) expect(inTracks.has(course.id), course.id).toBe(true);
-    for (const id of inTracks) expect(ACADEMY_COURSES.some((c) => c.id === id), id).toBe(true);
+    for (const id of inTracks) expect(ACADEMY_CATALOG.some((c) => c.id === id), id).toBe(true);
   });
 });
 
@@ -80,7 +87,7 @@ describe('studyOrder', () => {
     const aiOnly: LearnerProfile = { ...DEFAULT_PROFILE, track_weights: { foundations: 0, frontend: 0, backend: 0, ai: 1, mobile: 0 } };
     const order = studyOrder(aiOnly);
     const courses = new Set(order.map((id) => academySkillById(id)!.course_id));
-    expect(courses).toEqual(new Set(['python', 'llm-prompting', 'ml-foundations', 'rag', 'ai-agents']));
+    expect(courses).toEqual(new Set(TRACKS.ai.filter((id) => ACADEMY_COURSES.some((c) => c.id === id))));
     expect(order.length).toBeLessThan(ACADEMY_SKILLS.length);
     expect(index(order, 'llm-prompting-c3')).toBeLessThan(index(order, 'ai-agents-c1'));
   });

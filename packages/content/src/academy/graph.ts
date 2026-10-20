@@ -61,6 +61,8 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'ai-agents', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c5'), from_chapter: 2, reason: 'Agent structure and tools are code: functions, data structures and error handling.' },
   { course: 'ai-agents', kind: 'soft', requires: all('rag-c1', 'rag-c4'), from_chapter: 6, reason: 'The knowledge and retrieval chapter builds on retrieval.' },
   { course: 'llm-prompting', kind: 'soft', requires: all('python-c1'), from_chapter: 5, reason: 'Programs and tools around prompts are shown in code.' },
+  { course: 'genai-apps', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 7, reason: 'From the text-generation app lesson on, every lesson builds an application in Python or TypeScript: functions, data structures and imports are assumed.' },
+  { course: 'genai-apps', kind: 'soft', requires: all('llm-prompting-c1'), from_chapter: 5, reason: 'The prompting lessons repeat the basics, but the learner who has seen them moves faster.' },
 ];
 
 /**
@@ -77,6 +79,10 @@ export const IN_COURSE_PREDECESSORS: Readonly<Record<string, Readonly<Record<num
   sql: { 8: [4, 5] },
   rag: { 8: [6] },
   'llm-prompting': { 7: [2], 8: [5, 6] },
+  // genai-apps mirrors the 22 upstream lessons (chapter n = lesson n-1): the first five are foundations, then each
+  // application lesson builds on text generation; RAG needs search; agents need function calling; the model
+  // lessons (open source, fine-tuning, SLM, Mistral, Meta) need the LLM survey and, for the last three, agents.
+  'genai-apps': { 3: [2], 4: [2], 5: [2], 6: [5], 7: [6, 1], 8: [7], 9: [7], 10: [7], 11: [7], 12: [8], 13: [7], 14: [7, 4], 15: [7], 16: [9], 17: [3, 7], 18: [12], 19: [3, 7], 20: [17], 21: [17], 22: [17] },
 };
 
 /** Which courses make up each track (a course may serve several tracks). */
@@ -84,7 +90,7 @@ export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
   foundations: ['programming-foundations', 'git', 'python', 'javascript', 'dsa'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
   backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design'],
-  ai: ['python', 'llm-prompting', 'ml-foundations', 'rag', 'ai-agents'],
+  ai: ['python', 'llm-prompting', 'genai-apps', 'ml-foundations', 'rag', 'ai-agents'],
   mobile: ['javascript', 'typescript', 'react', 'mobile', 'android-kotlin'],
 };
 

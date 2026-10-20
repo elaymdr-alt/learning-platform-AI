@@ -159,6 +159,12 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     sources: [{ repo: 'JetBrains/kotlin-web-site', paths: ['docs/topics'], license: 'Apache-2.0', web: gh('JetBrains/kotlin-web-site', 'master') }],
   },
   {
+    id: 'genai-apps',
+    title: 'ساخت برنامه‌های هوش مصنوعی مولد (دوره‌ی Microsoft)',
+    summary: 'دوره‌ی کامل ۲۲ درسی Microsoft: از مبانی مدل‌های زبانی و پرامپت تا ساخت برنامه‌ی متن، چت، جست‌وجو، تصویر، RAG، عامل، تنظیم دقیق و امنیت.',
+    sources: [{ repo: 'microsoft/generative-ai-for-beginners', paths: ['0*', '1*', '2*'], license: 'MIT', web: gh('microsoft/generative-ai-for-beginners') }],
+  },
+  {
     id: 'system-design',
     title: 'طراحی سیستم، Docker و استقرار',
     summary: 'مقیاس‌پذیری، کش، صف، پایگاه داده‌ی توزیع‌شده و استقرار با Docker.',

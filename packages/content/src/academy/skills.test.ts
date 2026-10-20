@@ -8,7 +8,9 @@ import { ACADEMY_SKILLS, academySkillById, buildAcademySkills, skillOfLesson, sk
 
 describe('academy skills (one skill = one chapter)', () => {
   it('has exactly one skill per chapter of every catalog course, ids unique', () => {
-    expect(ACADEMY_COURSES.map((c) => c.id).sort()).toEqual(ACADEMY_CATALOG.map((c) => c.id).sort());
+    // Every written course is in the catalog (a catalog course may still be waiting for its lessons).
+    const catalogIds = new Set(ACADEMY_CATALOG.map((c) => c.id));
+    for (const course of ACADEMY_COURSES) expect(catalogIds.has(course.id), course.id).toBe(true);
     const chapters = ACADEMY_COURSES.reduce((n, c) => n + c.chapters.length, 0);
     expect(ACADEMY_SKILLS).toHaveLength(chapters);
     expect(new Set(ACADEMY_SKILLS.map((s) => s.skill_id)).size).toBe(chapters);
