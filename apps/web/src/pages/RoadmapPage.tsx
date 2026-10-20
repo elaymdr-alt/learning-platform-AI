@@ -37,6 +37,9 @@ export function RoadmapPage(): React.JSX.Element {
         <p className="mt-2 text-foreground">
           {roadmap.days_left === null ? t('roadmap.allDone') : t('roadmap.daysLeft', { n: String(roadmap.days_left), m: String(profile.minutes_per_day) })}
         </p>
+        <Link to="/app/report" className={`${buttonClasses('outline', 'sm')} mt-3 inline-flex`}>
+          {t('report.open')}
+        </Link>
       </header>
 
       <Card padding="md" className="flex flex-col gap-4">

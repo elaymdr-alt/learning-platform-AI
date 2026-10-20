@@ -995,3 +995,44 @@ export function usePlacementAnswerMutation() {
     },
   });
 }
+
+// ---- academy report ---------------------------------------------------------------------------------
+
+export interface ReportSkillLine {
+  readonly skill_id: string;
+  readonly course_id: string;
+  readonly title: string;
+  readonly effective: number;
+  readonly confidence: number;
+  readonly status: 'unknown' | 'weak' | 'learning' | 'review_due' | 'mastered';
+}
+
+export interface ReportCourse {
+  readonly course_id: string;
+  readonly title: string;
+  readonly skills: number;
+  readonly done: number;
+  readonly mean_effective: number | null;
+  readonly confidence: number | null;
+  readonly evidence: { readonly quiz: number; readonly lab: number; readonly explain: number };
+  readonly verdict: 'not_started' | 'in_progress' | 'solid' | 'mastered';
+  readonly lab_coverage: { readonly with_labs: number; readonly with_lab_evidence: number };
+  readonly quiz_only_mastery: number;
+}
+
+export interface AcademyReportData {
+  readonly generated_at: string;
+  readonly overall: { readonly skills: number; readonly measured: number; readonly mastered: number; readonly weak: number; readonly review_due: number; readonly mean_effective: number | null; readonly evidence_items: number };
+  readonly courses: readonly ReportCourse[];
+  readonly strengths: readonly ReportSkillLine[];
+  readonly gaps: readonly ReportSkillLine[];
+  readonly caveats: readonly ('nothing_measured' | 'quiz_only_mastery' | 'thin_evidence' | 'review_overdue')[];
+}
+
+export function useAcademyReportQuery() {
+  return useQuery({
+    queryKey: ['academy-report'],
+    queryFn: () => apiFetch<AcademyReportData>(academyPath('report')),
+    enabled: currentLearnerId() !== undefined,
+  });
+}
