@@ -6,6 +6,7 @@ import { isErr, type LpaError } from '@lpa/shared-kernel';
 import type { CoachDeps } from '../coach/context.js';
 import { appendTeacherTurns, resetTeacher, teacherTurns } from '../coach/store.js';
 import type { ChatMessage } from '../coach/tutor.js';
+import { answerSession, getSession, startSession } from './placement-service.js';
 import { masteryReport, recordLessonRead, recordQuizAnswer } from './mastery-service.js';
 import { askTeacher, findLesson, type TeacherContext } from './teacher.js';
 
@@ -172,6 +173,25 @@ export async function academyRoutes(
     // `sure` is the learner's own confidence tick (optional); it decides how much the answer proves.
     recordQuizAnswer(coach.store, found!.lesson.id, correct, typeof value['sure'] === 'boolean' ? value['sure'] : undefined, coach.clock.now());
     return { status: 200, body: { correct, answer_index: question.answer_index, why: question.why } };
+  }
+
+  if (method === 'POST' && suffix === '/academy/placement/start') {
+    const courseId = typeof value['course_id'] === 'string' ? value['course_id'] : '';
+    const started = startSession(coach.store, courseId, coach.clock.now());
+    return started === undefined ? notFound('course') : { status: 200, body: started };
+  }
+
+  const placementMatch = /^\/academy\/placement\/([^/]+)$/.exec(suffix);
+  if (method === 'GET' && placementMatch !== null) {
+    const found = getSession(coach.store, decodeURIComponent(placementMatch[1] as string), coach.clock.now());
+    return found === undefined ? notFound('placement session') : { status: 200, body: found };
+  }
+
+  if (method === 'POST' && suffix === '/academy/placement/answer') {
+    const outcome = answerSession(coach.store, String(value['session_id'] ?? ''), String(value['item_id'] ?? ''), Number(value['choice']), value['sure'] !== false, coach.clock.now());
+    if (outcome.ok) return { status: 200, body: { correct: outcome.correct, answer_index: outcome.answer_index, why: outcome.why, ...outcome.view } };
+    if (outcome.code === 'not_found') return notFound('placement session');
+    return bad(outcome.code === 'bad_choice' ? 'choice must be an option index' : 'that item is not the pending question of this session');
   }
 
   if (method === 'GET' && suffix === '/academy/mastery') {

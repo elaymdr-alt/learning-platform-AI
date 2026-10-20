@@ -40,6 +40,19 @@ export interface TeacherConversation {
   at: string;
 }
 
+/** A placement test in progress or finished (see academy/placement-service.ts). */
+export interface PlacementSession {
+  id: string;
+  course_id: string;
+  prior_logit: Record<string, number>;
+  asked: string[];
+  answers: Record<string, { correct: boolean; sure: boolean }>;
+  /** The item served and not yet answered. */
+  pending: string | null;
+  done: boolean;
+  started_at: string;
+}
+
 export class PersonalStore {
   public readonly log = {
     sessions: [] as StudySession[],
@@ -57,6 +70,8 @@ export class PersonalStore {
     teacher: [] as TeacherConversation[],
     /** One mastery state per academy skill (chapter), updated by academy/mastery-service.ts. */
     mastery: [] as SkillMastery[],
+    /** Placement tests (adaptive search for what the learner already knows). */
+    placements: [] as PlacementSession[],
   };
 }
 
