@@ -57,6 +57,7 @@ describe('OpenAiCompatibleGateway', () => {
     expect(headers['authorization']).toBe(`Bearer ${API_KEY}`);
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
       model: 'learning',
+      stream: false,
       messages: [
         { role: 'system', content: 'You are a tutor.' },
         { role: 'user', content: 'Explain a for loop.' },
