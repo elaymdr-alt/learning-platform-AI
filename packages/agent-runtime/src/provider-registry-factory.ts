@@ -1,5 +1,6 @@
 import { lpaError, type Result } from '@lpa/shared-kernel';
 
+import { FallbackModelGateway } from './fallback-model-gateway.js';
 import { ProviderRegistry, StubModelGateway } from './model-gateway.js';
 import { OpenAiCompatibleGateway } from './openai-compatible-gateway.js';
 
@@ -56,12 +57,14 @@ export function createProviderRegistry(options: ProviderRegistryOptions): Result
     };
   }
 
-  const gateway = new OpenAiCompatibleGateway({
-    baseUrl: options.baseUrl,
-    apiKey: options.apiKey,
-    model: options.modelName,
+  // LPA_MODEL_NAME may list several models (comma separated): each one backs up the one before it.
+  const gateways = options.modelName.split(",").map((m) => m.trim()).filter((m) => m !== "").map((model) => new OpenAiCompatibleGateway({
+    baseUrl: options.baseUrl as string,
+    apiKey: options.apiKey as string,
+    model,
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
-  });
+  }));
+  const gateway = gateways.length === 1 ? (gateways[0] as OpenAiCompatibleGateway) : new FallbackModelGateway(gateways);
   // `ProviderRegistry.resolve` takes the first eligible entry in registration order, so
   // the real provider must come first or the always-eligible stub would shadow it. The
   // stub still serves the classes the real one does not (`no_model`, `embedding`).
