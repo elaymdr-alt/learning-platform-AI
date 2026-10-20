@@ -852,7 +852,7 @@ export function useCompleteLessonMutation() {
 
 export function useLessonQuizMutation(lessonId: string) {
   return useMutation({
-    mutationFn: (input: { readonly index: number; readonly choice: number }) =>
+    mutationFn: (input: { readonly index: number; readonly choice: number; readonly sure?: boolean }) =>
       apiFetch<{ readonly correct: boolean; readonly answer_index: number; readonly why: string }>(academyPath(`lessons/${encodeURIComponent(lessonId)}/quiz`), {
         method: 'POST',
         body: JSON.stringify(input),
@@ -888,6 +888,110 @@ export function useTeacherResetMutation() {
       apiFetch<{ readonly page: string; readonly turns: readonly unknown[] }>(academyPath('teacher/reset'), { method: 'POST', body: JSON.stringify({ page }) }),
     onSuccess: (_data, page) => {
       void queryClient.invalidateQueries({ queryKey: ['teacher-history', page] });
+    },
+  });
+}
+
+// ---- academy planner: plan, roadmap, profile, placement test -------------------------------------
+
+export type PlanActionKind = 'repair' | 'review' | 'lesson' | 'lab' | 'check' | 'quick_check';
+export type TrackName = 'foundations' | 'frontend' | 'backend' | 'ai' | 'mobile';
+
+export interface PlanAction {
+  readonly kind: PlanActionKind;
+  readonly skill_id: string;
+  readonly course_id: string;
+  readonly lesson_id?: string;
+  readonly exercise_id?: string;
+  readonly minutes: number;
+  readonly reason: string;
+  readonly title: string;
+  readonly course_title: string;
+}
+
+export interface RoadmapCourse {
+  readonly course_id: string;
+  readonly skills: number;
+  readonly done: number;
+  readonly remaining_minutes: number;
+  readonly next_skill: string | null;
+}
+
+export interface LearnerProfileView {
+  readonly goal: string;
+  readonly track_weights: Readonly<Record<TrackName, number>>;
+  readonly minutes_per_day: number;
+}
+
+export interface AcademyPlan {
+  readonly profile: LearnerProfileView;
+  readonly plan: readonly PlanAction[];
+  readonly planned_minutes: number;
+  readonly roadmap: {
+    readonly courses: readonly RoadmapCourse[];
+    readonly order: readonly string[];
+    readonly remaining_minutes: number;
+    readonly days_left: number | null;
+  };
+}
+
+export function useAcademyPlanQuery() {
+  return useQuery({
+    queryKey: ['academy-plan'],
+    queryFn: () => apiFetch<AcademyPlan>(academyPath('plan')),
+    enabled: currentLearnerId() !== undefined,
+  });
+}
+
+export function useSaveProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { readonly track_weights?: Partial<Record<TrackName, number>>; readonly minutes_per_day?: number }) =>
+      apiFetch<LearnerProfileView>(academyPath('profile'), { method: 'PUT', body: JSON.stringify(input) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['academy-plan'] });
+    },
+  });
+}
+
+export interface PlacementItemView {
+  readonly item_id: string;
+  readonly skill_id: string;
+  readonly lesson_id: string;
+  readonly prompt: string;
+  readonly options: readonly string[];
+}
+
+export type PlacementVerdict = 'known' | 'unknown' | 'inferred_known' | 'inferred_unknown' | 'undecided';
+
+export interface PlacementViewData {
+  readonly session_id: string;
+  readonly course_id: string;
+  readonly item: PlacementItemView | null;
+  readonly result: {
+    readonly skills: readonly { readonly skill_id: string; readonly chapter_index: number; readonly verdict: PlacementVerdict; readonly p_known: number; readonly items: number }[];
+    readonly finished: boolean;
+    readonly items_asked: number;
+    readonly start_chapter: number | null;
+  };
+}
+
+export function usePlacementStartMutation() {
+  return useMutation({
+    mutationFn: (courseId: string) => apiFetch<PlacementViewData>(academyPath('placement/start'), { method: 'POST', body: JSON.stringify({ course_id: courseId }) }),
+  });
+}
+
+export function usePlacementAnswerMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { readonly session_id: string; readonly item_id: string; readonly choice: number; readonly sure: boolean }) =>
+      apiFetch<PlacementViewData & { readonly correct: boolean; readonly answer_index: number; readonly why: string }>(academyPath('placement/answer'), {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: (data) => {
+      if (data.result.finished) void queryClient.invalidateQueries({ queryKey: ['academy-plan'] });
     },
   });
 }

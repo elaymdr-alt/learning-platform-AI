@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import { AcademyPlanCard } from '../components/AcademyPlanCard.js';
 import { Badge } from '../components/Badge.js';
 import { buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
@@ -7,7 +8,7 @@ import { ErrorBanner } from '../components/ErrorBanner.js';
 import { Spinner } from '../components/Spinner.js';
 import { StudyTimer } from '../components/StudyTimer.js';
 import { useI18n, type MessageKey } from '../lib/i18n/index.js';
-import { useLogStudyMutation, useTodayQuery, type TodayBlock } from '../lib/queries.js';
+import { useAcademyPlanQuery, useLogStudyMutation, useTodayQuery, type TodayBlock } from '../lib/queries.js';
 
 const TITLES: Record<TodayBlock['kind'], MessageKey> = {
   review: 'today.block.review',
@@ -69,6 +70,7 @@ function BlockBody({ block }: { readonly block: TodayBlock }): React.JSX.Element
 export function TodayPage(): React.JSX.Element {
   const { t } = useI18n();
   const plan = useTodayQuery();
+  const academy = useAcademyPlanQuery();
   const log = useLogStudyMutation();
 
   if (plan.isError) {
@@ -105,6 +107,9 @@ export function TodayPage(): React.JSX.Element {
           <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${percent}%` }} />
         </div>
       </div>
+
+      {/* The academy plan: chosen from mastery evidence and the learner profile. Absent until it loads. */}
+      {academy.data !== undefined && Array.isArray(academy.data.plan) ? <AcademyPlanCard data={academy.data} /> : null}
 
       <StudyTimer onSave={(minutes) => log.mutate(minutes)} saving={log.isPending} />
 

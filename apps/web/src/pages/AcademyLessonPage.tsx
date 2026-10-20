@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { Badge } from '../components/Badge.js';
@@ -25,6 +26,8 @@ function QuizItem({
 }) {
   const { t } = useI18n();
   const answer = useLessonQuizMutation(lessonId);
+  // "I'm not sure" before answering: a guess then proves less than a confident answer (the mastery model weighs it).
+  const [unsure, setUnsure] = useState(false);
   const result = answer.data;
   return (
     <Card padding="md">
@@ -39,7 +42,7 @@ function QuizItem({
               key={choice}
               type="button"
               disabled={result !== undefined || answer.isPending}
-              onClick={() => answer.mutate({ index, choice })}
+              onClick={() => answer.mutate({ index, choice, sure: !unsure })}
               className={`min-h-11 rounded-xl border border-border/50 px-4 py-2 text-start text-foreground transition-colors duration-200 hover:bg-muted ${mark}`}
             >
               {option}
@@ -47,6 +50,12 @@ function QuizItem({
           );
         })}
       </div>
+      {result !== undefined ? null : (
+        <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={unsure} onChange={(e) => setUnsure(e.target.checked)} />
+          {t('placement.unsure')}
+        </label>
+      )}
       {result === undefined ? null : (
         <p role="status" className="mt-3 text-sm leading-relaxed text-foreground">
           <span className={result.correct ? 'font-medium text-accent' : 'font-medium'}>{result.correct ? '✓ ' : '✗ '}</span>

@@ -82,6 +82,9 @@ export function requirementMet(input: PlannerInput, requirement: Requirement): b
 
 const lessonsOf = (skill: AcademySkill) => ACADEMY_COURSES.find((c) => c.id === skill.course_id)!.chapters[skill.chapter_index - 1]!.lessons;
 
+/** The quiz of a chapter sits at the end of its last lesson: checks and reviews open that lesson. */
+const quizLessonId = (skill: AcademySkill): string => lessonsOf(skill)[lessonsOf(skill).length - 1]!.id;
+
 function stepsFor(input: PlannerInput, skill: AcademySkill): PlannedAction[] {
   const steps: PlannedAction[] = [];
   const base = { skill_id: skill.skill_id, course_id: skill.course_id };
@@ -91,7 +94,7 @@ function stepsFor(input: PlannerInput, skill: AcademySkill): PlannedAction[] {
   const verdict = input.placed?.[skill.skill_id];
   if (placedInferred && measured === 0) {
     // The placement test inferred this chapter without asking about it: confirm cheaply before trusting it.
-    steps.push({ ...base, kind: 'quick_check', minutes: QUICK_CHECK_MINUTES, reason: 'placed_inferred' });
+    steps.push({ ...base, kind: 'quick_check', lesson_id: quizLessonId(skill), minutes: QUICK_CHECK_MINUTES, reason: 'placed_inferred' });
   }
   if (verdict !== 'known' && !placedInferred) {
     for (const lesson of lessonsOf(skill)) {
@@ -103,7 +106,7 @@ function stepsFor(input: PlannerInput, skill: AcademySkill): PlannedAction[] {
     const exercise = EXERCISES.find((e) => e.id === lab);
     steps.push({ ...base, kind: 'lab', exercise_id: lab, minutes: Math.max(15, (exercise?.level ?? 3) * 8), reason: 'practice' });
   }
-  if (measured < MIN_MASS_TO_FINISH) steps.push({ ...base, kind: 'check', minutes: CHECK_MINUTES, reason: 'not_yet_proven' });
+  if (measured < MIN_MASS_TO_FINISH) steps.push({ ...base, kind: 'check', lesson_id: quizLessonId(skill), minutes: CHECK_MINUTES, reason: 'not_yet_proven' });
   return steps;
 }
 
@@ -138,13 +141,13 @@ export function planToday(input: PlannerInput, minutes?: number): readonly Plann
   const due = order.filter((id) => statusFor(input, id) === 'review_due').sort((a, b) => effectiveMastery(stateOf(input, a)!, input.now) - effectiveMastery(stateOf(input, b)!, input.now));
   for (const id of due.slice(0, 2)) {
     const skill = academySkillById(id)!;
-    add({ kind: 'review', skill_id: id, course_id: skill.course_id, minutes: REVIEW_MINUTES, reason: 'fading' });
+    add({ kind: 'review', skill_id: id, course_id: skill.course_id, lesson_id: quizLessonId(skill), minutes: REVIEW_MINUTES, reason: 'fading' });
   }
   // Chapters the placement test only INFERRED are confirmed with a short check before they are trusted for good.
   const unconfirmed = order.filter((id) => input.placed?.[id] === 'inferred_known' && (stateOf(input, id)?.evidence_mass ?? 0) === 0);
   for (const id of unconfirmed.slice(0, 2)) {
     const skill = academySkillById(id)!;
-    add({ kind: 'quick_check', skill_id: id, course_id: skill.course_id, minutes: QUICK_CHECK_MINUTES, reason: 'placed_inferred' });
+    add({ kind: 'quick_check', skill_id: id, course_id: skill.course_id, lesson_id: quizLessonId(skill), minutes: QUICK_CHECK_MINUTES, reason: 'placed_inferred' });
   }
   // 3-4. current chapter, then the next ones, until the day is full
   for (let i = Math.max(0, currentIndex); i >= 0 && i < order.length; i += 1) {
