@@ -13,3 +13,7 @@ tmp/
 data/
 .DS_Store
 config/approvals.json
+
+# Worker worktrees created by the agent harness, and the WorkBuddy tool folder (never part of the project)
+.claude/worktrees/
+.workbuddy-ai/
