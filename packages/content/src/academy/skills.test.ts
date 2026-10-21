@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ACADEMY_CATALOG } from './catalog.js';
 import { ACADEMY_COURSES } from './courses/index.js';
 import { EXERCISES } from '../exercises/index.js';
-import { LAB_SKILL_MAP } from './lab-skill-map.js';
+import { ALL_LAB_LINKS as LAB_SKILL_MAP } from './lab-links.js';
 import { ACADEMY_SKILLS, academySkillById, buildAcademySkills, skillOfLesson, skillsOfExercise, unmappedExercises } from './skills.js';
 
 describe('academy skills (one skill = one chapter)', () => {

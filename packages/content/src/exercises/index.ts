@@ -2,6 +2,8 @@ import { CORE_EXERCISES } from './core.js';
 import { FINANCE_EXERCISES } from './finance.js';
 import { AI_LABS } from './labs-ai.js';
 import { AI_LABS_3 } from './labs-ai-3.js';
+import { GAP_LABS_A } from './labs-gap-a.js';
+import { GAP_LABS_B } from './labs-gap-b.js';
 import { BACKEND_LABS } from './labs-backend.js';
 import { BACKEND_LABS_2 } from './labs-backend2.js';
 import { BACKEND_LABS_3 } from './labs-backend-3.js';
@@ -26,6 +28,8 @@ export const EXERCISES: readonly Exercise[] = [
   ...WEB_LABS_3,
   ...BACKEND_LABS_3,
   ...AI_LABS_3,
+  ...GAP_LABS_A,
+  ...GAP_LABS_B,
 ];
 
 export function exerciseById(id: string): Exercise | undefined {

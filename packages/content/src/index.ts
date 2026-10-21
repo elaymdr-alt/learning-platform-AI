@@ -28,6 +28,7 @@ export * from './depth/lookup.js';
 export * from './academy/catalog.js';
 export * from './academy/types.js';
 export * from './academy/courses/index.js';
+export * from './academy/lab-links.js';
 export * from './academy/lab-skill-map.js';
 export * from './academy/graph.js';
 export * from './academy/mastery.js';

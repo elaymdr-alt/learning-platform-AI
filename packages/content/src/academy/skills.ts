@@ -1,6 +1,7 @@
 import { EXERCISES } from '../exercises/index.js';
 
-import { LAB_SKILL_MAP } from './lab-skill-map.js';
+import { ALL_LAB_LINKS } from './lab-links.js';
+import type { LabSkillLink } from './lab-skill-map.js';
 import { ACADEMY_COURSES } from './courses/index.js';
 import type { AcademyCourseContent } from './types.js';
 
@@ -28,7 +29,7 @@ export interface AcademySkill {
   readonly minutes: number;
 }
 
-export function buildAcademySkills(courses: readonly AcademyCourseContent[], labs: typeof LAB_SKILL_MAP = LAB_SKILL_MAP): readonly AcademySkill[] {
+export function buildAcademySkills(courses: readonly AcademyCourseContent[], labs: readonly LabSkillLink[] = ALL_LAB_LINKS): readonly AcademySkill[] {
   const labsBySkill = new Map<string, string[]>();
   for (const link of labs) {
     for (const skillId of [...(link.skill_id === null ? [] : [link.skill_id]), ...link.extra_skill_ids]) {
@@ -65,7 +66,7 @@ export function skillOfLesson(lessonId: string): string | undefined {
 
 /** Skills an exercise trains, primary first; empty when the exercise is deliberately unmapped. */
 export function skillsOfExercise(exerciseId: string): readonly string[] {
-  const link = LAB_SKILL_MAP.find((entry) => entry.exercise_id === exerciseId);
+  const link = ALL_LAB_LINKS.find((entry) => entry.exercise_id === exerciseId);
   if (link === undefined) return [];
   return [...(link.skill_id === null ? [] : [link.skill_id]), ...link.extra_skill_ids];
 }
