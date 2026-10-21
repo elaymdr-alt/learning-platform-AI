@@ -1,0 +1,6 @@
+# Append-only hot files: when two branches both add lines, keep both sides (union merge).
+apps/web/src/lib/i18n/en.ts merge=union
+apps/web/src/lib/i18n/fa.ts merge=union
+apps/web/src/lib/queries.ts merge=union
+apps/web/src/App.tsx merge=union
+apps/api/src/academy/routes.ts merge=union
