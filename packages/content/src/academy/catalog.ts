@@ -187,4 +187,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'دوره‌ی Microsoft: مفاهیم امنیت، مدیریت هویت، امنیت شبکه و عملیات امنیت بر پایه‌ی اعتماد صفر.',
     sources: [{ repo: 'microsoft/Security-101', paths: ['*.md'], license: 'CC0-1.0', web: gh('microsoft/Security-101'), exclude: ['README', 'AGENTS', 'CODE_OF_CONDUCT', 'SECURITY', 'SUPPORT', 'CONTRIBUTING'] }],
   },
+  {
+    id: 'data-science',
+    title: 'علم داده برای مبتدیان (Microsoft)',
+    summary: 'دوره‌ی ۲۰ درسی Microsoft: کار با داده، pandas، مصورسازی، چرخه‌ی عمر پروژه‌ی علم داده و ابر.',
+    sources: [{ repo: 'microsoft/Data-Science-For-Beginners', paths: ['1-*', '2-*', '3-*', '4-*', '5-*', '6-*'], license: 'MIT', web: gh('microsoft/Data-Science-For-Beginners'), exclude: ['/translations/', '/quiz-app/', '/data/', '/R/', '/solution/', '/starter/', 'AGENTS'] }],
+  },
 ];

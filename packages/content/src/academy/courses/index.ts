@@ -2,6 +2,7 @@ import type { AcademyCourseContent } from '../types.js';
 import { course as course_ai_agents } from './ai-agents.js';
 import { course as course_android_kotlin } from './android-kotlin.js';
 import { course as course_api_security } from './api-security.js';
+import { course as course_data_science } from './data-science.js';
 import { course as course_dsa } from './dsa.js';
 import { course as course_fastapi } from './fastapi.js';
 import { course as course_genai_apps } from './genai-apps.js';
@@ -24,4 +25,4 @@ import { course as course_typescript } from './typescript.js';
 import { course as course_ui_ux } from './ui-ux.js';
 
 /** Generated — do not edit by hand. */
-export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_api_security, course_dsa, course_fastapi, course_genai_apps, course_git, course_html_css, course_javascript, course_llm_prompting, course_missing_semester, course_ml_foundations, course_mobile, course_nodejs, course_programming_foundations, course_python, course_rag, course_react, course_security_101, course_sql, course_system_design, course_typescript, course_ui_ux];
+export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_api_security, course_data_science, course_dsa, course_fastapi, course_genai_apps, course_git, course_html_css, course_javascript, course_llm_prompting, course_missing_semester, course_ml_foundations, course_mobile, course_nodejs, course_programming_foundations, course_python, course_rag, course_react, course_security_101, course_sql, course_system_design, course_typescript, course_ui_ux];

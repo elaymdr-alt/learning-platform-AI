@@ -74,8 +74,9 @@ describe('plan and roadmap', () => {
     expect(setProfile(store, { track_weights: { foundations: 0, frontend: 0, backend: 0, ai: 1, mobile: 0 } })).toMatchObject({ ok: true });
     const view = planView(store, T0);
     expect(view.plan[0]!.course_id).toBe('python');
-    // By course depth: Python, then the two that need it only softly or hard (prompting, ML), then the application course, RAG, agents.
-    expect(view.roadmap.order).toEqual(['python', 'llm-prompting', 'ml-foundations', 'genai-apps', 'rag', 'ai-agents']);
+    // By course depth: Python, then what needs it (data-science hard from chapter 2, prompting and ML softly or hard),
+    // then the application course, RAG and agents.
+    expect(view.roadmap.order).toEqual(['python', 'data-science', 'llm-prompting', 'ml-foundations', 'genai-apps', 'rag', 'ai-agents']);
   });
 
   it('feeds back: reading a lesson and passing a lab changes the next plan', () => {
