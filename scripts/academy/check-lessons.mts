@@ -21,10 +21,12 @@ const read = <T,>(file: string): T | undefined => {
 };
 
 interface Lesson { id?: string; title?: string; objective?: string; sections?: { heading?: string; paragraphs?: string[]; code?: { language?: string; code?: string } }[]; key_points?: string[]; pitfalls?: string[]; pro_tip?: string; sources?: { title?: string; url?: string }[]; quiz?: { prompt?: string; options?: string[]; answer_index?: number; why?: string }[] }
-interface Chapter { id: string; title: string; summary: string; lessons: { id: string; title: string; objective: string; queries: string[] }[] }
+interface Chapter { id: string; title: string; summary: string; lessons: { id: string; title: string; objective: string; queries: string[]; chunk_ids?: string[] }[] }
 
 if (!existsSync(join(dir, 'chunks.jsonl'))) throw new Error(`no dataset for "${course}"`);
-const urls = new Set(readFileSync(join(dir, 'chunks.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => (JSON.parse(l) as { url: string }).url));
+const chunkList = readFileSync(join(dir, 'chunks.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { id: string; url: string });
+const urls = new Set(chunkList.map((c) => c.url));
+const urlOf = new Map(chunkList.map((c) => [c.id, c.url] as const));
 const syllabus = existsSync(join(dir, 'syllabus.json')) ? read<Chapter[]>(join(dir, 'syllabus.json')) : undefined;
 if (syllabus === undefined) bad('syllabus.json missing or invalid');
 const chapters = syllabus ?? [];
@@ -68,8 +70,10 @@ chapters.forEach((c, ci) => {
     if ((x.pitfalls ?? []).length < 3) bad(`${where}: pitfalls must be >=3`);
     if (typeof x.pro_tip !== 'string' || x.pro_tip.trim().length < 20) bad(`${where}: pro_tip missing`);
     const src = x.sources ?? [];
-    // A course that mirrors an upstream course keeps one README per lesson, so one real source file is all there is.
-    const minSources = fixed !== undefined ? 1 : 2;
+    // A lesson is written from the passages it is bound to. When all of them come from one upstream file (a mirrored
+    // lecture or lesson), one citation is the honest maximum; otherwise at least two distinct files must be cited.
+    const boundUrls = new Set((l.chunk_ids ?? []).map((id) => urlOf.get(id)).filter((url): url is string => url !== undefined));
+    const minSources = Math.min(2, Math.max(1, boundUrls.size));
     if (src.length < minSources || src.length > 5) bad(`${where}: sources must be ${minSources}-5 (got ${src.length})`);
     if (new Set(src.map((s) => s.url)).size !== src.length) bad(`${where}: duplicate source urls`);
     for (const s of src) if (s.url === undefined || !urls.has(s.url)) bad(`${where}: source url not in dataset: ${s.url}`);
