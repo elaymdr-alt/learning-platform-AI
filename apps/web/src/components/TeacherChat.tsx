@@ -101,7 +101,7 @@ export function TeacherChat({ context, page, initialQuestion = null, autoFocus =
   const lesson = context.lesson_title;
   const quick: readonly MessageKey[] =
     lesson === undefined
-      ? ['teacher.quick.simpler', 'teacher.quick.example', 'teacher.quick.exam', 'teacher.quick.pitfall']
+      ? ['teacher.quick.today', 'teacher.quick.progress', 'teacher.quick.stuck', 'teacher.quick.exam']
       : ['teacher.quick.simplerLesson', 'teacher.quick.exampleLesson', 'teacher.quick.exam', 'teacher.quick.pitfall'];
 
   return (

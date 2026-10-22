@@ -11,6 +11,7 @@ import { academyReport } from './report-service.js';
 import { answerSession, getSession, startSession } from './placement-service.js';
 import { answerDiagnostic, diagnosticResult, getDiagnostic, startDiagnostic } from './diagnostic-service.js';
 import { dossier } from './dossier-service.js';
+import { journey, mentorGreeting } from './mentor-service.js';
 import { memoryQueue, memorySummary, reviewMemory } from './memory-service.js';
 import { masteryReport, recordDontKnow, recordLessonRead, recordQuizAnswer } from './mastery-service.js';
 import { askTeacher, findLesson, type TeacherContext } from './teacher.js';
@@ -261,6 +262,14 @@ export async function academyRoutes(
   if (method === 'GET' && suffix === '/academy/memory') {
     const now = coach.clock.now();
     return { status: 200, body: { summary: memorySummary(coach.store, now), items: memoryQueue(coach.store, now, 12) } };
+  }
+
+  if (method === 'GET' && suffix === '/academy/journey') {
+    return { status: 200, body: journey(coach.store, coach.clock.now()) };
+  }
+
+  if (method === 'GET' && suffix === '/academy/mentor/greeting') {
+    return { status: 200, body: { text: mentorGreeting(coach.store, coach.clock.now()) } };
   }
 
   if (method === 'GET' && suffix === '/academy/plan') {

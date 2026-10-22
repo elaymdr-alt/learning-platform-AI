@@ -116,7 +116,7 @@ describe('pages in Persian', () => {
     expect(within(nav).getByRole('link', { name: 'امروز' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'استاد' })).toBeInTheDocument();
     // The teacher is reachable from the shell itself, in Persian, on every page.
-    expect(screen.getByRole('button', { name: 'از استاد بپرس' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'مربی من' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'زبان' })).toBeInTheDocument();
     expectNoEnglishLeft();
   });

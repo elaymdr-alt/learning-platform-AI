@@ -41,7 +41,7 @@ describe('AppShell', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('button', { name: 'Ask the teacher' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'My mentor' })).toBeInTheDocument();
   });
 
   it('renders the routed page as children', () => {

@@ -8,7 +8,7 @@ import { PERSIAN_UNAVAILABLE } from '../coach/persian.js';
 import { Tutor } from '../coach/tutor.js';
 import { compose } from '../wiring.js';
 import { academyRoutes } from './routes.js';
-import { NO_COURSE_TEXT, askTeacher, resolveCourse, type TeacherDeps } from './teacher.js';
+import { askTeacher, resolveCourse, type TeacherDeps } from './teacher.js';
 
 const PASSAGES = [
   { id: 'c1', title: 'عامل و ابزار', text: 'عامل ابزارها را صدا می‌زند.', url: 'https://example.test/agent', score: 0.9 },
@@ -120,12 +120,13 @@ describe('ask the teacher', () => {
     expect(answer.text).toContain('اشتباه‌های رایج');
   });
 
-  it('says so honestly when the question names no course and none is in context', async () => {
+  it('answers as the mentor when the question names no course: with the plan for today, not a refusal', async () => {
     const deps = await depsWith();
-    const answer = await askTeacher(deps, { question: 'سلام', context: {} });
+    const answer = await askTeacher(deps, { question: 'سلام، امروز چه بخوانم؟', context: {} });
 
-    expect(answer.text).toBe(NO_COURSE_TEXT);
-    expect(answer).toMatchObject({ course: null, source: 'deterministic', citations: [] });
+    expect(answer).toMatchObject({ course: null, source: 'deterministic', citations: [], persian: true });
+    expect(answer.text).toContain('مربی');
+    expect(answer.text).toContain('دقیقه');
   });
 
   it('resolves the course from context first, then from the question', () => {

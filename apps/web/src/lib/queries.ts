@@ -935,6 +935,41 @@ export interface AcademyPlan {
   };
 }
 
+export interface JourneyNode {
+  readonly skill_id: string;
+  readonly course_id: string;
+  readonly course_title: string;
+  readonly title: string;
+  readonly minutes: number;
+  readonly state: 'done' | 'current' | 'next' | 'later';
+  readonly weak: boolean;
+  readonly lesson_id: string | null;
+}
+
+/** The whole road in study order, with where the learner stands on it (the journey map). */
+export interface Journey {
+  readonly nodes: readonly JourneyNode[];
+  readonly done: number;
+  readonly total: number;
+  readonly current_index: number;
+}
+
+export function useJourneyQuery() {
+  return useQuery({
+    queryKey: ['academy-journey'],
+    queryFn: () => apiFetch<Journey>(academyPath('journey')),
+    enabled: currentLearnerId() !== undefined,
+  });
+}
+
+export function useMentorGreetingQuery() {
+  return useQuery({
+    queryKey: ['academy-mentor-greeting'],
+    queryFn: () => apiFetch<{ readonly text: string }>(academyPath('mentor/greeting')),
+    enabled: currentLearnerId() !== undefined,
+  });
+}
+
 export function useAcademyPlanQuery() {
   return useQuery({
     queryKey: ['academy-plan'],

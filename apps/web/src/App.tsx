@@ -24,7 +24,7 @@ const DiagnosticPage = lazy(() => import('./pages/DiagnosticPage.js').then((m) =
 const DossierPage = lazy(() => import('./pages/DossierPage.js').then((m) => ({ default: m.DossierPage })));
 
 /** Where a signed-in user belongs, and where an unauthenticated one does not. */
-const AUTHENTICATED_HOME = '/app/courses';
+const AUTHENTICATED_HOME = '/app/today';
 
 /**
  * The `*` fallback: send the user wherever their session puts them.

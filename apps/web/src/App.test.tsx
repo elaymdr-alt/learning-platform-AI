@@ -58,9 +58,9 @@ describe('App routing (local single-user mode)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lands the root visitor on the Academy inside the app shell, with no sign-in', async () => {
+  it('lands the root visitor on Today (the mentor home) inside the app shell, with no sign-in', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Academy' }, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
   }, 30000);
 
@@ -74,8 +74,8 @@ describe('App routing (local single-user mode)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Explore' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
-  it('no longer has a login page: /login falls back to the Academy', async () => {
+  it('no longer has a login page: /login falls back to Today', async () => {
     renderApp('/login');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Academy' }, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' }, { timeout: 10000 })).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import { Badge } from '../components/Badge.js';
 import { buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
+import { MentorStrip } from '../components/MentorStrip.js';
 import { Spinner } from '../components/Spinner.js';
 import { StudyTimer } from '../components/StudyTimer.js';
 import { useI18n, type MessageKey } from '../lib/i18n/index.js';
@@ -90,6 +91,8 @@ export function TodayPage(): React.JSX.Element {
         </div>
         {streak > 0 ? <Badge variant="primary">{t('today.streak', { days: streak })}</Badge> : null}
       </header>
+
+      <MentorStrip />
 
       <div>
         <div className="flex justify-between text-sm text-foreground">

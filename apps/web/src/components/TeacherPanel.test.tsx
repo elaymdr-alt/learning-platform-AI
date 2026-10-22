@@ -34,7 +34,7 @@ describe('TeacherPanel', () => {
 
   it('exposes a labelled, keyboard-reachable button that reports its state', () => {
     renderPanel();
-    const button = screen.getByRole('button', { name: 'Ask the teacher' });
+    const button = screen.getByRole('button', { name: 'My mentor' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveAttribute('aria-controls', 'teacher-panel');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -42,20 +42,20 @@ describe('TeacherPanel', () => {
 
   it('opens the panel on click and focuses its heading', async () => {
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the teacher' }));
+    fireEvent.click(screen.getByRole('button', { name: 'My mentor' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'The teacher' });
+    const dialog = screen.getByRole('dialog', { name: 'Your mentor' });
     expect(dialog).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'The teacher' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Your mentor' })).toHaveFocus());
   });
 
   it('closes on Escape', () => {
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the teacher' }));
+    fireEvent.click(screen.getByRole('button', { name: 'My mentor' }));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ask the teacher' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'My mentor' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('names the lesson when a page has published one', () => {

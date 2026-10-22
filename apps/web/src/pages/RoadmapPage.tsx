@@ -4,9 +4,10 @@ import { Badge } from '../components/Badge.js';
 import { buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
+import { JourneyMap } from '../components/JourneyMap.js';
 import { Spinner } from '../components/Spinner.js';
 import { useI18n, type MessageKey } from '../lib/i18n/index.js';
-import { useAcademyCoursesQuery, useAcademyPlanQuery, useSaveProfileMutation, type TrackName } from '../lib/queries.js';
+import { useAcademyCoursesQuery, useAcademyPlanQuery, useJourneyQuery, useSaveProfileMutation, type TrackName } from '../lib/queries.js';
 
 const TRACKS: readonly { readonly id: TrackName; readonly label: MessageKey }[] = [
   { id: 'foundations', label: 'roadmap.track.foundations' },
@@ -22,6 +23,7 @@ export function RoadmapPage(): React.JSX.Element {
   const { t } = useI18n();
   const query = useAcademyPlanQuery();
   const courses = useAcademyCoursesQuery();
+  const journey = useJourneyQuery();
   const save = useSaveProfileMutation();
 
   if (query.isError) return <ErrorBanner message={t('academy.error')} retryable onRetry={() => void query.refetch()} />;
@@ -41,6 +43,16 @@ export function RoadmapPage(): React.JSX.Element {
           {t('report.open')}
         </Link>
       </header>
+
+      {journey.data === undefined || !Array.isArray(journey.data.nodes) ? null : (
+        <section aria-labelledby="journey-title" className="flex flex-col gap-3">
+          <div>
+            <h2 id="journey-title" className="font-heading text-h2 text-foreground">{t('journey.title')}</h2>
+            <p className="text-sm text-muted-foreground">{t('journey.subtitle')}</p>
+          </div>
+          <JourneyMap nodes={journey.data.nodes} />
+        </section>
+      )}
 
       <Card padding="md" className="flex flex-col gap-4">
         <h2 className="font-heading text-h3 text-foreground">{t('roadmap.profile')}</h2>

@@ -2,6 +2,7 @@ import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES, type AcademyLesson } from 
 
 import type { CoachDeps } from '../coach/context.js';
 import type { ChatMessage } from '../coach/tutor.js';
+import { mentorBrief, mentorGreeting } from './mentor-service.js';
 import { hasDataset, retrieve, type Passage } from './retrieval.js';
 
 /**
@@ -213,7 +214,10 @@ export async function askTeacher(deps: TeacherDeps, input: TeacherAskInput): Pro
   const courseTitle = course?.title ?? catalogTitle(courseId);
   const lesson = hit?.lesson;
   const lessonTitle = context.lesson_title ?? lesson?.title;
-  const note = contextNote(context, courseTitle, lessonTitle);
+  const now = deps.coach.clock.now();
+  const brief = mentorBrief(deps.coach.store, now);
+  // The teacher is also the mentor: every answer is written knowing where the learner stands.
+  const note = [contextNote(context, courseTitle, lessonTitle), `وضعیت شاگرد:\n${brief}`].filter((part) => part !== '').join('\n');
   const ask = deps.retrieve ?? retrieve;
   const hasData = deps.hasDataset ?? hasDataset;
   const lessonId = lesson?.id ?? null;
@@ -257,5 +261,7 @@ export async function askTeacher(deps: TeacherDeps, input: TeacherAskInput): Pro
     };
   }
 
-  return { text: NO_COURSE_TEXT, source: 'deterministic', citations: [], course: null, lesson: null, persian: true };
+  // No course in sight: this is a question for the mentor (what should I study, I am stuck, how am I doing).
+  const reply = await deps.coach.tutor.mentor([...history, { role: 'user', content: question }], brief, mentorGreeting(deps.coach.store, now));
+  return { text: reply.text, source: reply.source, citations: [], course: null, lesson: null, persian: true };
 }
