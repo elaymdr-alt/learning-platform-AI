@@ -66,7 +66,9 @@ describe('plan and roadmap', () => {
     const view = planView(store, new Date(T0.getTime() + 3_600_000));
     expect(view.plan.some((a) => a.kind === 'lesson' && a.course_id === 'programming-foundations')).toBe(false);
     if (store.log.placed.some((p) => p.verdict === 'inferred_known')) expect(view.plan.some((a) => a.kind === 'quick_check')).toBe(true);
-    expect(view.plan.find((a) => a.kind === 'lesson')?.course_id).toBe('html-css');
+    // The next course in study order after programming-foundations: both html-css and security-101 can start cold,
+    // and the heavier backend track wins the tie (security-101 has no prerequisite of its own).
+    expect(view.plan.find((a) => a.kind === 'lesson')?.course_id).toBe('security-101');
   });
 
   it('a profile change re-orders the plan (AI only: Python comes first, web courses disappear)', () => {

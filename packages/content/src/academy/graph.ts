@@ -64,6 +64,7 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'genai-apps', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 7, reason: 'From the text-generation app lesson on, every lesson builds an application in Python or TypeScript: functions, data structures and imports are assumed.' },
   { course: 'genai-apps', kind: 'soft', requires: all('llm-prompting-c1'), from_chapter: 5, reason: 'The prompting lessons repeat the basics, but the learner who has seen them moves faster.' },
   { course: 'missing-semester', kind: 'soft', requires: all('programming-foundations-c2'), from_chapter: 1, reason: 'A terminal and a working environment are assumed from the first lecture; the foundations chapter on the professional setup makes the shell chapters quicker.' },
+  { course: 'api-security', kind: 'soft', requires: all('security-101-c1'), from_chapter: 1, reason: 'The API security course assumes the vocabulary of threats, risk, zero trust and shared responsibility that security-101 builds in its first chapter.' },
 ];
 
 /**
@@ -90,7 +91,7 @@ export const IN_COURSE_PREDECESSORS: Readonly<Record<string, Readonly<Record<num
 export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
   foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
-  backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design'],
+  backend: ['python', 'sql', 'fastapi', 'nodejs', 'security-101', 'api-security', 'system-design'],
   ai: ['python', 'llm-prompting', 'genai-apps', 'ml-foundations', 'rag', 'ai-agents'],
   mobile: ['javascript', 'typescript', 'react', 'mobile', 'android-kotlin'],
 };

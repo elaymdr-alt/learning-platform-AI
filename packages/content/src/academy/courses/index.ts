@@ -17,10 +17,11 @@ import { course as course_programming_foundations } from './programming-foundati
 import { course as course_python } from './python.js';
 import { course as course_rag } from './rag.js';
 import { course as course_react } from './react.js';
+import { course as course_security_101 } from './security-101.js';
 import { course as course_sql } from './sql.js';
 import { course as course_system_design } from './system-design.js';
 import { course as course_typescript } from './typescript.js';
 import { course as course_ui_ux } from './ui-ux.js';
 
 /** Generated — do not edit by hand. */
-export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_api_security, course_dsa, course_fastapi, course_genai_apps, course_git, course_html_css, course_javascript, course_llm_prompting, course_missing_semester, course_ml_foundations, course_mobile, course_nodejs, course_programming_foundations, course_python, course_rag, course_react, course_sql, course_system_design, course_typescript, course_ui_ux];
+export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_android_kotlin, course_api_security, course_dsa, course_fastapi, course_genai_apps, course_git, course_html_css, course_javascript, course_llm_prompting, course_missing_semester, course_ml_foundations, course_mobile, course_nodejs, course_programming_foundations, course_python, course_rag, course_react, course_security_101, course_sql, course_system_design, course_typescript, course_ui_ux];

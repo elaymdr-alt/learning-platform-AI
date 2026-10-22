@@ -181,4 +181,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'دوره‌ی MIT: شل، ویرایشگر، کنترل نسخه، دیباگ، پروفایل و بقیه‌ی مهارت‌هایی که دوره‌های برنامه‌نویسی یاد نمی‌دهند.',
     sources: [{ repo: 'missing-semester/missing-semester', paths: ['_2026'], license: 'CC-BY-NC-SA-4.0', web: gh('missing-semester/missing-semester', 'master') }],
   },
+  {
+    id: 'security-101',
+    title: 'مبانی امنیت سایبری (Security 101، Microsoft)',
+    summary: 'دوره‌ی Microsoft: مفاهیم امنیت، مدیریت هویت، امنیت شبکه و عملیات امنیت بر پایه‌ی اعتماد صفر.',
+    sources: [{ repo: 'microsoft/Security-101', paths: ['*.md'], license: 'CC0-1.0', web: gh('microsoft/Security-101'), exclude: ['README', 'AGENTS', 'CODE_OF_CONDUCT', 'SECURITY', 'SUPPORT', 'CONTRIBUTING'] }],
+  },
 ];
