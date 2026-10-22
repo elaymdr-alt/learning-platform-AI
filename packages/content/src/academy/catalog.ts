@@ -175,4 +175,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
       { repo: 'docker/docs', paths: ['content/get-started', 'content/manuals/compose'], license: 'Apache-2.0', web: gh('docker/docs') },
     ],
   },
+  {
+    id: 'missing-semester',
+    title: 'ابزارهای مهندس نرم‌افزار (The Missing Semester، MIT)',
+    summary: 'دوره‌ی MIT: شل، ویرایشگر، کنترل نسخه، دیباگ، پروفایل و بقیه‌ی مهارت‌هایی که دوره‌های برنامه‌نویسی یاد نمی‌دهند.',
+    sources: [{ repo: 'missing-semester/missing-semester', paths: ['_2026'], license: 'CC-BY-NC-SA-4.0', web: gh('missing-semester/missing-semester', 'master') }],
+  },
 ];

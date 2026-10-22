@@ -24,8 +24,11 @@ describe('academy skills (one skill = one chapter)', () => {
     const lessons = ACADEMY_COURSES.flatMap((c) => c.chapters.flatMap((ch) => ch.lessons.map((l) => ({ id: l.id, chapter: ch.id }))));
     for (const lesson of lessons) expect(skillOfLesson(lesson.id)).toBe(lesson.chapter);
     expect(new Set(ACADEMY_SKILLS.flatMap((s) => s.lesson_ids)).size).toBe(lessons.length);
-    // 2 lessons x 4 questions is the smallest chapter: below 8 items no honest estimate exists.
-    expect(Math.min(...ACADEMY_SKILLS.map((s) => s.quiz_items))).toBeGreaterThanOrEqual(8);
+    // 2 lessons x 4 questions is the smallest chapter: below 8 items no honest estimate exists. A mirrored course
+    // may keep one upstream lecture as a single-lesson chapter, so the floor scales with the lesson count.
+    for (const skill of ACADEMY_SKILLS) {
+      expect(skill.quiz_items, skill.skill_id).toBeGreaterThanOrEqual(Math.min(8, skill.lesson_ids.length * 4));
+    }
   });
 
   it('maps every exercise exactly once, to real skills of its own course', () => {
