@@ -87,11 +87,17 @@ export const IN_COURSE_PREDECESSORS: Readonly<Record<string, Readonly<Record<num
   'genai-apps': { 3: [2], 4: [2], 5: [2], 6: [5], 7: [6, 1], 8: [7], 9: [7], 10: [7], 11: [7], 12: [8], 13: [7], 14: [7, 4], 15: [7], 16: [9], 17: [3, 7], 18: [12], 19: [3, 7], 20: [17], 21: [17], 22: [17] },
 };
 
+/**
+ * Courses that are built and in the catalog but deliberately not on a track yet: the owner decides where they belong,
+ * so they must not move the existing study order. They are skipped by `studyOrder` until they are added to TRACKS.
+ */
+export const PENDING_PLACEMENT: ReadonlySet<string> = new Set(['security-101']);
+
 /** Which courses make up each track (a course may serve several tracks). */
 export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
   foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
-  backend: ['python', 'sql', 'fastapi', 'nodejs', 'security-101', 'api-security', 'system-design'],
+  backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design'],
   ai: ['python', 'llm-prompting', 'genai-apps', 'ml-foundations', 'rag', 'ai-agents'],
   mobile: ['javascript', 'typescript', 'react', 'mobile', 'android-kotlin'],
 };

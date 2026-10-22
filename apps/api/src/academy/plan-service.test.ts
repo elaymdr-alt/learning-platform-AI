@@ -1,4 +1,4 @@
-import { ACADEMY_COURSES, DEFAULT_PROFILE } from '@lpa/content';
+import { ACADEMY_COURSES, DEFAULT_PROFILE, PENDING_PLACEMENT } from '@lpa/content';
 import { restoreStore, serializeStore } from '@lpa/persistence';
 import { isErr } from '@lpa/shared-kernel';
 import type { IncomingMessage } from 'node:http';
@@ -54,7 +54,7 @@ describe('plan and roadmap', () => {
     expect(view.plan[0]).toMatchObject({ kind: 'lesson', course_id: 'programming-foundations' });
     expect(view.plan.every((a) => a.title.length > 0 && a.course_title.length > 0)).toBe(true);
     expect(view.planned_minutes).toBe(view.plan.reduce((n, a) => n + a.minutes, 0));
-    expect(view.roadmap.courses).toHaveLength(ACADEMY_COURSES.length);
+    expect(view.roadmap.courses).toHaveLength(ACADEMY_COURSES.filter((c) => !PENDING_PLACEMENT.has(c.id)).length);
     expect(view.roadmap.days_left).toBeGreaterThan(30);
   });
 
@@ -66,9 +66,7 @@ describe('plan and roadmap', () => {
     const view = planView(store, new Date(T0.getTime() + 3_600_000));
     expect(view.plan.some((a) => a.kind === 'lesson' && a.course_id === 'programming-foundations')).toBe(false);
     if (store.log.placed.some((p) => p.verdict === 'inferred_known')) expect(view.plan.some((a) => a.kind === 'quick_check')).toBe(true);
-    // The next course in study order after programming-foundations: both html-css and security-101 can start cold,
-    // and the heavier backend track wins the tie (security-101 has no prerequisite of its own).
-    expect(view.plan.find((a) => a.kind === 'lesson')?.course_id).toBe('security-101');
+    expect(view.plan.find((a) => a.kind === 'lesson')?.course_id).toBe('html-css');
   });
 
   it('a profile change re-orders the plan (AI only: Python comes first, web courses disappear)', () => {

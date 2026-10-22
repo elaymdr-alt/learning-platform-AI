@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { ACADEMY_CATALOG } from './catalog.js';
 import { ACADEMY_COURSES } from './courses/index.js';
-import { COURSE_EDGES, DEFAULT_PROFILE, courseDepth, IN_COURSE_PREDECESSORS, SKILL_PREREQUISITES, TRACKS, requirementSkills, studyOrder, validateGraph, type LearnerProfile, type Requirement } from './graph.js';
+import { COURSE_EDGES, DEFAULT_PROFILE, PENDING_PLACEMENT, courseDepth, IN_COURSE_PREDECESSORS, SKILL_PREREQUISITES, TRACKS, requirementSkills, studyOrder, validateGraph, type LearnerProfile, type Requirement } from './graph.js';
 import { ACADEMY_SKILLS, academySkillById } from './skills.js';
 
 const holds = (requirement: Requirement, placed: ReadonlySet<string>): boolean => ('all' in requirement ? requirement.all.every((s) => placed.has(s)) : requirement.any.some((s) => placed.has(s)));
+
 
 describe('academy prerequisite graph', () => {
   it('references only real skills and has no cycle', () => {
@@ -44,7 +45,12 @@ describe('academy prerequisite graph', () => {
 
   it('assigns every course to at least one track', () => {
     const inTracks = new Set(Object.values(TRACKS).flat());
-    for (const course of ACADEMY_COURSES) expect(inTracks.has(course.id), course.id).toBe(true);
+    for (const course of ACADEMY_COURSES) {
+      // A course may be built and catalogued while the owner has not decided its place in a track yet; it stays out of
+      // the study order until then, so the existing order does not move behind the owner's back.
+      if (PENDING_PLACEMENT.has(course.id)) continue;
+      expect(inTracks.has(course.id), course.id).toBe(true);
+    }
     for (const id of inTracks) expect(ACADEMY_CATALOG.some((c) => c.id === id), id).toBe(true);
   });
 });
@@ -54,7 +60,8 @@ describe('studyOrder', () => {
 
   it('orders all 161 skills so each comes after its hard prerequisites', () => {
     const order = studyOrder();
-    expect(order).toHaveLength(ACADEMY_SKILLS.length);
+    const pending = ACADEMY_SKILLS.filter((s) => PENDING_PLACEMENT.has(s.course_id)).length;
+    expect(order).toHaveLength(ACADEMY_SKILLS.length - pending);
     expect(new Set(order).size).toBe(order.length);
     const placed = new Set<string>();
     for (const id of order) {

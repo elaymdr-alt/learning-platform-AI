@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { applyEvidence, initialMastery, type SkillMastery } from './mastery.js';
 import { blockedBy, isDone, planToday, roadmap, type PlannerInput } from './planner.js';
-import { studyOrder } from './graph.js';
+import { PENDING_PLACEMENT, studyOrder } from './graph.js';
 import { ACADEMY_COURSES } from './courses/index.js';
 import { ACADEMY_SKILLS, academySkillById } from './skills.js';
 
@@ -91,9 +91,9 @@ describe('planToday', () => {
 describe('roadmap and blockers', () => {
   it('lists every course with the minutes left and the days at the daily pace', () => {
     const r = roadmap(input());
-    expect(r.courses).toHaveLength(ACADEMY_COURSES.length);
+    expect(r.courses).toHaveLength(ACADEMY_COURSES.filter((c) => !PENDING_PLACEMENT.has(c.id)).length);
     expect(r.order[0]).toBe('programming-foundations');
-    expect(r.remaining_minutes).toBe(ACADEMY_SKILLS.reduce((n, s) => n + s.minutes, 0));
+    expect(r.remaining_minutes).toBe(ACADEMY_SKILLS.filter((s) => !PENDING_PLACEMENT.has(s.course_id)).reduce((n, s) => n + s.minutes, 0));
     expect(r.days_left).toBe(Math.ceil(r.remaining_minutes / 90));
   });
 

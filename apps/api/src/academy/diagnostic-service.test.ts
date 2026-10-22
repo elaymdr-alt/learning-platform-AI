@@ -1,4 +1,4 @@
-import { ACADEMY_CATALOG, diagnosticPool } from '@lpa/content';
+import { ACADEMY_CATALOG, PENDING_PLACEMENT, diagnosticPool } from '@lpa/content';
 import { describe, expect, it } from 'vitest';
 
 import { PersonalStore } from '../coach/store.js';
@@ -125,7 +125,7 @@ describe('the educational dossier', () => {
   it('holds every course, a chapter-level roadmap and today\'s plan, even for a brand-new learner', () => {
     const store = new PersonalStore();
     const view = dossier(store, T0);
-    expect(view.courses).toHaveLength(ACADEMY_CATALOG.length);
+    expect(view.courses).toHaveLength(ACADEMY_CATALOG.filter((c) => !PENDING_PLACEMENT.has(c.id)).length);
     expect(view.courses.every((course) => course.chapters.length > 0)).toBe(true);
     expect(view.courses.every((course) => course.chapters.every((chapter) => chapter.lesson_id !== ''))).toBe(true);
     expect(view.today.actions.length).toBeGreaterThan(0);
