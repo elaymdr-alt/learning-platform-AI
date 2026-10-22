@@ -1,4 +1,5 @@
 import {
+  isDontKnowChoice,
   nextItem,
   placementResult,
   startPlacement,
@@ -11,7 +12,7 @@ import {
 
 import type { PersonalStore, PlacementSession } from '../coach/store.js';
 
-import { recordQuizAnswer } from './mastery-service.js';
+import { recordDontKnow, recordQuizAnswer } from './mastery-service.js';
 import { findLesson } from './teacher.js';
 
 /**
@@ -97,7 +98,7 @@ export function getSession(store: PersonalStore, sessionId: string, now: Date): 
 }
 
 export type AnswerOutcome =
-  | { readonly ok: true; readonly correct: boolean; readonly answer_index: number; readonly why: string; readonly view: PlacementView }
+  | { readonly ok: true; readonly correct: boolean; readonly dont_know: boolean; readonly answer_index: number; readonly why: string; readonly view: PlacementView }
   | { readonly ok: false; readonly code: 'not_found' | 'wrong_item' | 'bad_choice' };
 
 /** Scores the pending item on the server, records the evidence and returns the next item. */
@@ -109,13 +110,17 @@ export function answerSession(store: PersonalStore, sessionId: string, itemId: s
   const lesson = findLesson(lessonId)?.lesson;
   const question = lesson?.quiz[Number(index)];
   if (lesson === undefined || question === undefined) return { ok: false, code: 'wrong_item' };
-  if (!Number.isInteger(choice) || choice < 0 || choice >= question.options.length) return { ok: false, code: 'bad_choice' };
-  const correct = choice === question.answer_index;
+  if (!Number.isInteger(choice) || choice < 0 || choice > question.options.length) return { ok: false, code: 'bad_choice' };
+  const dontKnow = isDontKnowChoice(choice, question.options.length);
+  const correct = !dontKnow && choice === question.answer_index;
   // Update the session first, then the evidence: the answer counts once even if the next step fails.
-  const next = submitAnswer(stateOf(store, session), itemId, correct, sure, now);
+  // A declared "I don't know" enters the search as an unsure miss: the test should not treat it as a
+  // confident wrong answer, because it tells us nothing about which distractor looked plausible.
+  const next = submitAnswer(stateOf(store, session), itemId, correct, dontKnow ? false : sure, now);
   session.asked = [...next.asked];
   session.answers = { ...next.answers };
-  store.log.quiz.push({ lesson: lessonId, index: Number(index), correct, at: now.toISOString() });
-  recordQuizAnswer(store, lessonId, correct, sure, now);
-  return { ok: true, correct, answer_index: question.answer_index, why: question.why, view: view(store, session, now) };
+  store.log.quiz.push({ lesson: lessonId, index: Number(index), correct, at: now.toISOString(), dont_know: dontKnow });
+  if (dontKnow) recordDontKnow(store, lessonId, now);
+  else recordQuizAnswer(store, lessonId, correct, sure, now);
+  return { ok: true, correct, dont_know: dontKnow, answer_index: question.answer_index, why: question.why, view: view(store, session, now) };
 }

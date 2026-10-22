@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES } from '@lpa/content';
+import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES, isDontKnowChoice } from '@lpa/content';
 import { isErr, type LpaError } from '@lpa/shared-kernel';
 
 import type { CoachDeps } from '../coach/context.js';
@@ -9,7 +9,10 @@ import type { ChatMessage } from '../coach/tutor.js';
 import { getProfile, planView, setProfile } from './plan-service.js';
 import { academyReport } from './report-service.js';
 import { answerSession, getSession, startSession } from './placement-service.js';
-import { masteryReport, recordLessonRead, recordQuizAnswer } from './mastery-service.js';
+import { answerDiagnostic, diagnosticResult, getDiagnostic, startDiagnostic } from './diagnostic-service.js';
+import { dossier } from './dossier-service.js';
+import { memoryQueue, memorySummary, reviewMemory } from './memory-service.js';
+import { masteryReport, recordDontKnow, recordLessonRead, recordQuizAnswer } from './mastery-service.js';
 import { askTeacher, findLesson, type TeacherContext } from './teacher.js';
 
 type Reply = { readonly status: number; readonly body: unknown };
@@ -170,11 +173,15 @@ export async function academyRoutes(
     const choice = Number(value['choice']);
     const question = found?.lesson.quiz[index];
     if (question === undefined || !Number.isInteger(choice)) return bad('index and choice are required');
-    const correct = choice === question.answer_index;
-    coach.store.log.quiz.push({ lesson: found!.lesson.id, index, correct, at: coach.clock.now().toISOString() });
+    // The last "option" is "I don't know": one past the real options (see `isDontKnowChoice`).
+    if (choice < 0 || choice > question.options.length) return bad("choice must be an option index, or the index of the 'I don't know' option");
+    const dontKnow = isDontKnowChoice(choice, question.options.length);
+    const correct = !dontKnow && choice === question.answer_index;
+    coach.store.log.quiz.push({ lesson: found!.lesson.id, index, correct, at: coach.clock.now().toISOString(), dont_know: dontKnow });
     // `sure` is the learner's own confidence tick (optional); it decides how much the answer proves.
-    recordQuizAnswer(coach.store, found!.lesson.id, correct, typeof value['sure'] === 'boolean' ? value['sure'] : undefined, coach.clock.now());
-    return { status: 200, body: { correct, answer_index: question.answer_index, why: question.why } };
+    if (dontKnow) recordDontKnow(coach.store, found!.lesson.id, coach.clock.now());
+    else recordQuizAnswer(coach.store, found!.lesson.id, correct, typeof value['sure'] === 'boolean' ? value['sure'] : undefined, coach.clock.now());
+    return { status: 200, body: { correct, dont_know: dontKnow, answer_index: question.answer_index, why: question.why } };
   }
 
   if (method === 'POST' && suffix === '/academy/placement/start') {
@@ -191,13 +198,69 @@ export async function academyRoutes(
 
   if (method === 'POST' && suffix === '/academy/placement/answer') {
     const outcome = answerSession(coach.store, String(value['session_id'] ?? ''), String(value['item_id'] ?? ''), Number(value['choice']), value['sure'] !== false, coach.clock.now());
-    if (outcome.ok) return { status: 200, body: { correct: outcome.correct, answer_index: outcome.answer_index, why: outcome.why, ...outcome.view } };
+    if (outcome.ok) return { status: 200, body: { correct: outcome.correct, dont_know: outcome.dont_know, answer_index: outcome.answer_index, why: outcome.why, ...outcome.view } };
     if (outcome.code === 'not_found') return notFound('placement session');
-    return bad(outcome.code === 'bad_choice' ? 'choice must be an option index' : 'that item is not the pending question of this session');
+    return bad(outcome.code === 'bad_choice' ? "choice must be an option index, or the index of the 'I don't know' option" : 'that item is not the pending question of this session');
+  }
+
+  if (method === 'POST' && suffix === '/academy/diagnostic/start') {
+    return { status: 200, body: startDiagnostic(coach.store, coach.clock.now()) };
+  }
+
+  if (method === 'POST' && suffix === '/academy/diagnostic/answer') {
+    const outcome = answerDiagnostic(
+      coach.store,
+      String(value['session_id'] ?? ''),
+      String(value['item_id'] ?? ''),
+      Number(value['choice']),
+      value['sure'] !== false,
+      coach.clock.now(),
+    );
+    if (outcome.ok) return { status: 200, body: outcome };
+    if (outcome.code === 'not_found') return notFound('diagnostic session');
+    if (outcome.code === 'bad_choice') return bad("choice must be an option index, or the index of the 'I don't know' option");
+    if (outcome.code === 'already_answered') return bad('that question was already answered');
+    if (outcome.code === 'finished') return bad('this diagnostic is already finished');
+    return bad('that question is not part of this diagnostic');
+  }
+
+  if (method === 'POST' && suffix === '/academy/memory/review') {
+    const outcome = reviewMemory(
+      coach.store,
+      String(value['skill_id'] ?? ''),
+      String(value['item_id'] ?? ''),
+      Number(value['choice']),
+      value['sure'] !== false,
+      coach.clock.now(),
+    );
+    if (outcome.ok) return { status: 200, body: outcome };
+    if (outcome.code === 'bad_choice') return bad("choice must be an option index, or the index of the 'I don't know' option");
+    return notFound(outcome.code === 'no_card' ? 'memory card' : 'review question');
   }
 
   if (method === 'GET' && suffix === '/academy/report') {
     return { status: 200, body: academyReport(coach.store, coach.clock.now()) };
+  }
+
+  if (method === 'GET' && suffix === '/academy/diagnostic/result') {
+    const result = diagnosticResult(coach.store, coach.clock.now());
+    return result === null ? notFound('diagnostic result') : { status: 200, body: result };
+  }
+
+  const diagnosticMatch = /^\/academy\/diagnostic\/([^/]+)$/.exec(suffix);
+  if (method === 'GET' && diagnosticMatch !== null) {
+    const found = getDiagnostic(coach.store, decodeURIComponent(diagnosticMatch[1] as string));
+    return found === undefined ? notFound('diagnostic session') : { status: 200, body: found };
+  }
+
+  if (method === 'GET' && suffix === '/academy/dossier') {
+    const days = Number(new URL(req.url ?? '/', 'http://local').searchParams.get('days') ?? '14');
+    return { status: 200, body: dossier(coach.store, coach.clock.now(), Number.isFinite(days) ? days : 14) };
+  }
+
+  if (method === 'GET' && suffix === '/academy/memory') {
+    const now = coach.clock.now();
+    return { status: 200, body: { summary: memorySummary(coach.store, now), items: memoryQueue(coach.store, now, 12) } };
   }
 
   if (method === 'GET' && suffix === '/academy/plan') {

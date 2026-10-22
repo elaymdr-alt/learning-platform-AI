@@ -54,6 +54,23 @@ describe('Bayesian updates', () => {
     expect(statusOf(m, at(1))).toBe('unknown');
   });
 
+  it('"I don\'t know" is a gap, not a guess: it lands below a wrong answer and below the guessing floor', () => {
+    const mid: SkillMastery = { ...initialMastery('s'), p_known: 0.5, last_evidence_at: null };
+    const wrong = applyEvidence(mid, { kind: 'quiz', correct: false, sure: true }, T0);
+    const blank = applyEvidence(mid, { kind: 'dont_know' }, T0);
+    expect(blank.p_known).toBeLessThan(wrong.p_known);
+    // A blind four-option guess earns 25%; saying "I don't know" must say less than that.
+    expect(blank.p_known).toBeLessThan(0.25);
+    expect(blank.counts.quiz).toBe(1);
+    expect(blank.counts.dont_know).toBe(1);
+    expect(blank.evidence_mass).toBeGreaterThan(wrong.evidence_mass);
+  });
+
+  it('one honest "I don\'t know" marks the skill weak instead of leaving it undecided', () => {
+    const blank = applyEvidence(initialMastery('s'), { kind: 'dont_know' }, T0);
+    expect(statusOf(blank, at(1))).toBe('weak');
+  });
+
   it('a slip does not erase mastery; repeated misconceptions pull it down and end the certification', () => {
     const strong = feed([{ kind: 'lab', passed: true }, { kind: 'quiz', correct: true }, { kind: 'quiz', correct: true }, { kind: 'quiz', correct: true }]);
     expect(strong.p_known).toBeGreaterThan(0.95);

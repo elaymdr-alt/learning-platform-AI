@@ -3,7 +3,7 @@
  * grades. Shaped as `{ repo: { arrays } }` so the generic file snapshot
  * (`attachFileSnapshot`) persists it exactly like the main store.
  */
-import type { LearnerProfile, SkillMastery } from '@lpa/content';
+import type { LearnerProfile, MemoryCard, SkillMastery } from '@lpa/content';
 
 export interface StudySession {
   readonly date: string;
@@ -53,6 +53,21 @@ export interface PlacementSession {
   started_at: string;
 }
 
+/**
+ * One comprehensive diagnostic sitting (see academy/diagnostic-service.ts).
+ *
+ * Answers are stored without the verdict on purpose: the exam is a measurement, so it must not
+ * teach the learner which of their guesses was right while the next questions are still coming.
+ */
+export interface DiagnosticSession {
+  id: string;
+  started_at: string;
+  finished_at: string | null;
+  item_ids: string[];
+  answers: Record<string, { correct: boolean; sure: boolean; dont_know?: boolean }>;
+  done: boolean;
+}
+
 export class PersonalStore {
   public readonly log = {
     sessions: [] as StudySession[],
@@ -61,7 +76,7 @@ export class PersonalStore {
     /** Academy lessons the learner marked as read. */
     completed: [] as string[],
     /** Academy quiz answers, scored on the server. */
-    quiz: [] as { lesson: string; index: number; correct: boolean; at: string }[],
+    quiz: [] as { lesson: string; index: number; correct: boolean; at: string; dont_know?: boolean }[],
     /**
      * Teacher conversations, one per page (`lesson:<id>`, `course:<id>`,
      * `exercise:<id>`, `page:<route>`). Persisted by the same file snapshot as the
@@ -72,6 +87,15 @@ export class PersonalStore {
     mastery: [] as SkillMastery[],
     /** Placement tests (adaptive search for what the learner already knows). */
     placements: [] as PlacementSession[],
+    /** Comprehensive diagnostics over the whole academy (the "where do I stand" exam). */
+    diagnostics: [] as DiagnosticSession[],
+    /**
+     * The memory system's cards: what to review, and when. One per skill that has been measured;
+     * the mastery state stays the source of truth for "how well known", the card for "when next".
+     */
+    memory: [] as MemoryCard[],
+    /** Every memory review, so the periodic report can say whether reviews are keeping up. */
+    memory_reviews: [] as { skill_id: string; item_id: string; correct: boolean; sure: boolean; at: string; dont_know?: boolean }[],
     /** What finished placement tests concluded per chapter (the planner skips known ones). */
     placed: [] as { skill_id: string; verdict: 'known' | 'inferred_known' | 'unknown'; at: string }[],
     /** The learner profile (at most one entry; an array because the file snapshot persists arrays). */

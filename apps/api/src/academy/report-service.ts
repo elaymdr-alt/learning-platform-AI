@@ -1,7 +1,8 @@
-import { ACADEMY_CATALOG, ACADEMY_SKILLS, isDone, type MasteryStatus } from '@lpa/content';
+import { ACADEMY_CATALOG, ACADEMY_SKILLS, academySkillById, isDone, skillOfLesson, type MasteryStatus } from '@lpa/content';
 
 import type { PersonalStore } from '../coach/store.js';
 
+import { memorySummary } from './memory-service.js';
 import { masteryReport, type SkillReport } from './mastery-service.js';
 import { plannerInput } from './plan-service.js';
 
@@ -118,5 +119,133 @@ export function academyReport(store: PersonalStore, now: Date): AcademyReportVie
     strengths,
     gaps,
     caveats,
+  };
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The periodic report
+ * ---------------------------------------------------------------------------------------------- */
+
+export type AdviceCode =
+  | 'start_diagnostic'
+  | 'spread_sessions'
+  | 'test_yourself'
+  | 'clear_reviews'
+  | 'run_labs'
+  | 'interleave'
+  | 'relearn_weak'
+  | 'keep_going';
+
+export interface Advice {
+  readonly code: AdviceCode;
+  /** Numbers the UI drops into the sentence; never a judgement, always a measurement. */
+  readonly params: Readonly<Record<string, number>>;
+}
+
+export interface PeriodicMetrics {
+  readonly study_minutes: number;
+  readonly active_days: number;
+  readonly quizzes: number;
+  /** 0..1 over the quizzes answered inside the window; 0 when there were none. */
+  readonly quiz_accuracy: number;
+  readonly labs_passed: number;
+  readonly labs_failed: number;
+  readonly explains: number;
+  readonly reviews: number;
+  readonly reviews_correct: number;
+  /** Distinct courses touched by quiz answers inside the window. */
+  readonly courses_touched: number;
+}
+
+export interface PeriodicReport {
+  readonly window: { readonly from: string; readonly to: string; readonly days: number };
+  readonly metrics: PeriodicMetrics;
+  readonly advice: readonly Advice[];
+  readonly reviews_due: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The last N days, read as a pattern rather than a score.
+ *
+ * Every advice line is a measurement the learner can act on (few active days, no self-testing, a
+ * review backlog) plus the research that says it matters. None of it claims causation: the report
+ * says "learners who space their sessions remember more", not "you would have scored higher if…".
+ * Deterministic, and empty-safe: a learner with no data gets one honest suggestion, not a wall of
+ * invented insight.
+ */
+export function periodicReport(store: PersonalStore, now: Date, days = 14): PeriodicReport {
+  const span = Math.max(1, Math.min(120, Math.round(days)));
+  const from = new Date(now.getTime() - span * DAY_MS);
+  const inside = (iso: string): boolean => {
+    const t = new Date(iso).getTime();
+    return t >= from.getTime() && t <= now.getTime();
+  };
+
+  const sessions = store.log.sessions.filter((session) => inside(session.at));
+  const quizzes = store.log.quiz.filter((entry) => inside(entry.at));
+  const attempts = store.log.attempts.filter((entry) => inside(entry.at));
+  const explains = store.log.explains.filter((entry) => inside(entry.at));
+  const reviews = store.log.memory_reviews.filter((entry) => inside(entry.at));
+
+  const courses = new Set<string>();
+  for (const quiz of quizzes) {
+    const skillId = skillOfLesson(quiz.lesson);
+    const courseId = skillId === undefined ? undefined : academySkillById(skillId)?.course_id;
+    if (courseId !== undefined) courses.add(courseId);
+  }
+
+  const metrics: PeriodicMetrics = {
+    study_minutes: sessions.reduce((n, session) => n + session.minutes, 0),
+    active_days: new Set(sessions.map((session) => session.date)).size,
+    quizzes: quizzes.length,
+    quiz_accuracy: quizzes.length === 0 ? 0 : quizzes.filter((quiz) => quiz.correct).length / quizzes.length,
+    labs_passed: attempts.filter((attempt) => attempt.passed).length,
+    labs_failed: attempts.filter((attempt) => !attempt.passed).length,
+    explains: explains.length,
+    reviews: reviews.length,
+    reviews_correct: reviews.filter((review) => review.correct).length,
+    courses_touched: courses.size,
+  };
+
+  const due = memorySummary(store, now).due;
+  const advice: Advice[] = [];
+  const push = (code: AdviceCode, params: Record<string, number> = {}): void => {
+    if (!advice.some((entry) => entry.code === code)) advice.push({ code, params });
+  };
+
+  if (store.log.diagnostics.length === 0 && store.log.quiz.length === 0) {
+    push('start_diagnostic');
+  } else {
+    // Spacing: many short days beat one long one (Cepeda et al., 2006).
+    if (metrics.study_minutes > 0 && metrics.active_days < Math.ceil(span * 0.4)) {
+      push('spread_sessions', { active_days: metrics.active_days, days: span });
+    }
+    // Retrieval: reading without being tested feels productive and retains less (Roediger & Karpicke, 2006).
+    if (store.log.completed.length > 0 && metrics.quizzes < 3) {
+      push('test_yourself', { quizzes: metrics.quizzes });
+    }
+    // The memory queue is the cheapest fix when it is behind.
+    if (due > 8) push('clear_reviews', { due });
+    // Reading without running anything leaves mastery resting on multiple-choice alone.
+    if (store.log.completed.length > 0 && metrics.labs_passed === 0 && metrics.labs_failed === 0) {
+      push('run_labs', { lessons: store.log.completed.length });
+    }
+    // Interleaving: one course only is a block, and blocks transfer worse (Rohrer & Taylor, 2007).
+    if (metrics.courses_touched === 1 && metrics.quizzes >= 6) push('interleave', { quizzes: metrics.quizzes });
+    if (metrics.quizzes >= 6 && metrics.quiz_accuracy < 0.5) {
+      push('relearn_weak', { accuracy: Math.round(metrics.quiz_accuracy * 100) });
+    }
+    if (metrics.quizzes >= 6 && metrics.quiz_accuracy >= 0.8 && metrics.active_days >= 3) {
+      push('keep_going', { accuracy: Math.round(metrics.quiz_accuracy * 100), active_days: metrics.active_days });
+    }
+  }
+
+  return {
+    window: { from: from.toISOString(), to: now.toISOString(), days: span },
+    metrics,
+    advice: advice.slice(0, 4),
+    reviews_due: due,
   };
 }

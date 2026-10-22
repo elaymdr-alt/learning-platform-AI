@@ -45,6 +45,16 @@ export function recordQuizAnswer(store: PersonalStore, lessonId: string, correct
   if (skill !== undefined) recordEvidence(store, skill, { kind: 'quiz', correct, ...(sure === undefined ? {} : { sure }) }, at);
 }
 
+/**
+ * "I don't know" is its own evidence, not a wrong answer: see `mastery.ts` for why it is the only
+ * observation that drops `p_known` below the guessing floor. Kept as a function so every quiz
+ * surface (lesson, placement, diagnostic, memory review) records it the same way.
+ */
+export function recordDontKnow(store: PersonalStore, lessonId: string, at: Date): void {
+  const skill = skillOfLesson(lessonId);
+  if (skill !== undefined) recordEvidence(store, skill, { kind: 'dont_know' }, at);
+}
+
 /** Reading a lesson is a teaching event for its skill (it measures nothing). Only the first time counts. */
 export function recordLessonRead(store: PersonalStore, lessonId: string, at: Date): void {
   const skill = skillOfLesson(lessonId);
