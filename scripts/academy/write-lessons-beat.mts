@@ -16,9 +16,12 @@ import { loadLocalEnvFile } from '@lpa/platform';
 
 import { retrieve } from '../../apps/api/src/academy/retrieval.js';
 
+import { courseNote, readChunks } from './upstream.mjs';
+
 import { repairJson } from './json-repair.mjs';
 
 loadLocalEnvFile();
+const courseId = process.argv[2] ?? '';
 // One or more keys (BEATAPI_API_KEY, BEATAPI_API_KEY_2, ...): the free limit is per key, so each key gets its own worker and clock.
 const KEYS = [process.env['BEATAPI_API_KEY'], process.env['BEATAPI_API_KEY_2'], process.env['BEATAPI_API_KEY_3']].filter((k): k is string => k !== undefined && k !== '');
 const BASE = (process.env['BEATAPI_BASE_URL'] ?? 'https://api.beatapi.io/v1').replace(/\/$/, '');
@@ -27,14 +30,14 @@ if (KEYS.length === 0) throw new Error('BEATAPI_API_KEY is not set in .env');
 for (const m of MODELS) if (!m.endsWith('-free')) throw new Error(`refusing non-free model "${m}": only -free ids cost nothing`);
 const GAP_MS = 61_000;
 
-const courseId = process.argv[2] ?? '';
 const dir = join('data/academy', courseId);
-const syllabus = JSON.parse(readFileSync(join(dir, 'syllabus.json'), 'utf8')) as { id: string; title: string; lessons: { id: string; title: string; objective: string; queries: string[]; folder: string }[] }[];
+const syllabus = JSON.parse(readFileSync(join(dir, 'syllabus.json'), 'utf8')) as { id: string; title: string; lessons: { id: string; title: string; objective: string; queries: string[]; folder?: string; chunk_ids?: string[] }[] }[];
 mkdirSync(join(dir, 'lessons'), { recursive: true });
 
+const COURSE_NOTE = courseNote(courseId) || 'The passages come from a course that uses Azure OpenAI, OpenAI, GitHub Models or Hugging Face with Python, TypeScript and Jupyter: say which service a snippet uses and never assume the learner has a paid key.';
 const SYSTEM = `You are a senior engineer and an outstanding teacher writing ONE lesson of a professional course in fluent, natural Persian (Persian script) for an adult learner who wants to become a senior software engineer.
 Use ONLY the numbered source passages you are given; never invent facts, APIs, model names, prices or numbers that are not in them. Keep code, commands and API names exactly as in the passages. Write a technical term in English once in parentheses after its Persian term. NEVER write Persian words in Latin letters (no Finglish).
-Teach deeply: start from why it matters, build the mental model, then the details, then a real example, then advanced notes. The passages come from a course that uses Azure OpenAI, OpenAI, GitHub Models or Hugging Face with Python, TypeScript and Jupyter: say which service a snippet uses and never assume the learner has a paid key.
+Teach deeply: start from why it matters, build the mental model, then the details, then a real example, then advanced notes. ${COURSE_NOTE}
 Return ONLY one JSON object, no markdown fences:
 {"sections":[{"heading":"...","paragraphs":["..."],"bullets":["optional"],"code":{"language":"python","code":"optional, copied from the passages"}}],
  "key_points":["4-6 items"],
@@ -129,6 +132,8 @@ const limit = Number(process.env['LPA_LIMIT'] ?? 0);
 const pending = syllabus.flatMap((c) => c.lessons.map((l) => ({ chapter: c, lesson: l }))).filter((x) => !existsSync(join(dir, 'lessons', `${x.lesson.id}.json`)));
 const todo = limit > 0 ? pending.slice(0, limit) : pending;
 console.log(`${todo.length} lessons to write, ${KEYS.length} key(s) x one request a minute, models ${MODELS.join(' then ')}`);
+let chunkCache: ReturnType<typeof readChunks> | undefined;
+const allChunks = (): ReturnType<typeof readChunks> => (chunkCache ??= readChunks(courseId));
 let cursor = 0;
 let written = 0;
 async function worker(keyIndex: number): Promise<void> {
@@ -136,7 +141,14 @@ async function worker(keyIndex: number): Promise<void> {
     const item = todo[cursor++];
     if (item === undefined) return;
     const { chapter, lesson } = item;
-    const passages = (await retrieve(courseId, [lesson.title, ...lesson.queries], 10, (id) => id.includes(`:${lesson.folder}/`))).map((p, i) => ({ id: String(i + 1), title: p.title, text: p.text.slice(0, 1800), url: p.url }));
+    // A lesson bound to exact upstream chunks is written from those chunks only (so it mirrors the upstream course);
+    // an older, folder-based lesson still retrieves from its folder.
+    const exact = lesson.chunk_ids === undefined ? undefined : new Set(lesson.chunk_ids);
+    const found =
+      exact === undefined
+        ? await retrieve(courseId, [lesson.title, ...lesson.queries], 10, (id) => id.includes(`:${lesson.folder}/`))
+        : allChunks().filter((c) => exact.has(c.id));
+    const passages = found.map((p, i) => ({ id: String(i + 1), title: p.title, text: p.text.slice(0, 1800), url: p.url }));
     let done = false;
     for (let attempt = 1; attempt <= 3 && !done; attempt += 1) {
       const model = MODELS[(attempt - 1) % MODELS.length] as string;
