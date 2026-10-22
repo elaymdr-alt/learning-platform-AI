@@ -2,7 +2,7 @@
 
 | # | course | chapters | lessons | commit | check-lessons | validate | verify |
 |---|---|---|---|---|---|---|---|
-| 1 | missing-semester | 9 | 19 | 2eba8ef | OK — 19 lessons, 9 chapters | all checks passed | green |
+| 1 | missing-semester | 9 | 19 | see report | OK — 19 lessons, 9 chapters | all checks passed | green |
 | 2 | security-101 | 8 | 24 | | | | |
 | 3 | data-science | 6 | 27 | | | | |
 | 4 | kubernetes-hard-way | 5 | 5 | | | | |
