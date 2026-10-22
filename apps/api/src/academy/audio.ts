@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
@@ -9,7 +9,12 @@ import { join } from 'node:path';
 
 /** Ids are matched strictly, so a request can never leave the audio folder. */
 const LESSON_ID = /^[a-z0-9][a-z0-9-]{0,80}$/i;
-const SEGMENT_FILE = /^(\d{1,3})\.mp3$/;
+const SEGMENT_FILE = /^(\d{1,3})\.(mp3|wav|m4a|ogg)$/;
+
+const CONTENT_TYPES: Readonly<Record<string, string>> = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg' };
+
+/** The largest narration file the owner can upload (a 10-minute 24 kHz WAV from AI Studio is about 29 MB). */
+export const MAX_UPLOAD_BYTES = 80 * 1024 * 1024;
 
 export function audioDir(): string {
   const configured = process.env['LPA_AUDIO_DIR'];
@@ -30,11 +35,13 @@ export function segmentPath(dir: string, lessonId: string, file: string): string
   return existsSync(path) ? path : undefined;
 }
 
-/** Streams an mp3 with byte-range support, which the browser needs to seek and to learn the duration. */
+/** Streams an audio file with byte-range support, which the browser needs to seek and to learn the duration. */
 export function sendSegment(res: ServerResponse, path: string, range: string | undefined): void {
   const size = statSync(path).size;
   const match = range === undefined ? null : /^bytes=(\d*)-(\d*)$/.exec(range);
-  const headers = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' };
+  // no-cache, not max-age: an uploaded recording replaces the old file under the same name.
+  const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+  const headers = { 'content-type': CONTENT_TYPES[extension] ?? 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': 'private, no-cache' };
   if (match === null || (match[1] === '' && match[2] === '')) {
     res.writeHead(200, { ...headers, 'content-length': size });
     createReadStream(path).pipe(res);
@@ -49,4 +56,51 @@ export function sendSegment(res: ServerResponse, path: string, range: string | u
   }
   res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
   createReadStream(path, { start, end }).pipe(res);
+}
+
+/** The audio format of a file, read from its first bytes (the name and the declared type are not trusted). */
+export function detectAudioFormat(bytes: Buffer): 'mp3' | 'wav' | 'm4a' | 'ogg' | undefined {
+  if (bytes.length < 12) return undefined;
+  const head = bytes.toString('latin1', 0, 12);
+  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WAVE') return 'wav';
+  if (head.startsWith('OggS')) return 'ogg';
+  if (head.slice(4, 8) === 'ftyp') return 'm4a';
+  if (head.startsWith('ID3') || (bytes[0] === 0xff && ((bytes[1] as number) & 0xe0) === 0xe0)) return 'mp3';
+  return undefined;
+}
+
+/** `intro:72,section-0:645` -> blocks; undefined when it is malformed. Blocks drive the "being read" highlight. */
+export function parseBlocks(raw: string | null): readonly { id: string; chars: number }[] | undefined {
+  if (raw === null || raw === '') return [];
+  const blocks: { id: string; chars: number }[] = [];
+  for (const part of raw.split(',')) {
+    const match = /^([a-z0-9-]{1,40}):(\d{1,7})$/i.exec(part);
+    if (match === null) return undefined;
+    blocks.push({ id: match[1] as string, chars: Number(match[2]) });
+  }
+  return blocks;
+}
+
+/**
+ * Stores a recording the owner made elsewhere (for example in Google AI Studio) as the lesson's narration.
+ * It becomes one segment covering the whole lesson and replaces any earlier narration of that lesson.
+ */
+export function saveUploadedNarration(
+  dir: string,
+  lessonId: string,
+  bytes: Buffer,
+  blocks: readonly { id: string; chars: number }[],
+): { ok: true; file: string } | { ok: false; message: string } {
+  if (!LESSON_ID.test(lessonId)) return { ok: false, message: 'bad lesson id' };
+  const format = detectAudioFormat(bytes);
+  if (format === undefined) return { ok: false, message: 'the file is not an mp3, wav, m4a or ogg recording' };
+  const lessonDir = join(dir, lessonId);
+  mkdirSync(lessonDir, { recursive: true });
+  const file = `0.${format}`;
+  writeFileSync(join(lessonDir, file), bytes);
+  const manifest = { lesson_id: lessonId, model: 'uploaded', voice: 'uploaded', segments: [{ index: 0, file, seconds: 0, blocks }] };
+  writeFileSync(join(lessonDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  // Segments of an earlier recording (other numbers, or the same number in another format) are now unreferenced.
+  for (const name of readdirSync(lessonDir)) if (SEGMENT_FILE.test(name) && name !== file) rmSync(join(lessonDir, name));
+  return { ok: true, file };
 }

@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { isErr } from '@lpa/shared-kernel';
@@ -533,6 +537,41 @@ function postEvidence(body: unknown): Promise<Response> {
     body: JSON.stringify(body),
   });
 }
+
+describe('uploaded lesson narration', () => {
+  it('stores an uploaded recording, lists it in the manifest and serves it back', async () => {
+    const previous = process.env['LPA_AUDIO_DIR'];
+    process.env['LPA_AUDIO_DIR'] = mkdtempSync(join(tmpdir(), 'lpa-upload-'));
+    try {
+      const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVE'), Buffer.alloc(32)]);
+      const put = await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l1?blocks=intro:10,section-0:90`, {
+        method: 'PUT',
+        headers: { ...auth(), 'content-type': 'audio/wav' },
+        body: wav,
+      });
+      expect(put.status).toBe(201);
+
+      const manifest = await readJson<{ segments: { file: string; blocks: { id: string }[] }[] }>(
+        await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l1`, { headers: auth() }),
+      );
+      expect(manifest.segments[0]?.blocks.map((b) => b.id)).toEqual(['intro', 'section-0']);
+
+      const file = await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l1/${manifest.segments[0]?.file}`, { headers: auth() });
+      expect(file.headers.get('content-type')).toBe('audio/wav');
+      expect(Buffer.from(await file.arrayBuffer()).equals(wav)).toBe(true);
+
+      const text = await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l2`, {
+        method: 'PUT',
+        headers: { ...auth(), 'content-type': 'audio/mpeg' },
+        body: 'this is text, not a recording',
+      });
+      expect(text.status).toBe(400);
+    } finally {
+      if (previous === undefined) delete process.env['LPA_AUDIO_DIR'];
+      else process.env['LPA_AUDIO_DIR'] = previous;
+    }
+  });
+});
 
 // Last on purpose: it exhausts the shared server's login budget for this address.
 describe('credential throttling', () => {

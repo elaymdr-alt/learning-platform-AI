@@ -14,7 +14,7 @@ import { isErr, newId, type Clock, type ErrorCode, type IdPrefix, type LpaError,
 import type { CoachDeps } from './coach/context.js';
 import { coachRoutes } from './coach/routes.js';
 import { academyRoutes } from './academy/routes.js';
-import { audioDir, lessonAudioManifest, segmentPath, sendSegment } from './academy/audio.js';
+import { audioDir, lessonAudioManifest, MAX_UPLOAD_BYTES, parseBlocks, saveUploadedNarration, segmentPath, sendSegment } from './academy/audio.js';
 import type { MentorService } from './mentor.js';
 import { SessionRegistry, toSseFrame } from './streaming.js';
 
@@ -328,6 +328,18 @@ async function routeRequest(
     if (file === undefined) return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'audio segment not found', retryable: false } } };
     sendSegment(res, file, req.headers.range);
     return { status: 200, body: {}, streamed: true };
+  }
+
+  // A recording the owner made elsewhere (Google AI Studio) and uploads as the lesson's narration.
+  if (audioMatch !== null && audioMatch[2] === undefined && method === 'PUT') {
+    const bytes = await readBytes(req, MAX_UPLOAD_BYTES);
+    if (bytes === undefined) return { status: 413, body: { error: { code: 'VALIDATION_FAILED', message: 'audio file is too large', retryable: false } } };
+    const blocks = parseBlocks(url.searchParams.get('blocks'));
+    if (blocks === undefined) return { status: 400, body: { error: { code: 'VALIDATION_FAILED', message: 'blocks must look like id:chars,id:chars', retryable: false } } };
+    const saved = saveUploadedNarration(audioDir(), decodeURIComponent(audioMatch[1] as string), bytes, blocks);
+    return saved.ok
+      ? { status: 201, body: { file: saved.file } }
+      : { status: 400, body: { error: { code: 'VALIDATION_FAILED', message: saved.message, retryable: false } } };
   }
 
   const academy = await academyRoutes(deps.coach, req, suffix, readJson);
@@ -810,6 +822,19 @@ async function readJson(req: IncomingMessage): Promise<{ ok: true; value: Record
   } catch {
     return { ok: false, error: { code: 'VALIDATION_FAILED', message: 'body is not valid JSON', retryable: false } };
   }
+}
+
+/** The raw request body, or undefined when it is larger than `max` bytes. */
+async function readBytes(req: IncomingMessage, max: number): Promise<Buffer | undefined> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = chunk as Buffer;
+    size += buffer.length;
+    if (size > max) return undefined;
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks);
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {

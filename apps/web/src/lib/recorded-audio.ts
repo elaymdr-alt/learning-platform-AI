@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ApiError, apiFetch, apiFetchBlob } from './api-client.js';
-import type { SpeechRate, SpeechStatus } from './speech.js';
+import { ApiError, apiFetch, apiFetchBlob, apiUploadFile } from './api-client.js';
+import type { SpeechChunk, SpeechRate, SpeechStatus } from './speech.js';
 import { readStoredRate, storeRate, type Speech } from './speech.js';
 import { currentLearnerId } from './queries.js';
 
@@ -27,6 +27,23 @@ const audioPath = (lessonId: string, file = ''): string => {
   const learner = currentLearnerId() ?? '';
   return `/v1/learners/${encodeURIComponent(learner)}/academy/audio/${encodeURIComponent(lessonId)}${file === '' ? '' : `/${file}`}`;
 };
+
+/**
+ * Uploads a recording the owner made elsewhere (Google AI Studio) as this lesson's narration. The chunks tell the
+ * API how the lesson's blocks are laid out, so the page can still highlight the section being read.
+ */
+export function useUploadNarration(lessonId: string | undefined, chunks: readonly SpeechChunk[]): (file: File) => Promise<void> {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (file: File): Promise<void> => {
+      if (lessonId === undefined) throw new Error('no lesson to attach the recording to');
+      const blocks = chunks.map((chunk) => `${chunk.id}:${chunk.text.length}`).join(',');
+      await apiUploadFile(`${audioPath(lessonId)}?blocks=${encodeURIComponent(blocks)}`, file);
+      await queryClient.invalidateQueries({ queryKey: ['academy-audio', lessonId] });
+    },
+    [lessonId, chunks, queryClient],
+  );
+}
 
 /** Which block of a segment is being read, from how far through the segment the playback is. */
 export function blockAt(segment: ManifestSegment, fraction: number): string | null {
@@ -131,8 +148,8 @@ export function useRecordedAudio(lessonId: string | undefined): Speech | null {
     [manifest, urlOf, release],
   );
 
-  // Another lesson, or leaving the page: never keep playing the previous recording.
-  useEffect(() => release, [lessonId, release]);
+  // Another lesson, a replaced recording, or leaving the page: never keep playing (or caching) the previous recording.
+  useEffect(() => release, [lessonId, manifest, release]);
 
   if (manifest === null || !Array.isArray(manifest.segments) || manifest.segments.length === 0) return null;
 

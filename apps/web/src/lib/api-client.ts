@@ -65,3 +65,19 @@ export async function apiFetchBlob(path: string): Promise<Blob> {
   if (!response.ok) throw new ApiError(response.status, 'UNKNOWN', `request to ${path} failed with status ${response.status}`, false);
   return response.blob();
 }
+
+/** Uploads a recording as the narration of a lesson (the file is sent as it is; the API checks what it is). */
+export async function apiUploadFile(path: string, file: File): Promise<void> {
+  const { useAuthStore } = await import('./auth-store.js');
+  const { token, learnerProfiles } = useAuthStore.getState();
+  const learnerId = learnerProfiles[0]?.learner_id;
+  const headers: Record<string, string> = {
+    'content-type': file.type === '' ? 'application/octet-stream' : file.type,
+    ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+    ...(token === undefined && learnerId !== undefined ? { 'x-learner-id': learnerId } : {}),
+  };
+  const response = await fetch(`${BASE_URL}${path}`, { method: 'PUT', headers, body: file });
+  if (response.ok) return;
+  const body = (await response.json().catch(() => undefined)) as { error?: { code?: string; message?: string; retryable?: boolean } } | undefined;
+  throw new ApiError(response.status, body?.error?.code ?? 'UNKNOWN', body?.error?.message ?? `upload to ${path} failed with status ${response.status}`, body?.error?.retryable ?? false);
+}
