@@ -20,7 +20,10 @@ const KEYS = [process.env['BEATAPI_API_KEY'], process.env['BEATAPI_API_KEY_2'], 
 const BASE = (process.env['BEATAPI_BASE_URL'] ?? 'https://api.beatapi.io/v1').replace(/\/$/, '');
 const MODEL = (process.env['BEATAPI_MODELS'] ?? 'deepseek-v4.1-flash-free').split(',')[0]!.trim();
 const DRY = process.argv.includes('--dry');
-if (KEYS.length === 0 && !DRY) throw new Error('BEATAPI_API_KEY is not set in .env');
+// --skeleton: the structure and chunk bindings with English placeholder titles, NO model call. An agent (or a person)
+// then writes the Persian titles, summaries and objectives into the file by hand.
+const SKELETON = process.argv.includes('--skeleton');
+if (KEYS.length === 0 && !DRY && !SKELETON) throw new Error('BEATAPI_API_KEY is not set in .env');
 if (!MODEL.endsWith('-free')) throw new Error(`refusing non-free model "${MODEL}"`);
 
 const course = process.argv[2] ?? '';
@@ -86,6 +89,29 @@ if (DRY) {
 }
 const existing: Record<string, unknown>[] = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Record<string, unknown>[]) : [];
 const done = new Map(existing.map((c) => [String(c['upstream']), c]));
+if (SKELETON) {
+  if (existsSync(out) && !process.argv.includes('--force')) throw new Error(`${out} exists: pass --force to overwrite it`);
+  const skeleton = chapters.map((chapter, index) => {
+    const plan = chapter.units.flatMap((unit) => parts(unit.chunks).map((chunks, partIndex, all) => ({ unit, chunks, partIndex, of: all.length })));
+    return {
+      id: `${course}-c${index + 1}`,
+      upstream: chapter.key,
+      title: `TODO-FA: ${chapter.titleEn}`,
+      summary: 'TODO-FA: one Persian sentence',
+      lessons: plan.map((p, i) => ({
+        id: `${course}-c${index + 1}-l${i + 1}`,
+        title: `TODO-FA: ${p.unit.titleEn}${p.of > 1 ? ` (part ${p.partIndex + 1} of ${p.of})` : ''} | headings: ${headings(p.chunks).slice(0, 6).join(' / ')}`,
+        objective: 'TODO-FA: what the learner can do afterwards, one Persian sentence',
+        queries: [] as string[],
+        chunk_ids: p.chunks.map((c) => c.id),
+      })),
+    };
+  });
+  writeFileSync(out, JSON.stringify(skeleton, null, 2));
+  console.log(`skeleton written to ${out}: ${skeleton.length} chapters, ${skeleton.reduce((n, c) => n + c.lessons.length, 0)} lessons. Replace every TODO-FA with Persian text.`);
+  process.exit(0);
+}
+
 const result: Record<string, unknown>[] = [];
 
 for (const [index, chapter] of chapters.entries()) {
