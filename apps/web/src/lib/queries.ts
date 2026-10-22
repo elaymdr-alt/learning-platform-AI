@@ -233,7 +233,7 @@ export interface AnswerResult {
  * Returns `undefined` when there is no session, which is what `enabled` below
  * turns into "do not fetch yet" rather than a request for `/v1/learners/undefined/state`.
  */
-function currentLearnerId(): string | undefined {
+export function currentLearnerId(): string | undefined {
   return useAuthStore.getState().learnerProfiles[0]?.learner_id;
 }
 

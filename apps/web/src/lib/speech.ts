@@ -43,7 +43,7 @@ export type SpeechStatus = 'idle' | 'speaking' | 'paused';
 const RATE_STORAGE_KEY = 'novalearn-speech-rate';
 const VOICE_LANG = 'fa-IR';
 
-function readStoredRate(): SpeechRate {
+export function readStoredRate(): SpeechRate {
   try {
     const stored = Number(window.localStorage.getItem(RATE_STORAGE_KEY));
     return SPEECH_RATES.find((rate) => rate === stored) ?? 1;
@@ -53,7 +53,7 @@ function readStoredRate(): SpeechRate {
   }
 }
 
-function storeRate(rate: SpeechRate): void {
+export function storeRate(rate: SpeechRate): void {
   try {
     window.localStorage.setItem(RATE_STORAGE_KEY, String(rate));
   } catch {

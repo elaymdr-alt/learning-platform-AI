@@ -133,6 +133,7 @@ describe('technology decisions (phase 09 §18)', () => {
       'prv_schema-validation',
       'prv_persistence-postgres',
       'prv_model-provider',
+      'prv_speech-synthesis',
     ]);
     expect(deferredDependencies().length).toBeGreaterThanOrEqual(3);
   });

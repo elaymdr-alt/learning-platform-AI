@@ -51,3 +51,17 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   return body as T;
 }
+
+/** Fetches a binary file (recorded lesson audio) with the same local-learner headers as `apiFetch`. */
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const { useAuthStore } = await import('./auth-store.js');
+  const { token, learnerProfiles } = useAuthStore.getState();
+  const learnerId = learnerProfiles[0]?.learner_id;
+  const headers: Record<string, string> = {
+    ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+    ...(token === undefined && learnerId !== undefined ? { 'x-learner-id': learnerId } : {}),
+  };
+  const response = await fetch(`${BASE_URL}${path}`, { headers });
+  if (!response.ok) throw new ApiError(response.status, 'UNKNOWN', `request to ${path} failed with status ${response.status}`, false);
+  return response.blob();
+}

@@ -28,12 +28,14 @@
     "academy:status": "tsx scripts/academy/status.mts",
     "academy:build": "bash scripts/academy/build-all.sh",
     "academy:validate": "tsx scripts/academy/validate.mts",
-    "academy:check": "tsx scripts/academy/check-lessons.mts"
+    "academy:check": "tsx scripts/academy/check-lessons.mts",
+    "audio:generate": "tsx scripts/academy/generate-audio.mts"
   },
   "dependencies": {
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@types/node": "^26.5.1",
     "@vitest/coverage-v8": "^5.0.1",
     "tsx": "^4.23.13",

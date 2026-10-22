@@ -7,6 +7,7 @@ import { Card } from '../components/Card.js';
 import { DontKnowOption, DontKnowVerdict } from '../components/DontKnowOption.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
 import { LessonAudio } from '../components/LessonAudio.js';
+import { useRecordedAudio } from '../lib/recorded-audio.js';
 import { Spinner } from '../components/Spinner.js';
 import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
@@ -97,7 +98,10 @@ export function AcademyLessonPage(): React.JSX.Element {
   // The lesson as speech, rebuilt only when the lesson or the language changes: the chunk list is
   // also what stops the voice when the learner navigates to another lesson.
   const speechChunks = useMemo(() => (loaded === undefined ? [] : lessonSpeechChunks(loaded, language)), [loaded, language]);
-  const speech = useSpeech(speechChunks);
+  const deviceVoice = useSpeech(speechChunks);
+  // A lesson with generated narration (ADR-0015) plays it; any other lesson falls back to the device voice.
+  const recorded = useRecordedAudio(id);
+  const speech = recorded ?? deviceVoice;
   /** The block being read gets a quiet background so the eye can follow the voice. */
   const reading = (blockId: string): string => (speech.speakingId === blockId ? 'bg-muted/70' : '');
 

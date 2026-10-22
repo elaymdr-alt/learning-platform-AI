@@ -14,6 +14,7 @@ import { isErr, newId, type Clock, type ErrorCode, type IdPrefix, type LpaError,
 import type { CoachDeps } from './coach/context.js';
 import { coachRoutes } from './coach/routes.js';
 import { academyRoutes } from './academy/routes.js';
+import { audioDir, lessonAudioManifest, segmentPath, sendSegment } from './academy/audio.js';
 import type { MentorService } from './mentor.js';
 import { SessionRegistry, toSseFrame } from './streaming.js';
 
@@ -312,6 +313,22 @@ async function routeRequest(
 
   const coached = await coachRoutes(deps.coach, req, learnerId, suffix, readJson, statusFor);
   if (coached !== undefined) return coached;
+
+  // Recorded lesson narration (ADR-0015): static files on disk, no model involved.
+  const audioMatch = /^\/academy\/audio\/([^/]+)(?:\/([^/]+))?$/.exec(suffix);
+  if (audioMatch !== null && method === 'GET') {
+    const lessonId = decodeURIComponent(audioMatch[1] as string);
+    if (audioMatch[2] === undefined) {
+      const manifest = lessonAudioManifest(audioDir(), lessonId);
+      return manifest === undefined
+        ? { status: 404, body: { error: { code: 'NOT_FOUND', message: 'no recorded narration for this lesson', retryable: false } } }
+        : { status: 200, body: manifest };
+    }
+    const file = segmentPath(audioDir(), lessonId, decodeURIComponent(audioMatch[2]));
+    if (file === undefined) return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'audio segment not found', retryable: false } } };
+    sendSegment(res, file, req.headers.range);
+    return { status: 200, body: {}, streamed: true };
+  }
 
   const academy = await academyRoutes(deps.coach, req, suffix, readJson);
   if (academy !== undefined) return academy;

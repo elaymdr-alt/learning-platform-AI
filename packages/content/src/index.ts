@@ -37,3 +37,4 @@ export * from './academy/planner.js';
 export * from './academy/skills.js';
 export * from './academy/diagnostic.js';
 export * from './academy/memory.js';
+export * from './academy/audio-plan.js';
