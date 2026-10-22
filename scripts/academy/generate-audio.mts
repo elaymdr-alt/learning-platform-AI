@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 import { Mp3Encoder } from '@breezystack/lamejs';
 
-import { ACADEMY_COURSES, planAudioSegments } from '../../packages/content/src/index.js';
+import { ACADEMY_COURSES, DEFAULT_PROFILE, academySkillById, planAudioSegments, studyOrder } from '../../packages/content/src/index.js';
 import { lessonSpeechChunks } from '../../apps/web/src/lib/speech.js';
 
 const MODEL = 'gemini-2.5-flash-preview-tts';
@@ -123,9 +123,18 @@ async function main(): Promise<void> {
   let lessonsDone = 0;
   let lessonsTotal = 0;
   try {
-    for (const course of ACADEMY_COURSES) {
-      if (onlyCourse !== undefined && course.id !== onlyCourse) continue;
-      for (const lesson of course.chapters.flatMap((chapter) => chapter.lessons)) {
+    // In the order the learner will study them (so the free quota goes to the lessons needed first), then the rest.
+    const allLessons = new Map(ACADEMY_COURSES.flatMap((course) => course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => [lesson.id, { course: course.id, lesson }] as const))));
+    const ordered = [
+      ...studyOrder(DEFAULT_PROFILE).flatMap((skillId) => academySkillById(skillId)?.lesson_ids ?? []),
+      ...allLessons.keys(),
+    ].filter((id, index, all) => all.indexOf(id) === index);
+    for (const id of ordered) {
+      const entry = allLessons.get(id);
+      if (entry === undefined) continue;
+      const { course, lesson } = entry;
+      {
+        if (onlyCourse !== undefined && course !== onlyCourse) continue;
         if (onlyLesson !== undefined && lesson.id !== onlyLesson) continue;
         lessonsTotal += 1;
         const dir = join('data', 'audio', lesson.id);
