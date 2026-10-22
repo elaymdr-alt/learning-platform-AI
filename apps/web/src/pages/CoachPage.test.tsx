@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CoachPage } from './CoachPage.js';
@@ -30,7 +31,9 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <CoachPage />
+      <MemoryRouter>
+        <CoachPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -60,5 +63,22 @@ describe('CoachPage', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({}, 500)));
     renderPage();
     expect(await screen.findByText('Could not load the report.')).toBeInTheDocument();
+  });
+
+  it('summarises the figures in one sentence instead of making the learner read them', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(REPORT)));
+    renderPage();
+    const summary = await screen.findByText(/This week you studied 300 of 840 minutes/);
+    expect(summary).toHaveTextContent('3 reviews are overdue');
+    expect(summary).toHaveTextContent('Your weakest skill is «Loops» at 20%');
+    expect(summary).toHaveTextContent('Do only the first recommendation below today');
+  });
+
+  it('turns a weak skill into the way into its lesson', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(REPORT)));
+    renderPage();
+    // Anchored: the YouTube suggestion for the same skill also contains "Loops".
+    const link = await screen.findByRole('link', { name: /^Loops/ });
+    expect(link).toHaveAttribute('href', '/app/learn/python');
   });
 });

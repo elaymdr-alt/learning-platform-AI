@@ -853,7 +853,7 @@ export function useCompleteLessonMutation() {
 export function useLessonQuizMutation(lessonId: string) {
   return useMutation({
     mutationFn: (input: { readonly index: number; readonly choice: number; readonly sure?: boolean }) =>
-      apiFetch<{ readonly correct: boolean; readonly answer_index: number; readonly why: string }>(academyPath(`lessons/${encodeURIComponent(lessonId)}/quiz`), {
+      apiFetch<{ readonly correct: boolean; readonly dont_know: boolean; readonly answer_index: number; readonly why: string }>(academyPath(`lessons/${encodeURIComponent(lessonId)}/quiz`), {
         method: 'POST',
         body: JSON.stringify(input),
       }),
@@ -986,7 +986,7 @@ export function usePlacementAnswerMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { readonly session_id: string; readonly item_id: string; readonly choice: number; readonly sure: boolean }) =>
-      apiFetch<PlacementViewData & { readonly correct: boolean; readonly answer_index: number; readonly why: string }>(academyPath('placement/answer'), {
+      apiFetch<PlacementViewData & { readonly correct: boolean; readonly dont_know: boolean; readonly answer_index: number; readonly why: string }>(academyPath('placement/answer'), {
         method: 'POST',
         body: JSON.stringify(input),
       }),
@@ -1034,5 +1034,230 @@ export function useAcademyReportQuery() {
     queryKey: ['academy-report'],
     queryFn: () => apiFetch<AcademyReportData>(academyPath('report')),
     enabled: currentLearnerId() !== undefined,
+  });
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The comprehensive diagnostic, the educational dossier and the memory queue
+ * ---------------------------------------------------------------------------------------------- */
+
+export type KnowledgeLevel = 'beginner' | 'foundation' | 'intermediate' | 'advanced';
+
+export interface DiagnosticQuestionView {
+  readonly item_id: string;
+  readonly skill_id: string;
+  readonly course_id: string;
+  readonly lesson_id: string;
+  readonly prompt: string;
+  readonly options: readonly string[];
+  readonly difficulty: number;
+}
+
+export interface DiagnosticSessionView {
+  readonly session_id: string;
+  readonly questions: readonly DiagnosticQuestionView[];
+  readonly answered: number;
+  readonly total: number;
+  readonly done: boolean;
+}
+
+export interface DiagnosticCourseEstimate {
+  readonly course_id: string;
+  readonly title: string;
+  readonly asked: number;
+  readonly correct: number;
+  /** Answers where the learner said they could not even place the topic. */
+  readonly dont_know: number;
+  readonly skills_asked: number;
+  readonly skills_total: number;
+  readonly mean_p_known: number | null;
+  readonly score: number | null;
+  readonly level: KnowledgeLevel | null;
+  /** Every question from this course came back "I don't know". */
+  readonly unfamiliar: boolean;
+  readonly confidence: number;
+}
+
+export interface DiagnosticResultView {
+  readonly session_id: string;
+  readonly finished_at: string | null;
+  readonly done: boolean;
+  readonly analysis: {
+    readonly overall: {
+      readonly asked: number;
+      readonly correct: number;
+      readonly dont_know: number;
+      readonly accuracy: number;
+      readonly mean_p_known: number;
+      readonly level: KnowledgeLevel;
+      readonly confidence: number;
+    };
+    readonly courses: readonly DiagnosticCourseEstimate[];
+    readonly strongest: readonly DiagnosticCourseEstimate[];
+    readonly weakest: readonly DiagnosticCourseEstimate[];
+    readonly start_here: { readonly course_id: string; readonly skill_id: string; readonly lesson_id: string } | null;
+  };
+}
+
+/** `GET …/academy/diagnostic/result` — null until the first finished sitting, not an error. */
+export function useDiagnosticResultQuery() {
+  return useQuery({
+    queryKey: ['diagnostic-result'],
+    queryFn: async (): Promise<DiagnosticResultView | null> => {
+      try {
+        return await apiFetch<DiagnosticResultView>(academyPath('diagnostic/result'));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled: currentLearnerId() !== undefined,
+  });
+}
+
+export function useStartDiagnosticMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<DiagnosticSessionView>(academyPath('diagnostic/start'), { method: 'POST', body: '{}' }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['dossier'] });
+    },
+  });
+}
+
+export function useAnswerDiagnosticMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { readonly session_id: string; readonly item_id: string; readonly choice: number; readonly sure: boolean }) =>
+      apiFetch<{ readonly ok: true; readonly answered: number; readonly total: number; readonly done: boolean }>(academyPath('diagnostic/answer'), {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['diagnostic-result'] });
+      void queryClient.invalidateQueries({ queryKey: ['dossier'] });
+      void queryClient.invalidateQueries({ queryKey: ['academy-report'] });
+      void queryClient.invalidateQueries({ queryKey: ['coach-report'] });
+    },
+  });
+}
+
+export interface DossierChapter {
+  readonly skill_id: string;
+  readonly title: string;
+  readonly status: 'unknown' | 'weak' | 'learning' | 'review_due' | 'mastered';
+  readonly done: boolean;
+  readonly blocked_by: readonly { readonly skill_id: string; readonly title: string }[];
+  readonly lesson_id: string;
+  readonly lesson_title: string;
+  readonly minutes: number;
+}
+
+export interface DossierCourse {
+  readonly course_id: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly done: number;
+  readonly total: number;
+  readonly chapters: readonly DossierChapter[];
+}
+
+export interface DossierMemoryItem {
+  readonly skill_id: string;
+  readonly course_id: string;
+  readonly course_title: string;
+  readonly skill_title: string;
+  readonly item_id: string;
+  readonly prompt: string;
+  readonly options: readonly string[];
+  readonly due_at: string;
+  readonly interval_days: number;
+  readonly reps: number;
+  readonly lapses: number;
+  readonly retention: number;
+}
+
+export interface DossierAdvice {
+  readonly code:
+    | 'start_diagnostic'
+    | 'spread_sessions'
+    | 'test_yourself'
+    | 'clear_reviews'
+    | 'run_labs'
+    | 'interleave'
+    | 'relearn_weak'
+    | 'keep_going';
+  readonly params: Readonly<Record<string, number>>;
+}
+
+export interface DossierData {
+  readonly generated_at: string;
+  readonly learner: { readonly goal: string; readonly minutes_per_day: number };
+  readonly diagnostic: {
+    readonly session_id: string;
+    readonly finished_at: string | null;
+    readonly level: KnowledgeLevel;
+    readonly accuracy: number;
+    readonly asked: number;
+    readonly correct: number;
+    readonly mean_p_known: number;
+    readonly confidence: number;
+  } | null;
+  readonly today: {
+    readonly planned_minutes: number;
+    readonly actions: readonly { readonly kind: string; readonly title: string; readonly course_title: string; readonly minutes: number; readonly href: string }[];
+  };
+  readonly courses: readonly DossierCourse[];
+  readonly memory: { readonly due: number; readonly total: number; readonly at_risk: number; readonly items: readonly DossierMemoryItem[] };
+  readonly report: {
+    readonly window: { readonly from: string; readonly to: string; readonly days: number };
+    readonly metrics: {
+      readonly study_minutes: number;
+      readonly active_days: number;
+      readonly quizzes: number;
+      readonly quiz_accuracy: number;
+      readonly labs_passed: number;
+      readonly labs_failed: number;
+      readonly explains: number;
+      readonly reviews: number;
+      readonly reviews_correct: number;
+      readonly courses_touched: number;
+    };
+    readonly advice: readonly DossierAdvice[];
+    readonly reviews_due: number;
+  };
+  readonly activity: {
+    readonly lessons_read: number;
+    readonly quizzes: number;
+    readonly labs_passed: number;
+    readonly explains: number;
+    readonly study_minutes: number;
+    readonly diagnostic_sittings: number;
+  };
+}
+
+/** `GET …/academy/dossier` — the whole educational file, assembled from recorded evidence. */
+export function useDossierQuery() {
+  return useQuery({
+    queryKey: ['dossier'],
+    queryFn: () => apiFetch<DossierData>(academyPath('dossier')),
+    enabled: currentLearnerId() !== undefined,
+  });
+}
+
+export function useMemoryReviewMutation() {
+  return useMutation({
+    mutationFn: (input: { readonly skill_id: string; readonly item_id: string; readonly choice: number; readonly sure: boolean }) =>
+      apiFetch<{
+        readonly correct: boolean;
+        readonly dont_know: boolean;
+        readonly answer_index: number;
+        readonly why: string;
+        readonly next_due_at: string;
+        readonly interval_days: number;
+      }>(academyPath('memory/review'), { method: 'POST', body: JSON.stringify(input) }),
+    // Deliberately no invalidation here: refetching the dossier would drop the card the learner
+    // just answered, taking the right/wrong explanation with it. The page refetches when they
+    // move on to the next card.
   });
 }

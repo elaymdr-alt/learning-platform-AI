@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../components/Badge.js';
 import { Button, buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
+import { DontKnowOption, DontKnowVerdict } from '../components/DontKnowOption.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
 import { Spinner } from '../components/Spinner.js';
 import { useI18n, type MessageKey } from '../lib/i18n/index.js';
@@ -20,6 +21,7 @@ const VERDICT: Record<PlacementVerdict, MessageKey> = {
 interface Feedback {
   readonly choice: number;
   readonly correct: boolean;
+  readonly dont_know: boolean;
   readonly answer_index: number;
   readonly why: string;
   readonly next: PlacementViewData;
@@ -48,12 +50,13 @@ export function PlacementPage(): React.JSX.Element {
   if (start.isError || answer.isError) return <ErrorBanner message={t('placement.error')} />;
   if (view === undefined) return <Spinner label={t('learn.loading')} />;
 
-  const choose = (choice: number): void => {
+  const choose = (choice: number, sureOverride?: boolean): void => {
     if (view.item === null || feedback !== undefined) return;
     answer.mutate(
-      { session_id: view.session_id, item_id: view.item.item_id, choice, sure: !unsure },
+      { session_id: view.session_id, item_id: view.item.item_id, choice, sure: sureOverride ?? !unsure },
       {
-        onSuccess: (data) => setFeedback({ choice, correct: data.correct, answer_index: data.answer_index, why: data.why, next: data }),
+        onSuccess: (data) =>
+          setFeedback({ choice, correct: data.correct, dont_know: data.dont_know, answer_index: data.answer_index, why: data.why, next: data }),
       },
     );
   };
@@ -121,6 +124,12 @@ export function PlacementPage(): React.JSX.Element {
               </button>
             );
           })}
+          {/* Fifth option: "I don't know". It enters the search as an unsure miss, not a wrong guess. */}
+          <DontKnowOption
+            selected={feedback?.choice === item.options.length}
+            disabled={feedback !== undefined || answer.isPending}
+            onSelect={() => choose(item.options.length, false)}
+          />
         </div>
         <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
           <input type="checkbox" checked={unsure} disabled={feedback !== undefined} onChange={(e) => setUnsure(e.target.checked)} />
@@ -136,6 +145,7 @@ function PlacementFeedback({ feedback, onNext }: { readonly feedback: Feedback; 
   const { t } = useI18n();
   return (
     <div className="mt-3 flex flex-col gap-3">
+      {feedback.dont_know ? <DontKnowVerdict /> : null}
       <p role="status" className="text-sm leading-relaxed text-foreground">
         <span className={feedback.correct ? 'font-medium text-accent' : 'font-medium'}>{feedback.correct ? `✓ ${t('placement.correct')}` : `✗ ${t('placement.wrong')}`}</span> {feedback.why}
       </p>

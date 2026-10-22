@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { Badge } from '../components/Badge.js';
 import { Button, buttonClasses } from '../components/Button.js';
 import { Card } from '../components/Card.js';
+import { DontKnowOption, DontKnowVerdict } from '../components/DontKnowOption.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
+import { LessonAudio } from '../components/LessonAudio.js';
 import { Spinner } from '../components/Spinner.js';
 import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
 import { useAcademyLessonQuery, useCompleteLessonMutation, useLessonQuizMutation } from '../lib/queries.js';
+import { lessonSpeechChunks, useSpeech } from '../lib/speech.js';
 import { useOpenTeacher, useTeacherDetail } from '../lib/teacher.js';
 
 function QuizItem({
@@ -49,6 +52,12 @@ function QuizItem({
             </button>
           );
         })}
+        {/* Fifth option: "I don't know" — scored as a gap, below a wrong answer. */}
+        <DontKnowOption
+          selected={answer.variables?.choice === options.length}
+          disabled={result !== undefined || answer.isPending}
+          onSelect={() => answer.mutate({ index, choice: options.length, sure: false })}
+        />
       </div>
       {result !== undefined ? null : (
         <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
@@ -57,10 +66,13 @@ function QuizItem({
         </label>
       )}
       {result === undefined ? null : (
-        <p role="status" className="mt-3 text-sm leading-relaxed text-foreground">
-          <span className={result.correct ? 'font-medium text-accent' : 'font-medium'}>{result.correct ? '✓ ' : '✗ '}</span>
-          {result.why}
-        </p>
+        <div className="mt-3 flex flex-col gap-2">
+          {result.dont_know ? <DontKnowVerdict /> : null}
+          <p role="status" className="text-sm leading-relaxed text-foreground">
+            <span className={result.correct ? 'font-medium text-accent' : 'font-medium'}>{result.correct ? '✓ ' : '✗ '}</span>
+            {result.why}
+          </p>
+        </div>
       )}
       {/* The panel knows the question you are looking at, not just the lesson (§1.2.1). */}
       <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={() => onAsk(prompt)}>
@@ -72,7 +84,7 @@ function QuizItem({
 
 /** One lesson: teach first (full text, code, key points, pitfalls, sources), test at the end. */
 export function AcademyLessonPage(): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { id } = useParams<{ id: string }>();
   const query = useAcademyLessonQuery(id);
   const complete = useCompleteLessonMutation();
@@ -82,6 +94,12 @@ export function AcademyLessonPage(): React.JSX.Element {
   useTeacherDetail(
     loaded === undefined ? {} : { lesson_id: loaded.id, lesson_title: loaded.title, course_id: loaded.course },
   );
+  // The lesson as speech, rebuilt only when the lesson or the language changes: the chunk list is
+  // also what stops the voice when the learner navigates to another lesson.
+  const speechChunks = useMemo(() => (loaded === undefined ? [] : lessonSpeechChunks(loaded, language)), [loaded, language]);
+  const speech = useSpeech(speechChunks);
+  /** The block being read gets a quiet background so the eye can follow the voice. */
+  const reading = (blockId: string): string => (speech.speakingId === blockId ? 'bg-muted/70' : '');
 
   if (query.isError) return <ErrorBanner message={t('academy.error')} retryable onRetry={() => void query.refetch()} />;
   if (query.data === undefined) return <Spinner label={t('learn.loading')} />;
@@ -92,7 +110,7 @@ export function AcademyLessonPage(): React.JSX.Element {
       <Link to={`/app/courses/${lesson.course}`} className="text-sm text-muted-foreground hover:text-foreground">
         {t('academy.backToSyllabus')}
       </Link>
-      <header className="flex flex-col gap-2">
+      <header data-speak-id="intro" className={`-mx-3 -my-2 flex flex-col gap-2 rounded-xl px-3 py-2 transition-colors ${reading('intro')}`}>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-heading text-h1 text-foreground">{lesson.title}</h1>
           {lesson.completed ? <Badge variant="primary">{t('academy.read')}</Badge> : null}
@@ -102,8 +120,14 @@ export function AcademyLessonPage(): React.JSX.Element {
         </p>
       </header>
 
-      {lesson.sections.map((section) => (
-        <section key={section.heading} className="flex flex-col gap-3">
+      <LessonAudio speech={speech} />
+
+      {lesson.sections.map((section, sectionIndex) => (
+        <section
+          key={section.heading}
+          data-speak-id={`section-${sectionIndex}`}
+          className={`-mx-3 -my-2 flex flex-col gap-3 rounded-xl px-3 py-2 transition-colors ${reading(`section-${sectionIndex}`)}`}
+        >
           <h2 className="font-heading text-h2 text-foreground">{section.heading}</h2>
           {section.paragraphs.map((p, i) => (
             <p key={i} className="leading-loose text-foreground">
@@ -125,7 +149,7 @@ export function AcademyLessonPage(): React.JSX.Element {
         </section>
       ))}
 
-      <Card padding="md">
+      <Card padding="md" data-speak-id="key-points" className={`transition-colors ${reading('key-points')}`}>
         <h2 className="font-heading text-h3 text-foreground">{t('academy.keyPoints')}</h2>
         <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 leading-relaxed text-foreground">
           {lesson.key_points.map((k) => (
@@ -134,7 +158,7 @@ export function AcademyLessonPage(): React.JSX.Element {
         </ul>
       </Card>
       {lesson.pitfalls.length > 0 ? (
-        <Card padding="md">
+        <Card padding="md" data-speak-id="pitfalls" className={`transition-colors ${reading('pitfalls')}`}>
           <h2 className="font-heading text-h3 text-foreground">{t('academy.pitfalls')}</h2>
           <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 leading-relaxed text-foreground">
             {lesson.pitfalls.map((k) => (
@@ -144,7 +168,7 @@ export function AcademyLessonPage(): React.JSX.Element {
         </Card>
       ) : null}
       {lesson.pro_tip !== '' ? (
-        <Card padding="md" variant="bordered">
+        <Card padding="md" variant="bordered" data-speak-id="pro-tip" className={`transition-colors ${reading('pro-tip')}`}>
           <p className="text-sm font-medium text-accent">{t('academy.proTip')}</p>
           <p className="mt-1 leading-relaxed text-foreground">{lesson.pro_tip}</p>
         </Card>

@@ -27,13 +27,15 @@ const TEXT = {
 } as const;
 
 describe('QuestionView', () => {
-  it('renders one radio per choice and submits only after a pick', async () => {
+  it('renders one radio per choice plus "I don\'t know", and submits only after a pick', async () => {
     const onSubmit = vi.fn();
     render(<QuestionView presentation={{ ...CHOICE, options: [...CHOICE.options] }} onSubmit={onSubmit} />);
     const user = userEvent.setup();
 
     expect(screen.getByRole('heading', { level: 3, name: 'Pick the loop' })).toBeInTheDocument();
-    expect(screen.getAllByRole('radio').length).toBe(3);
+    // Three real options plus the fifth "I don't know" option.
+    expect(screen.getAllByRole('radio').length).toBe(4);
+    expect(screen.getByRole('radio', { name: /^I don't know/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check answer' })).toBeDisabled();
 
     await user.click(screen.getByRole('radio', { name: 'if (x) {}' }));
@@ -41,6 +43,17 @@ describe('QuestionView', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith('if (x) {}');
+  });
+
+  it('submits "I don\'t know" as the answer when that option is picked', async () => {
+    const onSubmit = vi.fn();
+    render(<QuestionView presentation={{ ...CHOICE, options: [...CHOICE.options] }} onSubmit={onSubmit} />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('radio', { name: /^I don't know/ }));
+    await user.click(screen.getByRole('button', { name: 'Check answer' }));
+
+    expect(onSubmit).toHaveBeenCalledWith("I don't know");
   });
 
   it('renders a text field for free text and trims before submitting', async () => {

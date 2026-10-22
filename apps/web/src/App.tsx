@@ -20,6 +20,8 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({
 const RoadmapPage = lazy(() => import('./pages/RoadmapPage.js').then((m) => ({ default: m.RoadmapPage })));
 const ReportPage = lazy(() => import('./pages/ReportPage.js').then((m) => ({ default: m.ReportPage })));
 const PlacementPage = lazy(() => import('./pages/PlacementPage.js').then((m) => ({ default: m.PlacementPage })));
+const DiagnosticPage = lazy(() => import('./pages/DiagnosticPage.js').then((m) => ({ default: m.DiagnosticPage })));
+const DossierPage = lazy(() => import('./pages/DossierPage.js').then((m) => ({ default: m.DossierPage })));
 
 /** Where a signed-in user belongs, and where an unauthenticated one does not. */
 const AUTHENTICATED_HOME = '/app/courses';
@@ -73,6 +75,8 @@ export function App(): React.JSX.Element {
                   <Route path="practice" element={<PracticePage />} />
                   <Route path="practice/:id" element={<ExercisePage />} />
                   <Route path="coach" element={<CoachPage />} />
+                  <Route path="dossier" element={<DossierPage />} />
+                  <Route path="diagnostic" element={<DiagnosticPage />} />
                   <Route path="deep/:skill" element={<DeepPage />} />
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="learning" element={<Navigate to="/app/dashboard" replace />} />

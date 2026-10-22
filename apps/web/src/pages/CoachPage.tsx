@@ -1,11 +1,35 @@
+import { Link } from 'react-router-dom';
+
 import { Badge } from '../components/Badge.js';
 import { Card } from '../components/Card.js';
 import { ErrorBanner } from '../components/ErrorBanner.js';
 import { Spinner } from '../components/Spinner.js';
 import { useI18n } from '../lib/i18n/index.js';
-import { useCoachReportQuery } from '../lib/queries.js';
+import { useCoachReportQuery, type CoachReport } from '../lib/queries.js';
 
 const pct = (value: number): number => Math.round(Math.min(Math.max(value, 0), 1) * 100);
+
+/**
+ * One plain-language paragraph above the numbers.
+ *
+ * The rest of the page is a dashboard: it answers "what are the figures?" but
+ * not "so how am I doing?". This sentence does the reading for the learner —
+ * time against the weekly goal, review debt, the weakest skill, and the single
+ * action to take today. It is derived from the same figures the cards show, so
+ * it cannot drift from them, and it stays a sentence rather than an AI summary
+ * so it works without a model.
+ */
+function summaryOf(report: CoachReport, t: ReturnType<typeof useI18n>['t']): string {
+  const weakest = report.weak_skills[0];
+  return [
+    t('coach.summary.week', { minutes: report.study.week_minutes, goal: report.study.goal_minutes_week }),
+    report.reviews_due > 0 ? t('coach.summary.reviews', { count: report.reviews_due }) : t('coach.summary.noReviews'),
+    weakest === undefined
+      ? t('coach.summary.noWeak')
+      : t('coach.summary.weakest', { skill: weakest.label, pct: pct(weakest.mastery) }),
+    t('coach.summary.next'),
+  ].join(' ');
+}
 
 function Section({ title, children }: { readonly title: string; readonly children: React.ReactNode }): React.JSX.Element {
   return (
@@ -38,6 +62,11 @@ export function CoachPage(): React.JSX.Element {
         </div>
         {r.reviews_due > 0 ? <Badge variant="outline">{t('coach.reviewsDue', { count: r.reviews_due })}</Badge> : null}
       </header>
+
+      <Card padding="md" variant="bordered" className="flex flex-col gap-1">
+        <h2 className="font-heading text-h3 text-foreground">{t('coach.summaryTitle')}</h2>
+        <p className="leading-relaxed text-foreground">{summaryOf(r, t)}</p>
+      </Card>
 
       <Section title={t('coach.recommendations')}>
         <Card padding="md">
@@ -111,12 +140,21 @@ export function CoachPage(): React.JSX.Element {
 
       {r.weak_skills.length > 0 ? (
         <Section title={t('coach.weak')}>
+          <p className="text-sm text-muted-foreground">{t('coach.weakHint')}</p>
           <ul className="flex flex-wrap gap-2">
             {r.weak_skills.map((s) => (
               <li key={s.skill_id}>
-                <Badge variant="outline">
-                  {s.label} · {pct(s.mastery)}%
-                </Badge>
+                {/* The report used to stop at naming the gap. A weak skill is now a way
+                    into the lesson that closes it, so the page ends in an action rather
+                    than a diagnosis. The lesson page picks the activity from the gap. */}
+                <Link
+                  to={`/app/learn/${encodeURIComponent(s.domain_slug)}`}
+                  className="inline-flex min-h-11 items-center rounded-full transition-opacity duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Badge variant="outline">
+                    {s.label} · {pct(s.mastery)}%
+                  </Badge>
+                </Link>
               </li>
             ))}
           </ul>

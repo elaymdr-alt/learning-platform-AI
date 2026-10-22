@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { AppShell } from './AppShell.js';
 
-const NAV_LABELS = ['Today', 'Courses', 'Practice', 'Progress', 'Teacher'] as const;
+const NAV_LABELS = ['Today', 'Courses', 'Practice', 'Progress', 'Educational file', 'Assessor', 'Teacher'] as const;
 
 describe('AppShell', () => {
-  it('renders exactly the five main sections', () => {
+  it('renders exactly the seven main sections', () => {
     render(
       <MemoryRouter>
         <AppShell>content</AppShell>
@@ -17,10 +17,21 @@ describe('AppShell', () => {
     for (const label of NAV_LABELS) {
       expect(screen.getByRole('link', { name: new RegExp(label) })).toBeInTheDocument();
     }
-    // The dead and duplicate entries are gone, not merely hidden.
-    for (const gone of ['Explore', 'My Learning', 'Assessor']) {
+    // Still gone, not merely hidden: both duplicate the dashboard.
+    for (const gone of ['Explore', 'My Learning']) {
       expect(screen.queryByRole('link', { name: new RegExp(gone) })).not.toBeInTheDocument();
     }
+  });
+
+  it('makes the assessor and the educational file reachable from the menu, not only by URL', () => {
+    render(
+      <MemoryRouter>
+        <AppShell>content</AppShell>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: /Assessor/ })).toHaveAttribute('href', '/app/coach');
+    expect(screen.getByRole('link', { name: /Educational file/ })).toHaveAttribute('href', '/app/dossier');
   });
 
   it('offers the teacher from every page', () => {

@@ -25,6 +25,10 @@ export function QuestionView({
 }): React.JSX.Element {
   const { t } = useI18n();
   const isChoice = presentation.format === 'multiple_choice';
+  // The fifth option. It travels as its own label because this form submits free text; the flow
+  // grades it as a wrong answer, which is exactly the intent (see DontKnowOption for the academy
+  // quizzes, where it is scored as declared ignorance instead of a guess).
+  const dontKnow = t('quiz.dontKnow');
 
   const [selected, setSelected] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -66,6 +70,20 @@ export function QuestionView({
                   <span className="min-w-0">{option}</span>
                 </label>
               ))}
+              <label className="flex min-h-11 cursor-pointer flex-col gap-1 rounded-xl border border-dashed border-border px-4 py-2.5 font-body text-sm text-muted-foreground transition-all duration-200 hover:bg-muted has-checked:border-destructive has-checked:text-foreground">
+                <span className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name={`question-${presentation.question_id}`}
+                    value={dontKnow}
+                    checked={selected === dontKnow}
+                    onChange={() => setSelected(dontKnow)}
+                    className="size-4 shrink-0 accent-accent"
+                  />
+                  <span className="min-w-0">{dontKnow}</span>
+                </span>
+                <span className="ps-7 text-xs leading-relaxed">{t('quiz.dontKnowHint')}</span>
+              </label>
             </div>
           ) : (
             <TextField

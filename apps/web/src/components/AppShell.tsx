@@ -3,7 +3,9 @@ import { CodeIcon } from '@phosphor-icons/react/Code';
 import { SunIcon } from '@phosphor-icons/react/Sun';
 import { BrainIcon } from '@phosphor-icons/react/Brain';
 import { ChartLineUpIcon } from '@phosphor-icons/react/ChartLineUp';
+import { FilesIcon } from '@phosphor-icons/react/Files';
 import { HouseIcon } from '@phosphor-icons/react/House';
+import { TargetIcon } from '@phosphor-icons/react/Target';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
@@ -28,19 +30,23 @@ interface NavItem {
 }
 
 /**
- * The five places the learner actually goes (PLATFORM-INTEGRATION.md §1.3).
+ * The seven places the learner actually goes (PLATFORM-INTEGRATION.md §1.3).
  *
- * Earlier versions carried eight entries: `Explore`, `My Learning` and
- * `Assessor` were either dead ends, duplicates of the dashboard, or the
- * explain-back tab of the tutor page. Removing them is the coherence pass — a
- * menu that lists everything teaches the learner nothing about where they are.
- * The routes themselves still exist, so old links keep working.
+ * `Assessor` was removed in the coherence pass because it was reachable only by
+ * typing the URL and read as a dead end. It is back now that the page answers a
+ * question the other entries do not — "how am I actually doing, and what next?" —
+ * and every weak skill on it links to the lesson that fixes it. `Dossier` is the
+ * file behind that question: diagnostic, roadmap, memory queue and periodic
+ * report in one place. `Explore` and `My Learning` stay out: they remain
+ * duplicates of the dashboard.
  */
 const NAV_ITEMS: readonly NavItem[] = [
   { to: '/app/today', labelKey: 'nav.today', icon: SunIcon },
   { to: '/app/courses', labelKey: 'nav.courses', icon: GraduationCapIcon },
   { to: '/app/practice', labelKey: 'nav.practice', icon: CodeIcon },
   { to: '/app/progress', labelKey: 'nav.progress', icon: ChartLineUpIcon },
+  { to: '/app/dossier', labelKey: 'nav.dossier', icon: FilesIcon },
+  { to: '/app/coach', labelKey: 'nav.coach', icon: TargetIcon },
   { to: '/app/tutor', labelKey: 'nav.teacher', icon: BrainIcon },
 ];
 
