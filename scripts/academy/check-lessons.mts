@@ -5,6 +5,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { hasRule } from './upstream.mjs';
+
 const course = process.argv[2] ?? '';
 const dir = join('data/academy', course);
 const problems: string[] = [];
@@ -28,16 +30,18 @@ if (syllabus === undefined) bad('syllabus.json missing or invalid');
 const chapters = syllabus ?? [];
 // A course that mirrors an upstream course lesson by lesson has a fixed chapter count.
 const FIXED_CHAPTERS: Record<string, number> = { 'genai-apps': 22 };
+/** A course that mirrors an upstream course (scripts/academy/upstream.mts) follows the upstream chapter count. */
+const MIRROR = hasRule(course);
 const fixed = FIXED_CHAPTERS[course];
 if (fixed !== undefined) {
   if (chapters.length !== fixed) bad(`syllabus has ${chapters.length} chapters (this course must have exactly ${fixed}, one per upstream lesson)`);
-} else if (chapters.length < 6 || chapters.length > 12) bad(`syllabus has ${chapters.length} chapters (want 8-10, accepted 6-12)`);
+} else if (!MIRROR && (chapters.length < 6 || chapters.length > 12)) bad(`syllabus has ${chapters.length} chapters (want 8-10, accepted 6-12)`);
 const titles = new Set<string>();
 const planned = new Set<string>();
 let allAnswers = '';
 chapters.forEach((c, ci) => {
   if (c.id !== `${course}-c${ci + 1}`) bad(`chapter id "${c.id}" should be ${course}-c${ci + 1}`);
-  if (c.lessons.length < 2 || c.lessons.length > 6) bad(`chapter ${c.id} has ${c.lessons.length} lessons (want 3-5)`);
+  if (c.lessons.length < (MIRROR ? 1 : 2) || c.lessons.length > 6) bad(`chapter ${c.id} has ${c.lessons.length} lessons (want 3-5)`);
   c.lessons.forEach((l, li) => {
     if (l.id !== `${course}-c${ci + 1}-l${li + 1}`) bad(`lesson id "${l.id}" should be ${course}-c${ci + 1}-l${li + 1}`);
     planned.add(l.id);

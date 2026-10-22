@@ -19,7 +19,8 @@ loadLocalEnvFile();
 const KEYS = [process.env['BEATAPI_API_KEY'], process.env['BEATAPI_API_KEY_2'], process.env['BEATAPI_API_KEY_3']].filter((k): k is string => k !== undefined && k !== '');
 const BASE = (process.env['BEATAPI_BASE_URL'] ?? 'https://api.beatapi.io/v1').replace(/\/$/, '');
 const MODEL = (process.env['BEATAPI_MODELS'] ?? 'deepseek-v4.1-flash-free').split(',')[0]!.trim();
-if (KEYS.length === 0) throw new Error('BEATAPI_API_KEY is not set in .env');
+const DRY = process.argv.includes('--dry');
+if (KEYS.length === 0 && !DRY) throw new Error('BEATAPI_API_KEY is not set in .env');
 if (!MODEL.endsWith('-free')) throw new Error(`refusing non-free model "${MODEL}"`);
 
 const course = process.argv[2] ?? '';
@@ -29,9 +30,9 @@ const MAX_CHARS_PER_LESSON = 15_000;
 
 const chars = (chunks: readonly Chunk[]): number => chunks.reduce((n, c) => n + Math.min(c.text.length, 1800), 0);
 
-/** Cuts a unit's chunks into 1-4 contiguous parts of similar size. */
+/** Cuts a unit's chunks into 1-6 contiguous parts of similar size. */
 function parts(chunks: readonly Chunk[]): Chunk[][] {
-  const count = Math.min(4, Math.max(1, Math.ceil(chars(chunks) / MAX_CHARS_PER_LESSON)));
+  const count = Math.min(6, Math.max(1, Math.ceil(chars(chunks) / MAX_CHARS_PER_LESSON)));
   const target = chars(chunks) / count;
   const result: Chunk[][] = [];
   let current: Chunk[] = [];
@@ -74,6 +75,15 @@ const headings = (chunks: readonly Chunk[]): string[] =>
 interface Named { title: string; summary: string; lessons: { title: string; objective: string; queries: string[] }[] }
 
 const chapters = upstreamChapters(course);
+if (DRY) {
+  // The plan without any model call: how many chapters and lessons, and how big each lesson's source is.
+  for (const [i, chapter] of chapters.entries()) {
+    const plan = chapter.units.flatMap((unit) => parts(unit.chunks));
+    console.log(`${i + 1}. ${chapter.key} (${chapter.titleEn}): ${chapter.units.length} unit(s) -> ${plan.length} lesson(s), ${plan.map((p) => Math.round(chars(p) / 1000) + 'k').join(' ')}`);
+  }
+  console.log(`total: ${chapters.length} chapters, ${chapters.reduce((n, c) => n + c.units.flatMap((u) => parts(u.chunks)).length, 0)} lessons`);
+  process.exit(0);
+}
 const existing: Record<string, unknown>[] = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Record<string, unknown>[]) : [];
 const done = new Map(existing.map((c) => [String(c['upstream']), c]));
 const result: Record<string, unknown>[] = [];

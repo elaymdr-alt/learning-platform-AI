@@ -69,6 +69,59 @@ const RULES: Record<string, Rule> = {
     },
     note: 'The passages are Microsoft Data Science for Beginners lessons with Python (pandas, matplotlib) and some Azure. Keep code exactly; the lesson assignment may be summarised as a practice task.',
   },
+  // Kubernetes the Hard Way: 13 short labs, grouped into five stages so each chapter has enough source text to teach from.
+  'kubernetes-hard-way': {
+    place: (path) => {
+      const m = /^docs\/(\d\d)-(.+)\.md$/.exec(path);
+      if (m === null) return null;
+      const n = Number(m[1]);
+      const stage = n <= 3 ? 'a' : n <= 6 ? 'b' : n <= 8 ? 'c' : n <= 11 ? 'd' : 'e';
+      const titles: Record<string, string> = { a: 'setup: prerequisites, jumpbox, compute resources', b: 'certificates, kubeconfigs and encryption keys', c: 'bootstrapping etcd and the control plane', d: 'workers, kubectl and pod networking', e: 'smoke test and cleanup' };
+      return { chapter: stage, chapterTitle: titles[stage] as string, unit: stage, unitTitle: titles[stage] as string };
+    },
+    note: 'The passages are the labs of Kubernetes the Hard Way (a manual cluster bootstrap on Debian VMs). Commands and file contents must stay exactly as in the passages; explain what each command does and why the step exists.',
+  },
+  // Microsoft AI for Beginners: chapter = the numbered section folder, unit = one lesson folder inside it.
+  'ai-for-beginners': {
+    place: (path) => {
+      const m = /^lessons\/([1-7])-([A-Za-z]+)\/(?:(\d\d-[A-Za-z]+)\/)?(?:lab\/)?(README|assignment)\.md$/.exec(path);
+      if (m === null) return null;
+      const lesson = m[3] ?? `${m[1]}-${m[2]}`;
+      return { chapter: `s${m[1]}`, chapterTitle: m[2] as string, unit: lesson, unitTitle: words(lesson) };
+    },
+    note: 'The passages are Microsoft AI for Beginners lessons (symbolic AI, neural networks with TensorFlow and PyTorch, computer vision, NLP). Keep code exactly; notebooks are referred to, not reproduced.',
+  },
+  // Hugging Face Deep RL class: chapter = unit folder (unit0..unit8, bonus units); the whole unit is one source.
+  'deep-rl': {
+    place: (path) => {
+      const m = /^units\/en\/(unit\d+|unitbonus\d+)\/(.+)\.mdx$/.exec(path);
+      if (m === null || /^(quiz|certification)$/.test(m[2] as string)) return null;
+      return { chapter: m[1] as string, chapterTitle: (m[1] as string).replace(/unit(bonus)?/, (_, b) => (b ? 'bonus unit ' : 'unit ')), unit: m[1] as string, unitTitle: m[1] as string };
+    },
+    order: ['unit0', 'unit1', 'unit2', 'unit3', 'unit4', 'unit5', 'unit6', 'unit7', 'unit8', 'unitbonus1', 'unitbonus2', 'unitbonus3', 'unitbonus5'],
+    note: 'The passages are Hugging Face Deep Reinforcement Learning class units (theory plus hands-on with Gymnasium, Stable-Baselines3, Hugging Face Hub). Keep code exactly; hands-on parts run in Colab.',
+  },
+  // The Rust Programming Language: chapter = book chapter (ch01..ch21), the appendices come last as one chapter.
+  'rust-book': {
+    order: Array.from({ length: 22 }, (_, i) => `ch${String(i).padStart(2, '0')}`).concat('zz'),
+    place: (path) => {
+      const m = /^src\/(?:ch(\d\d)-\d\d-.+|appendix-\d\d-.+)\.md$/.exec(path);
+      if (m === null) return null;
+      return m[1] === undefined
+        ? { chapter: 'zz', chapterTitle: 'appendices', unit: 'zz', unitTitle: 'appendices' }
+        : { chapter: `ch${m[1]}`, chapterTitle: `Rust book chapter ${Number(m[1])}`, unit: `ch${m[1]}`, unitTitle: `chapter ${Number(m[1])}` };
+    },
+    note: 'The passages are chapters of the official Rust book. Keep Rust code exactly; explain compiler errors the passages show and why the compiler rejects the code.',
+  },
+  // Microsoft MCP for Beginners: chapter = numbered top folder; samples and solutions are left out (code, not teaching text).
+  'mcp-for-beginners': {
+    place: (path) => {
+      const m = /^(\d\d)-([A-Za-z]+[A-Za-z-]*)\/(.+)\.md$/.exec(path);
+      if (m === null || /\/(solution|samples?|src|translations)\//.test(path) || /\/(solution|samples?)\//.test(`/${m[3]}/`)) return null;
+      return { chapter: `m${m[1]}`, chapterTitle: words(m[2] as string), unit: `m${m[1]}`, unitTitle: words(m[2] as string) };
+    },
+    note: 'The passages are Microsoft MCP for Beginners modules (Model Context Protocol: concepts, security, building servers and clients in several languages). Keep code exactly and name the language of each snippet.',
+  },
 };
 
 export function hasRule(course: string): boolean {
