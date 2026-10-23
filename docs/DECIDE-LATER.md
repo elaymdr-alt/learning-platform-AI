@@ -37,3 +37,16 @@ Automatic check of 20 random lessons of the mirrored courses (rust-book, d2l, de
 - **Code examples:** about 68% of code lines were not found verbatim in the cited passages. Not conclusive: the fetch cleaner strips `<...>` from the source, so Rust generics differ. Some examples (for instance `async fn fetch` in rust-book-c18-l3) look invented by the writer. Check 5-10 lessons by hand.
 - **Numbers:** too few to judge. In rust-book-c8-l1 the edition "2021" and in kubernetes-hard-way-c1-l1 "22.04" are not in the cited passages.
 - Persian reads fluently, with a few literal calques; no technical error was seen in the 3 lessons read.
+
+## 5. More courses like Microsoft's "for Beginners" (found 2026-10-24, licences read from the GitHub API; not fetched)
+Worth adding (open licence, lesson-structured, text in the repo):
+- `huggingface/smol-course` (Apache-2.0, 11 MB): fine-tuning and post-training small language models. Fits the AI path, hands-on.
+- `huggingface/diffusion-models-class` (Apache-2.0): image generation with diffusion models.
+- `microsoft/Web-Dev-For-Beginners` (MIT, large because of translations; fetch the English folders only): project-based web course (terrarium, typing game, browser extension, space game, banking app).
+- `microsoft/generative-ai-with-javascript` (MIT, small): the generative-AI lessons in JavaScript.
+- `microsoft/Mastering-GitHub-Copilot-for-Paired-Programming` (MIT): working with an AI pair programmer.
+- `huggingface/audio-transformers-course` (Apache-2.0): speech and audio models.
+- `huggingface/mcp-course` (Apache-2.0, 2 MB): a second MCP course (overlaps mcp-for-beginners).
+- `microsoft/PhiCookBook` (MIT, large): running and tuning small Phi models locally.
+Skipped: `microsoft/IoT-For-Beginners` (needs hardware), DataTalksClub zoomcamps (no licence file), `Made-With-ML` (notebooks only), `anthropics/courses` (licence not stated), the OpenAI and Gemini cookbooks (examples, not a course), `mlabonne/llm-course` (mostly one README plus notebooks).
+Already in the platform: Microsoft AI-For-Beginners, Data-Science, ML, generative-ai, ai-agents, mcp, Security-101; Hugging Face LLM course, agents course, deep-rl class.
