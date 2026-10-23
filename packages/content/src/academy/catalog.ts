@@ -80,6 +80,33 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     sources: [{ repo: 'trekhleb/javascript-algorithms', paths: ['src/data-structures', 'src/algorithms'], license: 'MIT', web: gh('trekhleb/javascript-algorithms', 'master') }],
   },
   {
+    id: 'algorithmic-thinking',
+    title: 'تفکر الگوریتمی پیشرفته (cp-algorithms)',
+    summary: 'الگوریتم‌های سخت و راه فکر کردن به مسئله: گراف، برنامه‌ریزی پویا، رشته‌ها، ساختارهای داده‌ی پیشرفته، ترکیبیات و نظریه‌ی بازی‌ها.',
+    sources: [
+      {
+        repo: 'cp-algorithms/cp-algorithms',
+        paths: ['src'],
+        license: 'CC-BY-SA-4.0',
+        web: gh('cp-algorithms/cp-algorithms'),
+        exclude: [
+          '/src/geometry/',
+          '/src/num_methods/',
+          '/src/overrides/',
+          '/src/javascript/',
+          '/src/stylesheets/',
+          '/src/index_body/',
+          '/src/code_of_conduct',
+          '/src/contrib.md',
+          '/src/navigation.md',
+          '/src/preview.md',
+          '/src/tags.md',
+          '/src/index.md',
+        ],
+      },
+    ],
+  },
+  {
     id: 'git',
     title: 'Git و ابزار توسعه‌ی حرفه‌ای',
     summary: 'Git از درون، شاخه‌ها، کار تیمی و گردش‌کار حرفه‌ای.',

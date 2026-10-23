@@ -46,6 +46,7 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'mobile', kind: 'soft', requires: all('typescript-c2', 'typescript-c4'), from_chapter: 1, reason: 'The lessons use TypeScript code (22 blocks).' },
   { course: 'nodejs', kind: 'hard', requires: all('javascript-c3', 'javascript-c4', 'javascript-c7'), from_chapter: 1, reason: 'Callbacks, errors and async code are the core of every Node API (lessons are JavaScript).' },
   { course: 'dsa', kind: 'hard', requires: all('javascript-c2', 'javascript-c3', 'javascript-c4'), from_chapter: 1, reason: 'All algorithm lessons are written in JavaScript (37 code blocks): control flow, functions, arrays and objects.' },
+  { course: 'algorithmic-thinking', kind: 'hard', requires: all('dsa-c1', 'dsa-c2', 'dsa-c3'), from_chapter: 1, reason: 'The advanced course assumes the basic vocabulary of the data-structures course: complexity analysis, arrays and lists, and the first graph and sorting ideas it builds its graph, DP and range-structure chapters on (lessons are C++).' },
   { course: 'sql', kind: 'soft', requires: all('programming-foundations-c7'), from_chapter: 1, reason: 'Thinking in data and logic helps; SQL itself starts from zero.' },
   { course: 'fastapi', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 1, reason: 'Functions, built-in data structures and modules are used from the first example (lessons are Python).' },
   { course: 'fastapi', kind: 'hard', requires: all('python-c5', 'python-c6'), from_chapter: 3, reason: 'Request and response models are classes; errors map to HTTP errors.' },
@@ -102,7 +103,7 @@ export const PENDING_PLACEMENT: ReadonlySet<string> = new Set(['security-101']);
 
 /** Which courses make up each track (a course may serve several tracks). */
 export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
-  foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa', 'rust-book'],
+  foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa', 'algorithmic-thinking', 'rust-book'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
   backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design', 'kubernetes-hard-way'],
   ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'deep-rl', 'rag', 'ai-agents', 'mcp-for-beginners', 'deep-learning-d2l'],
