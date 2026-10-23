@@ -76,7 +76,8 @@ describe('plan and roadmap', () => {
     expect(view.plan[0]!.course_id).toBe('python');
     // By course depth: Python, then what needs it (data-science hard from chapter 2, ai-for-beginners hard from
     // chapter 3, deep-rl hard from chapter 1, prompting and ML softly or hard), then the application course, RAG and agents.
-    expect(view.roadmap.order).toEqual(['python', 'ai-for-beginners', 'data-science', 'llm-prompting', 'ml-foundations', 'deep-rl', 'genai-apps', 'rag', 'ai-agents']);
+    // mcp-for-beginners (soft on python-c2 from chapter 1) sits with the other Python-dependent AI courses.
+    expect(view.roadmap.order).toEqual(['python', 'ai-for-beginners', 'data-science', 'llm-prompting', 'mcp-for-beginners', 'ml-foundations', 'deep-rl', 'genai-apps', 'rag', 'ai-agents']);
   });
 
   it('feeds back: reading a lesson and passing a lab changes the next plan', () => {

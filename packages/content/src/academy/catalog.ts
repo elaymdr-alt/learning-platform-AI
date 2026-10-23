@@ -217,4 +217,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'کتاب رسمی The Rust Programming Language: مالکیت، ساختارها، trait، همروندی و ساخت پروژه.',
     sources: [{ repo: 'rust-lang/book', paths: ['src'], license: 'MIT OR Apache-2.0', web: gh('rust-lang/book', 'main') }],
   },
+  {
+    id: 'mcp-for-beginners',
+    title: 'پروتکل MCP برای مبتدیان (Microsoft)',
+    summary: 'دوره‌ی Microsoft: مفاهیم MCP، امنیت، ساخت سرور و کلاینت، پیاده‌سازی عملی و بهترین روش‌ها.',
+    sources: [{ repo: 'microsoft/mcp-for-beginners', paths: ['0*', '1*'], license: 'MIT', web: gh('microsoft/mcp-for-beginners', 'main'), exclude: ['/translations/', '/translated_images/'] }],
+  },
 ];

@@ -70,6 +70,7 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'deep-rl', kind: 'hard', requires: all('ml-foundations-c3', 'python-c2'), from_chapter: 1, reason: 'Every unit is Python code around a value or policy function (NumPy tables, PyTorch networks): the ML foundations chapter on learning a model and the Python chapter on functions are assumed from the first agent.' },
   { course: 'api-security', kind: 'soft', requires: all('security-101-c1'), from_chapter: 1, reason: 'The API security course assumes the vocabulary of threats, risk, zero trust and shared responsibility that security-101 builds in its first chapter.' },
   { course: 'rust-book', kind: 'soft', requires: all('programming-foundations-c7'), from_chapter: 1, reason: 'Rust starts from zero, but its ownership and borrowing chapters assume the mental model of how a program and its data are laid out that the foundations chapter on functions and data builds.' },
+  { course: 'mcp-for-beginners', kind: 'soft', requires: all('python-c2'), from_chapter: 1, reason: 'The hands-on labs ship Python servers and clients (tool functions, decorators, async entry points), so the Python chapter on functions makes the code readable; the protocol lessons themselves start from zero.' },
 ];
 
 /**
@@ -103,7 +104,7 @@ export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
   foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa', 'rust-book'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
   backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design', 'kubernetes-hard-way'],
-  ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'deep-rl', 'rag', 'ai-agents'],
+  ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'deep-rl', 'rag', 'ai-agents', 'mcp-for-beginners'],
   mobile: ['javascript', 'typescript', 'react', 'mobile', 'android-kotlin'],
 };
 
