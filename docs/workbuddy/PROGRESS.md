@@ -9,12 +9,12 @@
 | 5 | ai-for-beginners | 7 | 28 | a1f67d2 | OK | passed | green |
 | 6 | deep-rl | 13 | 33 | 4b0e9d2 | OK | passed | green |
 | 7 | rust-book | 23 | 81 | a7bce06 | OK | passed | green |
-| 8 | mcp-for-beginners | 22 | 104 | | OK | passed | green |
+| 8 | mcp-for-beginners | 22 | 104 | 02d75f1 | OK | passed | green |
 | 9 | deep-learning-d2l | 15 | 81 | | | | |
 
 
 ## Where the current course stands
-`deep-learning-d2l` is next: 0 of 81 lessons. Its dataset and embeddings exist and are verified.
+`deep-learning-d2l` is in progress: 8 of 81 lessons written (chapters 1-2 complete and clean). Syllabus, Persian titles and objectives are done. To resume: register the catalog block and the graph edge (ai track, hard, python-c2 + ml-foundations-c3, from chapter 2), then run `check-lessons deep-learning-d2l` and continue from chapter 3.
 Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
 
 ## Known debts
