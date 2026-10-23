@@ -11,11 +11,16 @@
 | 7 | rust-book | 23 | 81 | a7bce06 | OK | passed | green |
 | 8 | mcp-for-beginners | 22 | 104 | 02d75f1 | OK | passed | green |
 | 9 | deep-learning-d2l | 15 | 81 | | | | |
+| 10 | algorithmic-thinking | 13 | 101 | | | | |
+| 11 | project-design | 19 | 103 | | | | |
 
 
 ## Where the current course stands
 `deep-learning-d2l` is in progress: 8 of 81 lessons written (chapters 1-2 complete and clean). Syllabus, Persian titles and objectives are done. To resume: register the catalog block and the graph edge (ai track, hard, python-c2 + ml-foundations-c3, from chapter 2), then run `check-lessons deep-learning-d2l` and continue from chapter 3.
 Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
+
+After deep-learning-d2l (and its quality pass) come `algorithmic-thinking` and `project-design`; their datasets and embeddings are ready and verified.
+Task files: `docs/workbuddy/courses/algorithmic-thinking.md`, `docs/workbuddy/courses/project-design.md`.
 
 ## Known debts
 - Lesson length (target 900): security-101 averages 645. A separate expansion pass is owed, after all courses are done.
