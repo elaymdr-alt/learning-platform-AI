@@ -19,7 +19,7 @@ from faster_whisper import WhisperModel
 MODEL = os.environ.get("LPA_WHISPER_MODEL", "small")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "tools", "whisper-models")
 
-# Whisper (small) often mishears "درس شماره دو" as "درست شما رای دو": the first word starts with "در", the second with "شم".
+# Whisper (small) often mishears "درس شماره دو" as "درست شما رای دو": the first word starts with "در", the second with "شم" (or "شو", "شا").
 NUMBERS = ("یک", "دو", "سه", "چهار", "پنج", "شش", "شیش", "هفت", "هشت", "نه", "ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده", "بیست")
 
 
@@ -53,7 +53,7 @@ def main() -> None:
     found = []
     for i in range(len(words) - 1):
         first, second = words[i]["w"].strip(" .،‌"), words[i + 1]["w"].strip(" .،‌")
-        if not (first.startswith("در") and second.startswith("شم")):
+        if not (first.startswith("در") and second.startswith(("شم", "شو", "شا", "شه"))):
             continue
         number = words[i + 2] if i + 2 < len(words) and is_number(words[i + 2]["w"]) else None
         end = number["end"] if number is not None else words[i + 1]["end"] + 0.4
