@@ -23,12 +23,15 @@ foundations track, with a hard edge on `dsa`'s first three chapters; it also sit
 `LEARNING_PATH` as an optional course (without that entry `learning-path.test.ts` fails: a catalogued course that is
 on a track must appear in the path).
 
-`project-design` has not been started: dataset and `chunks.jsonl` are ready, no syllabus yet
-(`make-syllabus.mts project-design --skeleton` gives 19 chapters, 103 lessons).
-Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
-
-Next: `project-design` (backend track, soft edge after `programming-foundations-c7`).
-Task file: `docs/workbuddy/courses/project-design.md`.
+`project-design` is in progress: `data/academy/project-design/syllabus.json` is filled in (19 chapters, 103 lessons,
+Persian titles and objectives — the generated skeleton's `TODO-FA` markers are gone), and 6 of 103 lessons are written
+(`c1-l1`, `c2-l1`, `c2-l2`, `c3-l1`, `c4-l1`, `c4-l2`; prose average 690 words). `check-lessons project-design` therefore
+still reports the 97 missing lessons. Nothing is committed yet: the syllabus and lessons live in `data/`, which is
+git-ignored, and the course may only be committed once `check-lessons` is OK.
+To resume: `npx tsx scripts/academy/show-lesson-sources.mts project-design project-design-c<N>-l<M>` for the passages of
+one lesson (a small batch helper that prints several lessons at once is worth recreating), write the lesson, keep going
+chapter by chapter, then build, validate, register the catalog block from `data/pending/extra-courses.json` (backend
+track, soft edge after `programming-foundations-c7`), `npm run verify`, one commit.
 
 ## Known debts
 - Lesson length (target 900): security-101 averages 645. A separate expansion pass is owed, after all courses are done.
