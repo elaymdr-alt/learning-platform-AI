@@ -69,6 +69,7 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'ai-for-beginners', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 3, reason: 'The neural-network chapter onwards is written in Python (perceptron and framework code): functions, built-in data structures and imports are assumed, while the first two chapters stay conceptual.' },
   { course: 'deep-rl', kind: 'hard', requires: all('ml-foundations-c3', 'python-c2'), from_chapter: 1, reason: 'Every unit is Python code around a value or policy function (NumPy tables, PyTorch networks): the ML foundations chapter on learning a model and the Python chapter on functions are assumed from the first agent.' },
   { course: 'api-security', kind: 'soft', requires: all('security-101-c1'), from_chapter: 1, reason: 'The API security course assumes the vocabulary of threats, risk, zero trust and shared responsibility that security-101 builds in its first chapter.' },
+  { course: 'rust-book', kind: 'soft', requires: all('programming-foundations-c7'), from_chapter: 1, reason: 'Rust starts from zero, but its ownership and borrowing chapters assume the mental model of how a program and its data are laid out that the foundations chapter on functions and data builds.' },
 ];
 
 /**
@@ -99,7 +100,7 @@ export const PENDING_PLACEMENT: ReadonlySet<string> = new Set(['security-101']);
 
 /** Which courses make up each track (a course may serve several tracks). */
 export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
-  foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa'],
+  foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa', 'rust-book'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
   backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design', 'kubernetes-hard-way'],
   ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'deep-rl', 'rag', 'ai-agents'],

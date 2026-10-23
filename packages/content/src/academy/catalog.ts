@@ -211,4 +211,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'دوره‌ی Hugging Face: Q-learning، Deep Q، policy gradient، actor-critic، PPO و یادگیری چندعاملی.',
     sources: [{ repo: 'huggingface/deep-rl-class', paths: ['units/en'], license: 'Apache-2.0', web: gh('huggingface/deep-rl-class', 'main') }],
   },
+  {
+    id: 'rust-book',
+    title: 'زبان برنامه‌نویسی Rust (کتاب رسمی)',
+    summary: 'کتاب رسمی The Rust Programming Language: مالکیت، ساختارها، trait، همروندی و ساخت پروژه.',
+    sources: [{ repo: 'rust-lang/book', paths: ['src'], license: 'MIT OR Apache-2.0', web: gh('rust-lang/book', 'main') }],
+  },
 ];
