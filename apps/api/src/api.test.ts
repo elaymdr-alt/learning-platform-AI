@@ -558,6 +558,11 @@ describe('uploaded lesson narration', () => {
 
       const file = await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l1/${manifest.segments[0]?.file}`, { headers: auth() });
       expect(file.headers.get('content-type')).toBe('audio/wav');
+      // By number, with no extension: sent with a neutral type so a download manager leaves it alone.
+      const byNumber = await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l1/0`, { headers: auth() });
+      expect(byNumber.status).toBe(200);
+      expect(byNumber.headers.get('content-type')).toBe('application/x-lpa-narration');
+      expect(Buffer.from(await byNumber.arrayBuffer()).equals(wav)).toBe(true);
       expect(Buffer.from(await file.arrayBuffer()).equals(wav)).toBe(true);
 
       const text = await fetch(`${baseUrl}/v1/learners/${LEARNER}/academy/audio/git-c1-l2`, {

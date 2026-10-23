@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch, apiFetchBlob, apiUploadFile } from './api-client.js';
 import type { SpeechChunk, SpeechRate, SpeechStatus } from './speech.js';
 import { readStoredRate, storeRate, type Speech } from './speech.js';
+import { getSavedNarration, saveNarration } from './narration-cache.js';
 import { currentLearnerId } from './queries.js';
 
 /**
@@ -16,6 +17,8 @@ interface ManifestSegment {
   readonly index: number;
   readonly file: string;
   readonly seconds: number;
+  /** Size of the file on the server; the saved copy in this browser is valid only while it matches. */
+  readonly bytes?: number;
   readonly blocks: readonly { readonly id: string; readonly chars: number }[];
 }
 interface Manifest {
@@ -39,11 +42,16 @@ export function useUploadNarration(lessonId: string | undefined, chunks: readonl
       if (lessonId === undefined) throw new Error('no lesson to attach the recording to');
       const blocks = chunks.map((chunk) => `${chunk.id}:${chunk.text.length}`).join(',');
       await apiUploadFile(`${audioPath(lessonId)}?blocks=${encodeURIComponent(blocks)}`, file);
+      // Keep the file in this browser too, so playing it never has to download it again.
+      await saveNarration(`${lessonId}/0`, file);
       await queryClient.invalidateQueries({ queryKey: ['academy-audio', lessonId] });
     },
     [lessonId, chunks, queryClient],
   );
 }
+
+const MEDIA_TYPES: Readonly<Record<string, string>> = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg' };
+const mediaType = (file: string): string => MEDIA_TYPES[file.slice(file.lastIndexOf('.') + 1).toLowerCase()] ?? 'audio/mpeg';
 
 /** Which block of a segment is being read, from how far through the segment the playback is. */
 export function blockAt(segment: ManifestSegment, fraction: number): string | null {
@@ -91,7 +99,16 @@ export function useRecordedAudio(lessonId: string | undefined): Speech | null {
       if (segment === undefined || lessonId === undefined) return undefined;
       const cached = urls.current.get(index);
       if (cached !== undefined) return cached;
-      const url = URL.createObjectURL(await apiFetchBlob(audioPath(lessonId, segment.file)));
+      const key = `${lessonId}/${segment.index}`;
+      let blob = await getSavedNarration(key, segment.bytes);
+      if (blob === undefined) {
+        // Asked for by number, without a file extension, and sent with a neutral type: a download manager
+        // (IDM) takes over .wav/.mp3 URLs and audio/* responses, and playback then never starts.
+        const downloaded = await apiFetchBlob(audioPath(lessonId, String(segment.index)));
+        blob = downloaded.slice(0, downloaded.size, mediaType(segment.file));
+        if (segment.bytes !== undefined) void saveNarration(key, blob);
+      }
+      const url = URL.createObjectURL(blob);
       urls.current.set(index, url);
       return url;
     },

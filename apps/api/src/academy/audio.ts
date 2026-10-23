@@ -13,6 +13,9 @@ const SEGMENT_FILE = /^(\d{1,3})\.(mp3|wav|m4a|ogg)$/;
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg' };
 
+/** Not audio/*, so a download manager does not take the response over; the web app restores the real type. */
+export const NARRATION_TYPE = 'application/x-lpa-narration';
+
 /** The largest narration file the owner can upload (a 10-minute 24 kHz WAV from AI Studio is about 29 MB). */
 export const MAX_UPLOAD_BYTES = 80 * 1024 * 1024;
 
@@ -21,11 +24,21 @@ export function audioDir(): string {
   return configured === undefined || configured === '' ? join('data', 'audio') : configured;
 }
 
-/** The manifest of a finished lesson, or undefined when it has none. */
+/**
+ * The manifest of a finished lesson, or undefined when it has none. Each segment also carries the size of its file
+ * (`bytes`), which the browser uses to know whether its own saved copy of the recording is still the current one.
+ */
 export function lessonAudioManifest(dir: string, lessonId: string): unknown {
   if (!LESSON_ID.test(lessonId)) return undefined;
   const path = join(dir, lessonId, 'manifest.json');
-  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as unknown) : undefined;
+  if (!existsSync(path)) return undefined;
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as { segments?: { file?: string }[] };
+  if (!Array.isArray(manifest.segments)) return manifest;
+  const segments = manifest.segments.map((segment) => {
+    const file = typeof segment.file === 'string' && SEGMENT_FILE.test(segment.file) ? join(dir, lessonId, segment.file) : undefined;
+    return file !== undefined && existsSync(file) ? { ...segment, bytes: statSync(file).size } : segment;
+  });
+  return { ...manifest, segments };
 }
 
 /** Path of one segment file, or undefined for a bad name or a missing file. */
@@ -35,13 +48,27 @@ export function segmentPath(dir: string, lessonId: string, file: string): string
   return existsSync(path) ? path : undefined;
 }
 
+/**
+ * Path of segment number `index` whatever its format, for requests that name no file extension. A download manager
+ * (IDM) captures URLs that end in .wav/.mp3 and responses typed audio/*, which broke playback; the narration is
+ * therefore also reachable as `/audio/<lesson>/<index>` and sent with a neutral type (see `NARRATION_TYPE`).
+ */
+export function segmentPathByIndex(dir: string, lessonId: string, index: string): string | undefined {
+  if (!LESSON_ID.test(lessonId) || !/^\d{1,3}$/.test(index)) return undefined;
+  for (const extension of Object.keys(CONTENT_TYPES)) {
+    const path = segmentPath(dir, lessonId, `${index}.${extension}`);
+    if (path !== undefined) return path;
+  }
+  return undefined;
+}
+
 /** Streams an audio file with byte-range support, which the browser needs to seek and to learn the duration. */
-export function sendSegment(res: ServerResponse, path: string, range: string | undefined): void {
+export function sendSegment(res: ServerResponse, path: string, range: string | undefined, neutralType = false): void {
   const size = statSync(path).size;
   const match = range === undefined ? null : /^bytes=(\d*)-(\d*)$/.exec(range);
   // no-cache, not max-age: an uploaded recording replaces the old file under the same name.
   const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
-  const headers = { 'content-type': CONTENT_TYPES[extension] ?? 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': 'private, no-cache' };
+  const headers = { 'content-type': neutralType ? NARRATION_TYPE : (CONTENT_TYPES[extension] ?? 'audio/mpeg'), 'accept-ranges': 'bytes', 'cache-control': 'private, no-cache' };
   if (match === null || (match[1] === '' && match[2] === '')) {
     res.writeHead(200, { ...headers, 'content-length': size });
     createReadStream(path).pipe(res);

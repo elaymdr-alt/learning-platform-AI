@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { detectAudioFormat, lessonAudioManifest, parseBlocks, saveUploadedNarration, segmentPath } from './audio.js';
+import { detectAudioFormat, lessonAudioManifest, parseBlocks, saveUploadedNarration, segmentPath, segmentPathByIndex } from './audio.js';
 
 function fixture(): string {
   const dir = mkdtempSync(join(tmpdir(), 'lpa-audio-'));
@@ -69,5 +69,19 @@ describe('narration uploaded by the owner', () => {
     expect(saveUploadedNarration(dir, 'git-c1-l2', Buffer.from('not audio at all, just text'), []).ok).toBe(false);
     expect(existsSync(join(dir, 'git-c1-l2'))).toBe(false);
     expect(saveUploadedNarration(dir, '../escape', WAV, []).ok).toBe(false);
+  });
+});
+
+describe('playing without a file extension', () => {
+  it('finds a segment by its number in any format and adds the file size to the manifest', () => {
+    const dir = fixture();
+    expect(segmentPathByIndex(dir, 'git-c1-l1', '0')).toBe(segmentPath(dir, 'git-c1-l1', '0.mp3'));
+    saveUploadedNarration(dir, 'git-c1-l1', WAV, []);
+    expect(segmentPathByIndex(dir, 'git-c1-l1', '0')).toBe(segmentPath(dir, 'git-c1-l1', '0.wav'));
+    expect(segmentPathByIndex(dir, 'git-c1-l1', '7')).toBeUndefined();
+    expect(segmentPathByIndex(dir, '..', '0')).toBeUndefined();
+    expect(segmentPathByIndex(dir, 'git-c1-l1', '0.wav')).toBeUndefined();
+    const manifest = lessonAudioManifest(dir, 'git-c1-l1') as { segments: { bytes?: number }[] };
+    expect(manifest.segments[0]?.bytes).toBe(WAV.length);
   });
 });

@@ -14,7 +14,7 @@ import { isErr, newId, type Clock, type ErrorCode, type IdPrefix, type LpaError,
 import type { CoachDeps } from './coach/context.js';
 import { coachRoutes } from './coach/routes.js';
 import { academyRoutes } from './academy/routes.js';
-import { audioDir, lessonAudioManifest, MAX_UPLOAD_BYTES, parseBlocks, saveUploadedNarration, segmentPath, sendSegment } from './academy/audio.js';
+import { audioDir, lessonAudioManifest, MAX_UPLOAD_BYTES, parseBlocks, saveUploadedNarration, segmentPath, segmentPathByIndex, sendSegment } from './academy/audio.js';
 import type { MentorService } from './mentor.js';
 import { SessionRegistry, toSseFrame } from './streaming.js';
 
@@ -324,9 +324,11 @@ async function routeRequest(
         ? { status: 404, body: { error: { code: 'NOT_FOUND', message: 'no recorded narration for this lesson', retryable: false } } }
         : { status: 200, body: manifest };
     }
-    const file = segmentPath(audioDir(), lessonId, decodeURIComponent(audioMatch[2]));
+    const name = decodeURIComponent(audioMatch[2]);
+    const byIndex = /^\d{1,3}$/.test(name);
+    const file = byIndex ? segmentPathByIndex(audioDir(), lessonId, name) : segmentPath(audioDir(), lessonId, name);
     if (file === undefined) return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'audio segment not found', retryable: false } } };
-    sendSegment(res, file, req.headers.range);
+    sendSegment(res, file, req.headers.range, byIndex);
     return { status: 200, body: {}, streamed: true };
   }
 
