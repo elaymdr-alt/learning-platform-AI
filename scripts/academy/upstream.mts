@@ -86,6 +86,65 @@ const D2L_CHAPTERS: readonly string[] = [
   'chapter_generative-adversarial-networks',
 ];
 
+interface ChapterSpec {
+  readonly key: string;
+  readonly title: string;
+  /** Files (paths relative to their source) that belong to the chapter, in reading order. */
+  readonly files: readonly RegExp[];
+  /** One unit for the whole chapter (small files read as one text) instead of one unit per file. */
+  readonly merge?: boolean;
+}
+
+/** cp-algorithms articles chosen and grouped into chapters of at most nine lessons (one lesson per article of up to 15k characters). */
+const ALGO_CHAPTERS: readonly ChapterSpec[] = [
+  { key: 'a01', title: 'Graph search: BFS, DFS, components, cycles, topological order', files: [/graph\/breadth-first-search/, /graph\/01_bfs/, /graph\/depth-first-search/, /graph\/search-for-connected-components/, /graph\/bipartite-check/, /graph\/finding-cycle/, /graph\/topological-sort/] },
+  { key: 'a02', title: 'Shortest paths', files: [/graph\/dijkstra\.md/, /graph\/dijkstra_sparse/, /graph\/bellman_ford/, /graph\/finding-negative-cycle/, /graph\/all-pair-shortest-path-floyd-warshall/, /graph\/desopo_pape/] },
+  { key: 'a03', title: 'Spanning trees, connectivity and 2-SAT', files: [/graph\/mst_kruskal\.md/, /graph\/mst_prim/, /data_structures\/disjoint_set_union/, /graph\/bridge-searching\.md/, /graph\/strongly-connected-components/, /graph\/2SAT/] },
+  { key: 'a04', title: 'Trees: LCA, heavy-light and centroid decomposition, Euler paths', files: [/graph\/lca\.md/, /graph\/lca_binary_lifting/, /graph\/lca_tarjan/, /graph\/hld/, /graph\/centroid_decomposition/, /graph\/euler_path/] },
+  { key: 'a05', title: 'Flows and matchings', files: [/graph\/edmonds_karp/, /graph\/dinic/, /graph\/min_cost_flow/, /graph\/kuhn_maximum_bipartite_matching/, /graph\/hungarian-algorithm/, /graph\/push-relabel\.md/] },
+  { key: 'a06', title: 'Dynamic programming', files: [/dynamic_programming\/intro-to-dp/, /dynamic_programming\/knapsack/, /dynamic_programming\/longest_increasing_subsequence/, /dynamic_programming\/divide-and-conquer-dp/, /dynamic_programming\/knuth-optimization/, /dynamic_programming\/profile-dynamics/, /dynamic_programming\/zero_matrix/] },
+  { key: 'a07', title: 'Data structures for ranges: Fenwick, sparse table, sqrt decomposition, segment tree', files: [/data_structures\/fenwick/, /data_structures\/sparse-table/, /data_structures\/sqrt_decomposition/, /data_structures\/segment_tree/] },
+  { key: 'a08', title: 'Advanced data structures: treap, heaps, sqrt tree, order statistics', files: [/data_structures\/treap/, /data_structures\/randomized_heap/, /data_structures\/sqrt-tree/, /data_structures\/deleting_in_log_n/, /sequences\/rmq/, /sequences\/k-th/, /sequences\/mex/] },
+  { key: 'a09', title: 'Strings: prefix and Z functions, hashing, palindromes', files: [/string\/prefix-function/, /string\/z-function/, /string\/string-hashing/, /string\/rabin-karp/, /string\/manacher/, /string\/lyndon_factorization/] },
+  { key: 'a10', title: 'Strings: suffix structures, Aho-Corasick, parsing', files: [/string\/suffix-array/, /string\/suffix-automaton/, /string\/aho_corasick/, /string\/suffix-tree-ukkonen/, /string\/expression_parsing/] },
+  { key: 'a11', title: 'Number theory for algorithms', files: [/algebra\/binary-exp/, /algebra\/euclid-algorithm/, /algebra\/extended-euclid-algorithm/, /algebra\/module-inverse/, /algebra\/chinese-remainder-theorem/, /algebra\/sieve-of-eratosthenes/, /algebra\/factorization/, /algebra\/phi-function/] },
+  { key: 'a12', title: 'Counting: combinatorics and bit tricks', files: [/combinatorics\/binomial-coefficients/, /combinatorics\/inclusion-exclusion/, /combinatorics\/burnside/, /combinatorics\/catalan-numbers/, /combinatorics\/bracket_sequences/, /combinatorics\/stars_and_bars/, /algebra\/bit-manipulation/, /algebra\/fibonacci-numbers/] },
+  { key: 'a13', title: 'Games, puzzles and scheduling', files: [/game_theory\/games_on_graphs/, /game_theory\/sprague-grundy-nim/, /others\/josephus_problem/, /others\/tortoise_and_hare\.md/, /others\/15-puzzle/, /schedules\/schedule_one_machine/, /schedules\/schedule_two_machines/, /others\/maximum_average_segment/] },
+];
+
+/** The project-design course: arc42 documentation, decisions, Azure architecture guidance, documentation and review practice. */
+const DESIGN_CHAPTERS: readonly ChapterSpec[] = [
+  { key: 'p01', title: 'Goals, constraints and context (arc42 sections 1-3)', merge: true, files: [/EN\/adoc\/0[123]_/, /_pages\/section-[123]\.md/] },
+  { key: 'p02', title: 'Solution strategy, building blocks, runtime (arc42 sections 4-6)', merge: true, files: [/EN\/adoc\/0[456]_/, /_pages\/section-[456]\.md/] },
+  { key: 'p03', title: 'Deployment and cross-cutting concepts (arc42 sections 7-8)', merge: true, files: [/EN\/adoc\/0[78]_/, /_pages\/section-[78]\.md/] },
+  { key: 'p04', title: 'Architecture decisions and ADRs', merge: true, files: [/EN\/adoc\/09_/, /_pages\/section-9\.md/, /^_tabs\//, /^_posts\//, /^index\.md$/] },
+  { key: 'p05', title: 'Quality requirements, risks, glossary (arc42 sections 10-12)', merge: true, files: [/EN\/adoc\/1[012]_/, /_pages\/section-1[012]\.md/] },
+  { key: 'p06', title: 'Architecture styles', files: [/guide\/architecture-styles\/(?!index)/] },
+  { key: 'p07', title: 'Design principles', files: [/guide\/design-principles\/(?!index|identity|managed-services)/] },
+  { key: 'p08', title: 'Domain analysis for microservices', files: [/microservices\/model\//] },
+  { key: 'p08b', title: 'Microservice design: APIs, data, communication, gateways', files: [/microservices\/design\/(?!index|patterns|compute-options|orchestration)/] },
+  { key: 'p09', title: 'Resilience patterns', files: [/patterns\/circuit-breaker/, /patterns\/retry-content/, /patterns\/bulkhead/, /patterns\/throttling/, /patterns\/saga-content/] },
+  { key: 'p10', title: 'Messaging and data patterns', files: [/patterns\/cqrs/, /patterns\/event-sourcing/, /patterns\/publisher-subscriber/, /patterns\/competing-consumers/, /patterns\/idempotent-consumer/] },
+  { key: 'p11', title: 'Structure and migration patterns', files: [/patterns\/strangler-fig/, /patterns\/anti-corruption-layer/, /patterns\/backends-for-frontends/, /patterns\/sidecar/, /patterns\/ambassador/, /patterns\/gateway-aggregation/, /patterns\/gateway-offloading/, /patterns\/cache-aside/] },
+  { key: 'p12', title: 'Performance antipatterns', files: [/antipatterns\/busy-database/, /antipatterns\/chatty-io/, /antipatterns\/extraneous-fetching/, /antipatterns\/improper-instantiation/, /antipatterns\/no-caching/, /antipatterns\/retry-storm/, /antipatterns\/synchronous-io/] },
+  { key: 'p13', title: 'Designing and implementing APIs', files: [/best-practices\/api-design/, /best-practices\/api-implementation/] },
+  { key: 'p14', title: 'Caching, faults and background work', files: [/best-practices\/caching/, /best-practices\/transient-faults/, /best-practices\/background-jobs/] },
+  { key: 'p15', title: 'Monitoring', files: [/best-practices\/monitoring/] },
+  { key: 'p16', title: 'Documentation that works (Diataxis)', merge: true, files: [/^source\/(?!translation)/] },
+  { key: 'p17', title: 'Code review practice', merge: true, files: [/^review\//] },
+  { key: 'p18', title: 'The twelve-factor app', merge: true, files: [/^content\//] },
+];
+
+function chapterRule(specs: readonly ChapterSpec[], place: (path: string) => string): (path: string) => { chapter: string; chapterTitle: string; unit: string; unitTitle: string } | null {
+  return (path) => {
+    const spec = specs.find((c) => c.files.some((f) => f.test(path)));
+    if (spec === undefined) return null;
+    const unit = spec.merge === true ? spec.key : place(path);
+    return { chapter: spec.key, chapterTitle: spec.title, unit, unitTitle: spec.merge === true ? spec.title : words(unit) };
+  };
+}
+const fileUnit = (path: string): string => path.replace(/\.[a-z]+$/, '').split('/').slice(-2).join('-');
+
 const RULES: Record<string, Rule> = {
   // MIT "The Missing Semester" 2026: one chapter per lecture, in the order the lectures were given.
   'missing-semester': {
@@ -158,6 +217,18 @@ const RULES: Record<string, Rule> = {
         : { chapter: `ch${m[1]}`, chapterTitle: `Rust book chapter ${Number(m[1])}`, unit: `ch${m[1]}`, unitTitle: `chapter ${Number(m[1])}` };
     },
     note: 'The passages are chapters of the official Rust book. Keep Rust code exactly; explain compiler errors the passages show and why the compiler rejects the code.',
+  },
+  // cp-algorithms (CC BY-SA 4.0): the hard, problem-solving side of algorithms; chosen articles grouped by technique.
+  'algorithmic-thinking': {
+    order: ALGO_CHAPTERS.map((c) => c.key),
+    place: chapterRule(ALGO_CHAPTERS, fileUnit),
+    note: 'The passages are cp-algorithms articles: each explains the idea behind an algorithm, why it works, its complexity and a C++ implementation. Teach the way of thinking (what to notice in a problem, how the idea arises, what it costs); keep code exactly and explain it.',
+  },
+  // Architecture and documentation practice from several open sources, ordered from requirements to operation.
+  'project-design': {
+    order: DESIGN_CHAPTERS.map((c) => c.key),
+    place: chapterRule(DESIGN_CHAPTERS, fileUnit),
+    note: 'The passages come from arc42, the ADR community site, Azure Architecture Center, Diataxis, Google engineering practices and the twelve-factor app. Teach tool-neutral thinking: what to decide, how to write it down, why. When a passage is about Azure services, say so and give the general idea first.',
   },
   // Microsoft MCP for Beginners: one chapter per numbered module; the three big modules (03, 05, 11) are cut into several
   // chapters, each a run of their sub-lesson folders (about 60-110k characters), so no lesson has to be written from 40k+.

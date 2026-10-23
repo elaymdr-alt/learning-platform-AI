@@ -1,0 +1,8 @@
+# Course task: project-design
+
+- Sources (all open, licences checked from their LICENSE files): arc42 (CC BY-SA 4.0), the ADR community site (MIT), Azure Architecture Center (CC BY 4.0), Diataxis (CC BY-SA 4.0), Google engineering practices (CC BY 3.0), the twelve-factor app (CC BY 4.0). Not in `catalog.ts` yet: the entry is in `data/pending/extra-courses.json` (convert it to the `catalog.ts` syntax when you register the course).
+- Expect **19 chapters and 103 lessons** (`npx tsx scripts/academy/make-syllabus.mts project-design --dry` shows the plan). The order is the life of a project: goals and context, strategy and building blocks, deployment and concepts, decisions (ADR), quality and risks (arc42 sections 1-12), architecture styles, design principles, microservice design, resilience / messaging / structure patterns, performance antipatterns, API design, caching and background work, monitoring, documentation (Diataxis), code review, twelve-factor.
+- Platform placement: backend track; soft edge after `programming-foundations-c7` (follow the pattern of the existing entries in `graph.ts`).
+- Notes: tool-neutral thinking. Teach what to decide, how to write it down and why. Many passages are written for Azure: say so, give the general idea first, then the example. When a passage shows a document template (arc42, ADR), reproduce its structure and show a short filled-in example in the lesson. A lesson is written from about 15k characters of passages: cover all of them.
+- Steps: follow `docs/workbuddy/README.md` with `<c>` = `project-design`.
+- Commit message: `content(academy): project-design course (19 chapters, 103 lessons), checked`

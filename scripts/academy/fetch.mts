@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { ACADEMY_CATALOG } from '@lpa/content';
+import { allCourses } from './extra-catalog.mjs';
 
 const ROOT = 'data/academy';
 const EXT = /\.(md|mdx|rst|sgml|txt|asc|adoc)$/i;
@@ -87,7 +87,7 @@ function chunk(text: string, fallbackTitle: string): { title: string; text: stri
 }
 
 const only = process.argv.slice(2);
-for (const course of ACADEMY_CATALOG) {
+for (const course of allCourses()) {
   if (only.length > 0 && !only.includes(course.id)) continue;
   const dir = join(ROOT, course.id);
   mkdirSync(join(dir, 'src'), { recursive: true });

@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { ACADEMY_CATALOG } from '@lpa/content';
+import { allCourses } from './extra-catalog.mjs';
 
 const OLLAMA = process.env['LPA_OLLAMA_URL'] ?? 'http://127.0.0.1:11434';
 const MODEL = process.env['LPA_EMBED_MODEL'] ?? 'bge-m3';
@@ -23,7 +23,7 @@ async function embed(texts: string[]): Promise<number[][]> {
 }
 
 const only = process.argv.slice(2);
-for (const course of ACADEMY_CATALOG) {
+for (const course of allCourses()) {
   if (only.length > 0 && !only.includes(course.id)) continue;
   const dir = join('data/academy', course.id);
   const chunksFile = join(dir, 'chunks.jsonl');
