@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell.js';
 
 const ExplorePage = lazy(() => import('./pages/ExplorePage.js').then((m) => ({ default: m.ExplorePage })));
+const LearningPathPage = lazy(() => import('./pages/LearningPathPage.js').then((m) => ({ default: m.LearningPathPage })));
 const TodayPage = lazy(() => import('./pages/TodayPage.js').then((m) => ({ default: m.TodayPage })));
 const PracticePage = lazy(() => import('./pages/PracticePage.js').then((m) => ({ default: m.PracticePage })));
 const ExercisePage = lazy(() => import('./pages/ExercisePage.js').then((m) => ({ default: m.ExercisePage })));
@@ -65,6 +66,7 @@ export function App(): React.JSX.Element {
               <AppShell>
                 <Suspense fallback={null}>
                 <Routes>
+                  <Route path="path" element={<LearningPathPage />} />
                   <Route path="courses" element={<CoursesPage />} />
                   <Route path="courses/:id" element={<SyllabusPage />} />
                   <Route path="lesson/:id" element={<AcademyLessonPage />} />

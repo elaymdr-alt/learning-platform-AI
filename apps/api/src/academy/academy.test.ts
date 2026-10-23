@@ -22,4 +22,14 @@ describe('academy routes', () => {
     const missing = await academyRoutes(composed.value.deps.coach, req('GET'), '/academy/lessons/nope', readJson);
     expect(missing?.status).toBe(404);
   });
+  it('serves the recommended learning path, naming only courses of the catalogue', async () => {
+    const composed = await compose({ LPA_LOG_LEVEL: 'error' });
+    if (isErr(composed)) throw new Error('composition failed');
+    const readJson = async () => ({ ok: true as const, value: {} });
+    const path = await academyRoutes(composed.value.deps.coach, req('GET'), '/academy/path', readJson);
+    expect(path?.status).toBe(200);
+    const stages = (path?.body as { stages: { courses: { id: string }[] }[] }).stages;
+    expect(stages.length).toBeGreaterThan(5);
+    for (const stage of stages) for (const course of stage.courses) expect(ACADEMY_CATALOG.some((c) => c.id === course.id)).toBe(true);
+  });
 });

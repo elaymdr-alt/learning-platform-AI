@@ -822,6 +822,24 @@ export function useAcademyCoursesQuery() {
   });
 }
 
+export interface LearningPathStage {
+  readonly id: string;
+  readonly title: string;
+  readonly goal: string;
+  readonly skip_if?: string;
+  readonly courses: readonly { readonly id: string; readonly role: 'core' | 'optional'; readonly why: string }[];
+}
+
+/** The recommended order of courses (stages), the same for every learner. */
+export function useLearningPathQuery() {
+  return useQuery({
+    queryKey: ['academy-path'],
+    queryFn: () => apiFetch<{ readonly stages: readonly LearningPathStage[] }>(academyPath('path')),
+    enabled: currentLearnerId() !== undefined,
+    staleTime: 3_600_000,
+  });
+}
+
 export function useSyllabusQuery(courseId: string | undefined) {
   return useQuery({
     queryKey: ['academy-course', courseId],

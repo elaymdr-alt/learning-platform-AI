@@ -6,6 +6,7 @@ import { ChartLineUpIcon } from '@phosphor-icons/react/ChartLineUp';
 import { FilesIcon } from '@phosphor-icons/react/Files';
 import { HouseIcon } from '@phosphor-icons/react/House';
 import { TargetIcon } from '@phosphor-icons/react/Target';
+import { MapTrifoldIcon } from '@phosphor-icons/react/MapTrifold';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
@@ -43,6 +44,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { to: '/app/today', labelKey: 'nav.today', icon: SunIcon },
   { to: '/app/courses', labelKey: 'nav.courses', icon: GraduationCapIcon },
+  { to: '/app/path', labelKey: 'nav.path', icon: MapTrifoldIcon },
   { to: '/app/practice', labelKey: 'nav.practice', icon: CodeIcon },
   { to: '/app/progress', labelKey: 'nav.progress', icon: ChartLineUpIcon },
   { to: '/app/dossier', labelKey: 'nav.dossier', icon: FilesIcon },

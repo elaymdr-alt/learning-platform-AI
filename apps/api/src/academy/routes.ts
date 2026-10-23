@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 
-import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES, isDontKnowChoice } from '@lpa/content';
+import { ACADEMY_CATALOG, ACADEMY_COURSES, EXERCISES, LEARNING_PATH, isDontKnowChoice } from '@lpa/content';
 import { isErr, type LpaError } from '@lpa/shared-kernel';
 
 import type { CoachDeps } from '../coach/context.js';
@@ -83,6 +83,9 @@ export async function academyRoutes(
   if (coach === undefined) return { status: 501, body: { error: { code: 'NOT_IMPLEMENTED', message: 'coach is not wired', retryable: false } } };
   const method = req.method ?? 'GET';
   const done = new Set(coach.store.log.completed);
+
+  // The recommended path through the courses (static content; the page joins it with the learner's progress).
+  if (method === 'GET' && suffix === '/academy/path') return { status: 200, body: { stages: LEARNING_PATH } };
 
   if (method === 'GET' && suffix === '/academy/courses') {
     const courses = ACADEMY_CATALOG.map((entry) => {

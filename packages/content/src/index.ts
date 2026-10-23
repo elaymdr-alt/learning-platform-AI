@@ -31,6 +31,7 @@ export * from './academy/courses/index.js';
 export * from './academy/lab-links.js';
 export * from './academy/lab-skill-map.js';
 export * from './academy/graph.js';
+export * from './academy/learning-path.js';
 export * from './academy/mastery.js';
 export * from './academy/placement.js';
 export * from './academy/planner.js';
