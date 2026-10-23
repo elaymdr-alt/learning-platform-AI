@@ -17,7 +17,18 @@
 
 ## Where the current course stands
 `deep-learning-d2l` is complete: 81 lessons, all chapters written, and its quality pass brought the average from 766 to 921
-words (no lesson under 800). The next course is `algorithmic-thinking`, then `project-design`.
+words (no lesson under 800). Commits `7d39d0d` (course) and `f0adf7d` (quality pass).
+
+`algorithmic-thinking` is half written: the skeleton and all 101 Persian lesson titles/objectives are done (13 chapters),
+and 52 of 101 lessons have files. Missing (49): `c7-l7`, `c7-l8`, `c7-l9`; all of `c8` (9); `c9-l2` … `c9-l7` (6);
+`c10-l3` … `c10-l8` (6); all of `c11` (9); `c12-l2` … `c12-l9` (8); all of `c13` (8).
+To resume: run `check-lessons algorithmic-thinking`, write the missing lessons with
+`show-lesson-sources.mts algorithmic-thinking <id>` (900-1200 words, code exactly as given, quiz answers spread 0-3),
+then build, validate, register the catalog block from `data/pending/extra-courses.json` (foundations track, hard edge on
+`dsa`'s first chapters) and commit.
+
+`project-design` has not been started: dataset and `chunks.jsonl` are ready, no syllabus yet
+(`make-syllabus.mts project-design --skeleton` gives 19 chapters, 103 lessons).
 Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
 
 After deep-learning-d2l (and its quality pass) come `algorithmic-thinking` and `project-design`; their datasets and embeddings are ready and verified.
