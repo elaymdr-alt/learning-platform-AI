@@ -30,7 +30,9 @@
     "academy:validate": "tsx scripts/academy/validate.mts",
     "academy:check": "tsx scripts/academy/check-lessons.mts",
     "audio:generate": "tsx scripts/academy/generate-audio.mts",
-    "audio:status": "node scripts/academy/audio-status.mjs"
+    "audio:status": "node scripts/academy/audio-status.mjs",
+    "audio:batches": "tsx scripts/academy/export-batches.mts",
+    "audio:import": "tsx scripts/academy/import-batch.mts"
   },
   "dependencies": {
     "zod": "^4.6.5"
