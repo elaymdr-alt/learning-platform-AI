@@ -28,3 +28,12 @@ built, then propose a way to make them for the new courses.
 Add the entry to `data/pending/extra-courses.json`, run `npx tsx scripts/academy/fetch.mts <id>` then `embed.mts <id>` (a VPN proxy is
 needed for GitHub and Hugging Face: `HTTPS_PROXY=http://127.0.0.1:10808`), add a layout rule in `scripts/academy/upstream.mts`,
 write `docs/workbuddy/courses/<id>.md`, and let WorkBuddy write the lessons (it is busy with algorithmic-thinking and project-design first).
+
+## 4. Quality audit of 20 random lessons (2026-10-24; nothing fixed yet)
+Automatic check of 20 random lessons of the mirrored courses (rust-book, d2l, deep-rl, kubernetes-hard-way, security-101) plus a read of 3 more. Script: `data/tools/audit20.mts` (git-ignored).
+- **Quiz bias (the main defect):** the correct option is the longest one in 65 of 80 questions (81%; chance is 25%). An earlier repair pass had brought it to 36%, but the later mirror courses were built before it. Fix idea: a pass that rewrites the wrong options to a similar length and plausibility (WorkBuddy or a script), then re-measures.
+- **Length:** average about 820 words; 9 of 20 lessons are under 800 (security-101 about 610-670; middle of rust-book about 640-700). WorkBuddy reported 929 for rust-book, but the sample of chapters 14-18 was lower.
+- **Padding:** little (12 generic phrases in 20 lessons), but "this sentence is important"-style filler exists in deep-rl lessons written in the expansion pass.
+- **Code examples:** about 68% of code lines were not found verbatim in the cited passages. Not conclusive: the fetch cleaner strips `<...>` from the source, so Rust generics differ. Some examples (for instance `async fn fetch` in rust-book-c18-l3) look invented by the writer. Check 5-10 lessons by hand.
+- **Numbers:** too few to judge. In rust-book-c8-l1 the edition "2021" and in kubernetes-hard-way-c1-l1 "22.04" are not in the cited passages.
+- Persian reads fluently, with a few literal calques; no technical error was seen in the 3 lessons read.
