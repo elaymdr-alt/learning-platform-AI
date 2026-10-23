@@ -21,7 +21,7 @@ if (course === undefined) throw new Error(`unknown course "${courseId}"; try one
 const lessons = course.chapters.flatMap((chapter) => chapter.lessons).slice(0, first);
 const parts = lessons.map((lesson, index) => {
   const text = lessonSpeechChunks(lesson as never, 'fa').map((chunk) => chunk.text).join('\n\n');
-  return `=== LESSON ${index + 1}/${lessons.length}: ${lesson.id} ===\n\n${text}`;
+  return `درس شماره ${index + 1}.\n\n${text}`;
 });
 const dir = join('data', 'voice-text');
 mkdirSync(dir, { recursive: true });
