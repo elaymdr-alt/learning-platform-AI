@@ -16,18 +16,19 @@ Not part of this batch: mcp-for-beginners, deep-learning-d2l.
 
 Committed: missing-semester, security-101, data-science, kubernetes-hard-way. `npm run verify` is green at `70934aa`.
 
-**Not started: ai-for-beginners, deep-rl, rust-book.** The session ran out of working capacity after four courses; there is
-no error and nothing is half-written for them (no syllabus, no lessons, no catalog entries). To resume, start with
-`ai-for-beginners`:
+**In progress: ai-for-beginners** (syllabus 7 chapters / 28 lessons, titles and objectives filled; 2 lessons written:
+`c1-l1`, `c2-l1`; remaining 26). Nothing is committed for it and there is **no catalog entry**, so the tree stays clean —
+the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`. Resume with:
 
 ```
-npx tsx scripts/academy/make-syllabus.mts ai-for-beginners --skeleton
-npx tsx scripts/academy/show-lesson-sources.mts ai-for-beginners <lesson-id>   # per lesson
-npx tsx scripts/academy/check-lessons.mts ai-for-beginners
+npx tsx scripts/academy/check-lessons.mts ai-for-beginners   # lists the missing lesson files
 ```
 
-then `build-course`, `validate`, the catalog entry from `data/pending/catalog-new-courses.patch`, `TRACKS.ai` + a hard
-edge on `python-c2..c4` from chapter 3 (per the task file), `npm run verify`, commit.
+**Not started: deep-rl, rust-book.** No syllabus, no lessons, no catalog entries.
+
+When `ai-for-beginners` has all 28 lessons: `build-course`, `validate`, the catalog entry from
+`data/pending/catalog-new-courses.patch`, `TRACKS.ai` + a hard edge on `python-c2..c4` from chapter 3 (per the task file),
+`npm run verify`, commit.
 
 ### Lesson length notes (the 900-word target)
 
@@ -36,6 +37,8 @@ edge on `python-c2..c4` from chapter 3 (per the task file), `npm run verify`, co
 - kubernetes-hard-way: average 877, min 731, max 1121. Two lessons are under 900 because the labs they cover are short
   command lists (the smoke test + cleanup chapter, and the etcd/control-plane chapter whose labs are mostly file copies);
   the four labs were still covered in full.
+- ai-for-beginners: the two lessons written so far are ~1000 and ~1100 words, at the target.
+
 
 ### Placement decision pending from the owner
 
