@@ -193,4 +193,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'دوره‌ی ۲۰ درسی Microsoft: کار با داده، pandas، مصورسازی، چرخه‌ی عمر پروژه‌ی علم داده و ابر.',
     sources: [{ repo: 'microsoft/Data-Science-For-Beginners', paths: ['1-*', '2-*', '3-*', '4-*', '5-*', '6-*'], license: 'MIT', web: gh('microsoft/Data-Science-For-Beginners'), exclude: ['/translations/', '/quiz-app/', '/data/', '/R/', '/solution/', '/starter/', 'AGENTS'] }],
   },
+  {
+    id: 'kubernetes-hard-way',
+    title: 'Kubernetes از پایه (Kubernetes the Hard Way)',
+    summary: 'راه‌اندازی دستی یک کلاستر Kubernetes، قدم به قدم: گواهی‌ها، etcd، control plane و worker.',
+    sources: [{ repo: 'kelseyhightower/kubernetes-the-hard-way', paths: ['docs'], license: 'Apache-2.0', web: gh('kelseyhightower/kubernetes-the-hard-way', 'master') }],
+  },
 ];
