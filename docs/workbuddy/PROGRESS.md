@@ -16,9 +16,17 @@ Not part of this batch: mcp-for-beginners, deep-learning-d2l.
 
 Committed: missing-semester, security-101, data-science, kubernetes-hard-way. `npm run verify` is green at `70934aa`.
 
-**In progress: ai-for-beginners** (syllabus 7 chapters / 28 lessons, titles and objectives filled; 2 lessons written:
-`c1-l1`, `c2-l1`; remaining 26). Nothing is committed for it and there is **no catalog entry**, so the tree stays clean —
-the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`.
+**In progress: ai-for-beginners** (syllabus 7 chapters / 28 lessons, titles and objectives filled). Lessons written so far:
+`c1-l1`, `c2-l1`, `c2-l2` — chapters 1 and 2 are complete. Nothing is committed for the course and there is **no catalog
+entry**, so the tree stays clean — the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`.
+
+Resume with:
+
+```
+npx tsx scripts/academy/check-lessons.mts ai-for-beginners   # lists the missing lesson files
+```
+
+Chapter sizes to expect (upstream layout, now allowed for mirror courses): c1 1, c2 2, c3 4, c4 8, c5 9, c6 3, c7 1.
 
 **Blocker resolved by the owner (2026-10-23, 03:54):** the upstream skeleton gives chapter 4 (computer vision) **8 lessons**
 and chapter 5 (NLP) **9 lessons**, but `check-lessons` capped a chapter at 6. The owner chose to keep the upstream structure
