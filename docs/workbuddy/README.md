@@ -4,8 +4,7 @@ You build academy courses that are the same course as the upstream one: same mod
 the upstream text, with your own model. This repository has no key for you and none is needed.
 
 Remaining courses, in this order (`docs/workbuddy/PROGRESS.md` says which are done and where the current one stands):
-`ai-for-beginners`, `deep-rl`, `rust-book`. Each has a short task file in `docs/workbuddy/courses/`.
-Do not build `mcp-for-beginners` or `deep-learning-d2l`.
+`mcp-for-beginners`, then `deep-learning-d2l`. Each has a short task file in `docs/workbuddy/courses/`.
 
 ## Work without stopping
 - Go through the courses one after another and through every lesson of a course in one run. Do not ask questions, do not
@@ -18,7 +17,7 @@ Do not build `mcp-for-beginners` or `deep-learning-d2l`.
 ## Hard rules
 1. No model API calls from scripts, no network calls, no keys. Never run `write-lessons-beat.mts`, `translate-*`,
    `generate-*`, or `make-syllabus.mts` without `--skeleton`. Do not read or edit `.env`.
-2. Lesson format and quality rules: `COURSE-BUILD.md` sections 0, 3, 4, 5 (and 7 for the genai-apps layout). `CLAUDE.md` sections 3-6 apply.
+2. Lesson format and quality rules: `COURSE-BUILD.md` sections 0, 3, 4, 5 . `CLAUDE.md` sections 3-6 apply.
 3. Work in `D:\Projects\learning-platform-AI` on `main`. Never push. Never commit `data/`.
 4. `npm run verify` must be green before every commit. Never narrow the command.
 5. Add only your own files to git (`git add <files>`, never `-A`). Other sessions have uncommitted work in the tree

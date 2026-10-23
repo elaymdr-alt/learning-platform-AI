@@ -36,9 +36,55 @@ interface Rule {
   readonly order?: readonly string[];
   /** Note for the writer: what the upstream course is and how code should be treated. */
   readonly note: string;
+  /** Source text one lesson is written from, and the most lessons one unit is cut into (defaults: 15000 and 6). */
+  readonly lessonChars?: number;
+  readonly maxLessons?: number;
 }
 
 const words = (slug: string): string => slug.replace(/\.md$/, '').replace(/[-_]+/g, ' ').replace(/^\d+[.\-\s]*/, '').trim();
+
+/** Sub-lesson folders of the big MCP modules, grouped into chapters (folders match by prefix). */
+const MCP_GROUPS: Readonly<Record<string, readonly { id: string; title: string; folders: readonly string[] }[]>> = {
+  '03': [
+    { id: 'a', title: 'Part 1: first server and client', folders: ['README', '01-', '02-'] },
+    { id: 'b', title: 'Part 2: LLM client, VS Code, stdio', folders: ['03-', '04-', '05-'] },
+    { id: 'c', title: 'Part 3: streaming, testing, deployment', folders: ['06-', '07-', '08-', '09-', '10-'] },
+    { id: 'd', title: 'Part 4: auth, hosts, inspector, sampling, apps', folders: ['11-', '12-', '13-', '14-', '15-'] },
+  ],
+  '05': [
+    { id: 'a', title: 'Part 1: adversarial agents, context, integration', folders: ['README', 'mcp-adversarial', 'mcp-contextengineering', 'mcp-foundry', 'mcp-integration'] },
+    { id: 'b', title: 'Part 2: multi-modality, OAuth, protocol, real-time search', folders: ['mcp-multi-modality', 'mcp-oauth2', 'mcp-protocol', 'mcp-realtimesearch'] },
+    { id: 'c', title: 'Part 3: streaming, roots, routing, sampling, scaling', folders: ['mcp-realtimestreaming', 'mcp-root', 'mcp-routing', 'mcp-sampling', 'mcp-scaling'] },
+    { id: 'd', title: 'Part 4: security', folders: ['mcp-security'] },
+    { id: 'e', title: 'Part 5: transport and web search', folders: ['mcp-transport', 'web-search'] },
+  ],
+  '11': [
+    { id: 'a', title: 'Part 1: introduction, architecture, security', folders: ['README', '00-', '01-', '02-'] },
+    { id: 'b', title: 'Part 2: setup, database, MCP server', folders: ['03-', '04-', '05-'] },
+    { id: 'c', title: 'Part 3: tools and semantic search', folders: ['06-', '07-'] },
+    { id: 'd', title: 'Part 4: testing, VS Code, deployment', folders: ['08-', '09-', '10-'] },
+    { id: 'e', title: 'Part 5: monitoring and best practices', folders: ['11-', '12-'] },
+  ],
+};
+
+/** The core path of Dive into Deep Learning, in teaching order. */
+const D2L_CHAPTERS: readonly string[] = [
+  'chapter_introduction',
+  'chapter_preliminaries',
+  'chapter_linear-regression',
+  'chapter_linear-classification',
+  'chapter_multilayer-perceptrons',
+  'chapter_builders-guide',
+  'chapter_convolutional-neural-networks',
+  'chapter_convolutional-modern',
+  'chapter_recurrent-neural-networks',
+  'chapter_recurrent-modern',
+  'chapter_attention-mechanisms-and-transformers',
+  'chapter_computer-vision',
+  'chapter_natural-language-processing-pretraining',
+  'chapter_natural-language-processing-applications',
+  'chapter_generative-adversarial-networks',
+];
 
 const RULES: Record<string, Rule> = {
   // MIT "The Missing Semester" 2026: one chapter per lecture, in the order the lectures were given.
@@ -113,19 +159,45 @@ const RULES: Record<string, Rule> = {
     },
     note: 'The passages are chapters of the official Rust book. Keep Rust code exactly; explain compiler errors the passages show and why the compiler rejects the code.',
   },
-  // Microsoft MCP for Beginners: chapter = numbered top folder; samples and solutions are left out (code, not teaching text).
+  // Microsoft MCP for Beginners: one chapter per numbered module; the three big modules (03, 05, 11) are cut into several
+  // chapters, each a run of their sub-lesson folders (about 60-110k characters), so no lesson has to be written from 40k+.
+  // Samples and solutions are left out (code, not teaching text).
   'mcp-for-beginners': {
     place: (path) => {
       const m = /^(\d\d)-([A-Za-z]+[A-Za-z-]*)\/(.+)\.md$/.exec(path);
       if (m === null || /\/(solution|samples?|src|translations)\//.test(path) || /\/(solution|samples?)\//.test(`/${m[3]}/`)) return null;
-      return { chapter: `m${m[1]}`, chapterTitle: words(m[2] as string), unit: `m${m[1]}`, unitTitle: words(m[2] as string) };
+      const module = m[1] as string;
+      // Community contributions and early-adopter stories are news and links, not something to learn from.
+      if (module === '06' || module === '07') return null;
+      const folder = (m[3] as string).split('/')[0] as string;
+      const group = MCP_GROUPS[module]?.find((g) => g.folders.some((f) => folder === f || folder.startsWith(f)));
+      if (group !== undefined) return { chapter: `m${module}${group.id}`, chapterTitle: `${words(m[2] as string)} ${group.title}`, unit: `m${module}${group.id}`, unitTitle: `${words(m[2] as string)} ${group.title}` };
+      return { chapter: `m${module}`, chapterTitle: words(m[2] as string), unit: `m${module}`, unitTitle: words(m[2] as string) };
     },
-    note: 'The passages are Microsoft MCP for Beginners modules (Model Context Protocol: concepts, security, building servers and clients in several languages). Keep code exactly and name the language of each snippet.',
+    note: 'The passages are Microsoft MCP for Beginners modules (Model Context Protocol: concepts, security, building servers and clients in several languages, hands-on labs). Keep code exactly and name the language of each snippet.',
+  },
+  // Dive into Deep Learning (d2l.ai): the core path of the book, one chapter per book chapter (appendices, installation, notation,
+  // preface and the specialised chapters are left out). A chapter is cut into up to 9 lessons of about 25k characters.
+  'deep-learning-d2l': {
+    lessonChars: 25_000,
+    maxLessons: 9,
+    order: D2L_CHAPTERS,
+    place: (path) => {
+      const m = /^(chapter_[a-z-]+)\/.+\.md$/.exec(path);
+      if (m === null || !D2L_CHAPTERS.includes(m[1] as string)) return null;
+      const title = words((m[1] as string).replace(/^chapter_/, ''));
+      return { chapter: m[1] as string, chapterTitle: title, unit: m[1] as string, unitTitle: title };
+    },
+    note: 'The passages are chapters of Dive into Deep Learning (d2l.ai): theory, math and PyTorch code. Keep code exactly (PyTorch) and explain what each block computes and why; formulas are given in words and in the original notation.',
   },
 };
 
 export function hasRule(course: string): boolean {
   return RULES[course] !== undefined;
+}
+
+export function lessonLimits(course: string): { chars: number; max: number } {
+  return { chars: RULES[course]?.lessonChars ?? 15_000, max: RULES[course]?.maxLessons ?? 6 };
 }
 
 export function courseNote(course: string): string {

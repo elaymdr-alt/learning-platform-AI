@@ -7,16 +7,15 @@
 | 3 | data-science | 6 | 26 | d95b6e9 | OK | passed | green |
 | 4 | kubernetes-hard-way | 5 | 5 | 35ab90b | OK | passed | green |
 | 5 | ai-for-beginners | 7 | 28 | a1f67d2 | OK | passed | green |
-| 6 | deep-rl | 13 | 33 | pending | OK | passed | green |
-| 7 | rust-book | 23 | 81 | pending | OK | passed | green |
+| 6 | deep-rl | 13 | 33 | 4b0e9d2 | OK | passed | green |
+| 7 | rust-book | 23 | 81 | a7bce06 | OK | passed | green |
+| 8 | mcp-for-beginners | 22 | 104 | | | | |
+| 9 | deep-learning-d2l | 15 | 81 | | | | |
 
-Not part of this batch: mcp-for-beginners, deep-learning-d2l.
 
 ## Where the current course stands
-`rust-book` is complete (23 chapters, 81 lessons, average 929 words, `check-lessons` OK, `validate` passed,
-`verify` green). It is on the foundations track with a soft edge after `programming-foundations-c7`.
-All seven courses of this batch are now written. Chapters may have up to 9 lessons for mirror courses
-(owner decision, commit `4ff1cb4`).
+`mcp-for-beginners` is next: no syllabus yet, 0 of 104 lessons. Then `deep-learning-d2l` (0 of 81). Both datasets and embeddings exist and are verified.
+Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
 
 ## Known debts
 - Lesson length (target 900): security-101 averages 645. A separate expansion pass is owed, after all courses are done.

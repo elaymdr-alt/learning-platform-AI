@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { loadLocalEnvFile } from '@lpa/platform';
 
-import { upstreamChapters, type Chunk } from './upstream.mjs';
+import { lessonLimits, upstreamChapters, type Chunk } from './upstream.mjs';
 
 loadLocalEnvFile();
 const KEYS = [process.env['BEATAPI_API_KEY'], process.env['BEATAPI_API_KEY_2'], process.env['BEATAPI_API_KEY_3']].filter((k): k is string => k !== undefined && k !== '');
@@ -29,13 +29,14 @@ if (!MODEL.endsWith('-free')) throw new Error(`refusing non-free model "${MODEL}
 const course = process.argv[2] ?? '';
 const out = join('data/academy', course, 'syllabus.json');
 /** Source text one lesson can be written from; a longer unit is cut into several lessons. */
-const MAX_CHARS_PER_LESSON = 15_000;
+const LIMITS = lessonLimits(course);
+const MAX_CHARS_PER_LESSON = LIMITS.chars;
 
 const chars = (chunks: readonly Chunk[]): number => chunks.reduce((n, c) => n + Math.min(c.text.length, 1800), 0);
 
-/** Cuts a unit's chunks into 1-6 contiguous parts of similar size. */
+/** Cuts a unit's chunks into contiguous parts (at most the course's limit) of similar size. */
 function parts(chunks: readonly Chunk[]): Chunk[][] {
-  const count = Math.min(6, Math.max(1, Math.ceil(chars(chunks) / MAX_CHARS_PER_LESSON)));
+  const count = Math.min(LIMITS.max, Math.max(1, Math.ceil(chars(chunks) / MAX_CHARS_PER_LESSON)));
   const target = chars(chunks) / count;
   const result: Chunk[][] = [];
   let current: Chunk[] = [];
