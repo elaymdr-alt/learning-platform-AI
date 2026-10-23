@@ -17,7 +17,7 @@ Not part of this batch: mcp-for-beginners, deep-learning-d2l.
 Committed: missing-semester, security-101, data-science, kubernetes-hard-way. `npm run verify` is green at `70934aa`.
 
 **In progress: ai-for-beginners** (syllabus 7 chapters / 28 lessons, titles and objectives filled). Lessons written so far:
-`c1-l1` .. `c3-l4` (chapters 1-3 complete) and `c4-l1`, `c4-l2`, `c4-l3` — 10 of 28 lessons. Nothing is committed for the course and there is **no catalog
+`c1-l1` .. `c3-l4` (chapters 1-3 complete) and `c4-l1`, `c4-l2`, `c4-l3`, `c4-l4` — 11 of 28 lessons. Nothing is committed for the course and there is **no catalog
 entry**, so the tree stays clean — the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`.
 
 Resume with:
