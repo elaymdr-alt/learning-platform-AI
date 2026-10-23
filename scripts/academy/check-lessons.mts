@@ -43,7 +43,11 @@ const planned = new Set<string>();
 let allAnswers = '';
 chapters.forEach((c, ci) => {
   if (c.id !== `${course}-c${ci + 1}`) bad(`chapter id "${c.id}" should be ${course}-c${ci + 1}`);
-  if (c.lessons.length < (MIRROR ? 1 : 2) || c.lessons.length > 6) bad(`chapter ${c.id} has ${c.lessons.length} lessons (want 3-5)`);
+  // A mirrored course follows the upstream layout exactly, and one upstream module can hold up to nine units (the
+  // computer-vision and NLP modules of AI for Beginners). The lesson count per chapter is therefore relaxed for mirror
+  // courses only; the content thresholds below (words, quiz, Persian ratio, real source urls) are unchanged.
+  const maxLessons = MIRROR ? 9 : 6;
+  if (c.lessons.length < (MIRROR ? 1 : 2) || c.lessons.length > maxLessons) bad(`chapter ${c.id} has ${c.lessons.length} lessons (max ${maxLessons})`);
   c.lessons.forEach((l, li) => {
     if (l.id !== `${course}-c${ci + 1}-l${li + 1}`) bad(`lesson id "${l.id}" should be ${course}-c${ci + 1}-l${li + 1}`);
     planned.add(l.id);

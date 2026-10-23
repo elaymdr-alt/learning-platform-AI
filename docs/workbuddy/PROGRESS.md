@@ -20,12 +20,12 @@ Committed: missing-semester, security-101, data-science, kubernetes-hard-way. `n
 `c1-l1`, `c2-l1`; remaining 26). Nothing is committed for it and there is **no catalog entry**, so the tree stays clean —
 the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`.
 
-**Blocker that needs the owner's decision before the lessons can pass the gate:** the upstream skeleton gives chapter 4
-(computer vision) **8 lessons** and chapter 5 (NLP) **9 lessons**, but `check-lessons` caps a chapter at 6
-(`chapter ai-for-beginners-c4 has 8 lessons (want 3-5)`). For data-science the owner chose to merge lessons instead of
-touching the gate; the same choice is needed here — merge c4 8→6 and c5 9→6 (losing two and three separate lessons), or
-allow mirrored courses up to 9 lessons per chapter in `check-lessons.mts`. Until that is decided, `check-lessons` cannot
-print OK for this course.
+**Blocker resolved by the owner (2026-10-23, 03:54):** the upstream skeleton gives chapter 4 (computer vision) **8 lessons**
+and chapter 5 (NLP) **9 lessons**, but `check-lessons` capped a chapter at 6. The owner chose to keep the upstream structure
+exactly and relax **only that dimension, only for mirror courses**: `check-lessons.mts` now allows up to **9 lessons per
+chapter for a mirrored course** (non-mirror courses keep 2-6). No content threshold changed — words per lesson, the quiz
+rules, the Persian ratio and "source url must exist in the dataset" are untouched, and no test was weakened. The change is
+its own commit so it can be reviewed in isolation.
 
 Resume with:
 
