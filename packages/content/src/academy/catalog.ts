@@ -205,4 +205,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'دوره‌ی ۲۴ درسی Microsoft: هوش مصنوعی نمادین، شبکه‌های عصبی، بینایی ماشین، پردازش زبان طبیعی و اخلاق.',
     sources: [{ repo: 'microsoft/AI-For-Beginners', paths: ['lessons'], license: 'MIT', web: gh('microsoft/AI-For-Beginners'), exclude: ['/translations/', '/sketchnotes/', '/X-Extras/', '/etc/'] }],
   },
+  {
+    id: 'deep-rl',
+    title: 'یادگیری تقویتی عمیق (Hugging Face Deep RL)',
+    summary: 'دوره‌ی Hugging Face: Q-learning، Deep Q، policy gradient، actor-critic، PPO و یادگیری چندعاملی.',
+    sources: [{ repo: 'huggingface/deep-rl-class', paths: ['units/en'], license: 'Apache-2.0', web: gh('huggingface/deep-rl-class', 'main') }],
+  },
 ];
