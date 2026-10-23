@@ -117,6 +117,9 @@ const STOPWORDS = new Set([
   'که', 'این', 'اینو', 'اون', 'آن', 'برای', 'چرا', 'چطور', 'چگونه', 'است', 'هست', 'با', 'در', 'از', 'را', 'و', 'یا',
   'چه', 'کدام', 'یک', 'می', 'شود', 'شه', 'کن', 'کنم', 'کنید', 'بده', 'بدهید', 'توضیح', 'بگو', 'بگویید', 'مثال',
   'بین', 'هم', 'تا', 'بر', 'اما', 'اگر', 'وقتی', 'یعنی', 'ساده', 'تر', 'چیست', 'چیه', 'دارد', 'داره', 'کرد', 'کردن',
+  // Time words: "امروز چه بخوانم؟" is a question for the mentor, not a keyword that names a course (it also matches
+  // "امروزی" inside lesson objectives). Keeping it here stops a greeting from resolving to a course.
+  'امروز', 'فردا', 'دیروز',
   'the', 'and', 'for', 'what', 'how', 'why', 'does', 'with', 'this', 'that', 'explain', 'give', 'example',
 ]);
 

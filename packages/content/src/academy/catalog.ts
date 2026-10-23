@@ -223,4 +223,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'دوره‌ی Microsoft: مفاهیم MCP، امنیت، ساخت سرور و کلاینت، پیاده‌سازی عملی و بهترین روش‌ها.',
     sources: [{ repo: 'microsoft/mcp-for-beginners', paths: ['0*', '1*'], license: 'MIT', web: gh('microsoft/mcp-for-beginners', 'main'), exclude: ['/translations/', '/translated_images/'] }],
   },
+  {
+    id: 'deep-learning-d2l',
+    title: 'یادگیری عمیق (Dive into Deep Learning)',
+    summary: 'دوره‌ی D2L: از تنسور و رگرسیون تا CNN، ترنسفورمر و GAN، با کد PyTorch و ریاضیات گام‌به‌گام.',
+    sources: [{ repo: 'd2l-ai/d2l-en', paths: ['chapter_*'], license: 'CC-BY-SA-4.0', web: gh('d2l-ai/d2l-en', 'master') }],
+  },
 ];
