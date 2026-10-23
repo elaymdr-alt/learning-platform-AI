@@ -26,7 +26,7 @@ import { findSilences, parseWav, planBoundaries, skipAnnouncement, slice, toMp3 
 function arg(name: string): string | undefined {
   return process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 }
-type BatchLesson = { id: string; chars: number; blocks: { id: string; chars: number }[] };
+type BatchLesson = { id: string; chars: number; blocks: { id: string; chars: number }[]; head?: string };
 let batchId = process.argv.slice(2).find((a) => !a.startsWith('--'));
 let lessons: BatchLesson[];
 const range = /^(\d+)-(\d+)$/.exec(arg('lessons') ?? '');
@@ -41,7 +41,7 @@ if (arg('course') !== undefined && range !== null) {
   lessons = all.slice(from - 1, to).map((lesson, i) => {
     const chunks = lessonSpeechChunks(lesson as never, 'fa');
     const text = chunks.map((chunk) => chunk.text).join('\n\n');
-    return { id: lesson.id, chars: `درس شماره ${from + i}.\n\n${text}`.length, blocks: chunks.map((c) => ({ id: c.id, chars: c.text.length })) };
+    return { id: lesson.id, chars: `درس شماره ${from + i}.\n\n${text}`.length, blocks: chunks.map((c) => ({ id: c.id, chars: c.text.length })), head: text.slice(0, 140) };
   });
   if (lessons.length !== to - from + 1) throw new Error(`the course has only ${all.length} lessons`);
 } else {
@@ -94,6 +94,32 @@ const cuts: number[] = []; // where each lesson after the first ends the previou
 const starts: number[] = []; // where each lesson's own speech begins (after "درس شماره N")
 const first = announcements.find((a) => a.start < 5);
 starts.push(first !== undefined ? afterAnnouncement(first.end) : skipAnnouncement(silences, 0));
+// Words Whisper heard around an expected boundary, to find a lesson title by similarity (spelling is rough, so trigrams).
+const norm3 = (t: string): Set<string> => {
+  const n = t.replace(/[^؀-ۿ]/g, '').replace(/[ً-ٟ‌]/g, '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک');
+  return new Set(Array.from({ length: Math.max(0, n.length - 2) }, (_, k) => n.slice(k, k + 3)));
+};
+function findByTitle(head: string | undefined, around: number): number | undefined {
+  if (head === undefined || !existsSync(python)) return undefined;
+  const out = execFileSync(python, [join('scripts', 'academy', 'find-announcements.py'), file, `${Math.max(0, around - 200)},${Math.min(total, around + 200)}`], {
+    env: { ...process.env, HF_HUB_OFFLINE: '1', PYTHONIOENCODING: 'utf-8', LPA_DEBUG: '1' },
+    maxBuffer: 64 * 1024 * 1024,
+    encoding: 'utf8',
+  });
+  const words = ((JSON.parse(out) as { debug_words: string[] | null }).debug_words ?? []).map((w) => {
+    const at = w.indexOf(':');
+    return { start: Number(w.slice(0, at)), text: w.slice(at + 1) };
+  });
+  const wanted = norm3(head.slice(0, 90));
+  let best: { start: number; score: number } | undefined;
+  for (let k = 0; k + 8 <= words.length; k += 1) {
+    const heard = norm3(words.slice(k, k + 12).map((w) => w.text).join(' '));
+    const score = [...heard].filter((g) => wanted.has(g)).length / Math.max(1, heard.size);
+    if (best === undefined || score > best.score) best = { start: (words[k] as { start: number }).start, score };
+  }
+  return best !== undefined && best.score >= 0.4 ? best.start : undefined;
+}
+
 const notes: string[] = [first === undefined ? '  first announcement NOT HEARD' : `  heard "${first.text}" at the start`];
 expected.forEach((e, i) => {
   const near = announcements
@@ -112,6 +138,16 @@ expected.forEach((e, i) => {
   }
   const hit = near[0];
   if (hit === undefined) {
+    // Whisper did not hear "درس شماره N" (or heard something else): find where the lesson's title is spoken instead.
+    const byTitle = findByTitle(batch.lessons[i + 1]?.head, e);
+    if (byTitle !== undefined) {
+      const before = silences.filter((s) => s.end <= byTitle - 0.3 && s.end >= byTitle - 3.5).pop();
+      const cut = before === undefined ? byTitle - 1.8 : (before.start + before.end) / 2;
+      cuts.push(cut);
+      starts.push(afterAnnouncement(cut + 1.0));
+      notes.push(`  announcement not heard; the lesson title was heard at ${(byTitle / 60).toFixed(2)} min (expected ${(e / 60).toFixed(1)}): cut before it`);
+      return;
+    }
     const fallback = pauseFallback[i] as { cut: number };
     cuts.push(fallback.cut);
     starts.push(skipAnnouncement(silences, fallback.cut));
