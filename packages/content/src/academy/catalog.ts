@@ -199,4 +199,10 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
     summary: 'راه‌اندازی دستی یک کلاستر Kubernetes، قدم به قدم: گواهی‌ها، etcd، control plane و worker.',
     sources: [{ repo: 'kelseyhightower/kubernetes-the-hard-way', paths: ['docs'], license: 'Apache-2.0', web: gh('kelseyhightower/kubernetes-the-hard-way', 'master') }],
   },
+  {
+    id: 'ai-for-beginners',
+    title: 'هوش مصنوعی برای مبتدیان (Microsoft)',
+    summary: 'دوره‌ی ۲۴ درسی Microsoft: هوش مصنوعی نمادین، شبکه‌های عصبی، بینایی ماشین، پردازش زبان طبیعی و اخلاق.',
+    sources: [{ repo: 'microsoft/AI-For-Beginners', paths: ['lessons'], license: 'MIT', web: gh('microsoft/AI-For-Beginners'), exclude: ['/translations/', '/sketchnotes/', '/X-Extras/', '/etc/'] }],
+  },
 ];

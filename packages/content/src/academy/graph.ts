@@ -66,6 +66,7 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'missing-semester', kind: 'soft', requires: all('programming-foundations-c2'), from_chapter: 1, reason: 'A terminal and a working environment are assumed from the first lecture; the foundations chapter on the professional setup makes the shell chapters quicker.' },
   { course: 'kubernetes-hard-way', kind: 'soft', requires: all('system-design-c1'), from_chapter: 1, reason: 'The labs assume the vocabulary of containers, orchestration and deployment that the system design course introduces first.' },
   { course: 'data-science', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 2, reason: 'From chapter 2 on, the lessons work with pandas and NumPy in Python: functions, built-in data structures and modules are assumed.' },
+  { course: 'ai-for-beginners', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 3, reason: 'The neural-network chapter onwards is written in Python (perceptron and framework code): functions, built-in data structures and imports are assumed, while the first two chapters stay conceptual.' },
   { course: 'api-security', kind: 'soft', requires: all('security-101-c1'), from_chapter: 1, reason: 'The API security course assumes the vocabulary of threats, risk, zero trust and shared responsibility that security-101 builds in its first chapter.' },
 ];
 
@@ -100,7 +101,7 @@ export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
   foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
   backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design', 'kubernetes-hard-way'],
-  ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ml-foundations', 'rag', 'ai-agents'],
+  ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'rag', 'ai-agents'],
   mobile: ['javascript', 'typescript', 'react', 'mobile', 'android-kotlin'],
 };
 

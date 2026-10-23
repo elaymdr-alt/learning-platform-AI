@@ -6,22 +6,19 @@
 | 2 | security-101 | 8 | 24 | 9677f38 | OK | passed | green |
 | 3 | data-science | 6 | 26 | d95b6e9 | OK | passed | green |
 | 4 | kubernetes-hard-way | 5 | 5 | 35ab90b | OK | passed | green |
-| 5 | ai-for-beginners | 7 | 28 | | | | |
+| 5 | ai-for-beginners | 7 | 28 | pending | OK | passed | green |
 | 6 | deep-rl | 13 | 33 | | | | |
 | 7 | rust-book | 23 | 81 | | | | |
 
 Not part of this batch: mcp-for-beginners, deep-learning-d2l.
 
 ## Where the current course stands
-`ai-for-beginners`: chapters 1-4 are written (15 of 28 lessons, no quality errors). Missing: chapter 5 (9 lessons),
-chapter 6 (3), chapter 7 (1). `npx tsx scripts/academy/check-lessons.mts ai-for-beginners` lists them.
-Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
-Six already-written lessons are under 700 words (`c3-l2`, `c3-l3`, `c3-l4`, `c4-l1`, `c4-l7`, `c4-l8`): expand them with the
-unused passage material before the course is committed.
+`ai-for-beginners` is complete (28 lessons, average 912 words, no quality errors). Next: `deep-rl` — no syllabus yet,
+0 of 33 lessons. Chapters may have up to 9 lessons for mirror courses (owner decision, commit `4ff1cb4`).
 
 ## Known debts
-- Lesson length (target 900): data-science averages 718 words (25 of 26 lessons 601-882); security-101 averages 645.
-  A separate expansion pass is owed for both, after all courses are done.
+- Lesson length (target 900): security-101 averages 645. A separate expansion pass is owed, after all courses are done.
+  data-science (718) and ai-for-beginners (912) were measured during this batch; ai-for-beginners has no lesson under 700.
 
 ## Decision pending from the owner
 `security-101` is built and catalogued but deliberately not on a track (`PENDING_PLACEMENT` in
