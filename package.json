@@ -32,7 +32,8 @@
     "audio:generate": "tsx scripts/academy/generate-audio.mts",
     "audio:status": "node scripts/academy/audio-status.mjs",
     "audio:batches": "tsx scripts/academy/export-batches.mts",
-    "audio:import": "tsx scripts/academy/import-batch.mts"
+    "audio:import": "tsx scripts/academy/import-batch.mts",
+    "audio:missing": "tsx scripts/academy/audio-missing.mts"
   },
   "dependencies": {
     "zod": "^4.6.5"
