@@ -18,7 +18,16 @@ Committed: missing-semester, security-101, data-science, kubernetes-hard-way. `n
 
 **In progress: ai-for-beginners** (syllabus 7 chapters / 28 lessons, titles and objectives filled; 2 lessons written:
 `c1-l1`, `c2-l1`; remaining 26). Nothing is committed for it and there is **no catalog entry**, so the tree stays clean —
-the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`. Resume with:
+the lesson files live only in the git-ignored `data/academy/ai-for-beginners/`.
+
+**Blocker that needs the owner's decision before the lessons can pass the gate:** the upstream skeleton gives chapter 4
+(computer vision) **8 lessons** and chapter 5 (NLP) **9 lessons**, but `check-lessons` caps a chapter at 6
+(`chapter ai-for-beginners-c4 has 8 lessons (want 3-5)`). For data-science the owner chose to merge lessons instead of
+touching the gate; the same choice is needed here — merge c4 8→6 and c5 9→6 (losing two and three separate lessons), or
+allow mirrored courses up to 9 lessons per chapter in `check-lessons.mts`. Until that is decided, `check-lessons` cannot
+print OK for this course.
+
+Resume with:
 
 ```
 npx tsx scripts/academy/check-lessons.mts ai-for-beginners   # lists the missing lesson files
