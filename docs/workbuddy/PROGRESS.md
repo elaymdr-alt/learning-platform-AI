@@ -12,14 +12,35 @@
 
 Not part of this batch: mcp-for-beginners, deep-learning-d2l.
 
-In progress (not committed, no catalog entry yet): **data-science** — syllabus filled (6 chapters, 26 lessons: the skeleton
-split chapter 1 into 7 lessons, which the gate rejects, so the owner chose to merge the two statistics lessons into
-c1-l6) and 16 lessons written: c1-l1 .. c1-l6, c2-l1 .. c2-l6, c3-l1 .. c3-l4. Remaining: c3-l5, c4-l1 .. c4-l4,
-c5-l1 .. c5-l4, c6-l1. Resume with `npx tsx scripts/academy/check-lessons.mts data-science` (its last lines list the
-missing lesson files).
+## State after the fourth course (2026-10-23, 03:35)
 
-Placement decision pending from the owner: `security-101` is built and catalogued but deliberately **not** on a track
-(`PENDING_PLACEMENT` in `packages/content/src/academy/graph.ts`), so the study order after `programming-foundations`
-is unchanged (`html-css`). When the owner decides its track, remove it from that set and add it to `TRACKS`; the tests
-that subtract it (`graph.test.ts`, `planner.test.ts`, `plan-service.test.ts`, `diagnostic-service.test.ts`) then need
-the same removal.
+Committed: missing-semester, security-101, data-science, kubernetes-hard-way. `npm run verify` is green at `70934aa`.
+
+**Not started: ai-for-beginners, deep-rl, rust-book.** The session ran out of working capacity after four courses; there is
+no error and nothing is half-written for them (no syllabus, no lessons, no catalog entries). To resume, start with
+`ai-for-beginners`:
+
+```
+npx tsx scripts/academy/make-syllabus.mts ai-for-beginners --skeleton
+npx tsx scripts/academy/show-lesson-sources.mts ai-for-beginners <lesson-id>   # per lesson
+npx tsx scripts/academy/check-lessons.mts ai-for-beginners
+```
+
+then `build-course`, `validate`, the catalog entry from `data/pending/catalog-new-courses.patch`, `TRACKS.ai` + a hard
+edge on `python-c2..c4` from chapter 3 (per the task file), `npm run verify`, commit.
+
+### Lesson length notes (the 900-word target)
+
+- data-science: average 718 words, 25 of 26 lessons are 601-882. The sources are mostly 3-8 KB, so this is a real gap, not
+  a "short source" exception; a separate expansion pass is still owed.
+- kubernetes-hard-way: average 877, min 731, max 1121. Two lessons are under 900 because the labs they cover are short
+  command lists (the smoke test + cleanup chapter, and the etcd/control-plane chapter whose labs are mostly file copies);
+  the four labs were still covered in full.
+
+### Placement decision pending from the owner
+
+`security-101` is built and catalogued but deliberately **not** on a track (`PENDING_PLACEMENT` in
+`packages/content/src/academy/graph.ts`), so the study order after `programming-foundations` is unchanged (`html-css`).
+When the owner decides its track, remove it from that set and add it to `TRACKS`; the tests that subtract it
+(`graph.test.ts`, `planner.test.ts`, `plan-service.test.ts`, `diagnostic-service.test.ts`) then need the same removal.
+
