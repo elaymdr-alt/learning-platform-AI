@@ -5,6 +5,9 @@
  *   npm run audio:import -- git-01 --file=C:\x\a.wav  reads another file
  *   npm run audio:import -- git-01 --dry              only shows where it would cut
  *   npm run audio:import -- git-01 --force            cuts even when a boundary is not clear-cut
+ *   npm run audio:import -- --course=git --lessons=3-7 --file=<recording.wav>
+ *                                                     a recording of lessons 3 to 7 of a course (numbered from 1 in
+ *                                                     course order), for text you pasted in your own grouping
  *
  * Each lesson is stored like an uploaded recording (data/audio/<lesson>/), so the lesson page plays it at once.
  * The cut points come from the pauses and the sizes of the lessons; always listen to the first seconds of a lesson or
@@ -13,20 +16,40 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { ACADEMY_COURSES } from '../../packages/content/src/index.js';
+import { lessonSpeechChunks } from '../../apps/web/src/lib/speech.js';
 import { saveUploadedNarration } from '../../apps/api/src/academy/audio.js';
 import { findSilences, parseWav, planBoundaries, skipAnnouncement, slice, toMp3 } from '../../apps/api/src/academy/audio-split.js';
 
 function arg(name: string): string | undefined {
   return process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 }
-const batchId = process.argv.slice(2).find((a) => !a.startsWith('--'));
-if (batchId === undefined) throw new Error('say which batch: npm run audio:import -- <batch-id>   (ids are in data/voice-text/index.json)');
-
-const index = JSON.parse(readFileSync(process.env['LPA_VOICE_INDEX'] ?? join('data', 'voice-text', 'index.json'), 'utf8')) as {
-  batches: { id: string; lessons: { id: string; chars: number; blocks: { id: string; chars: number }[] }[] }[];
-};
-const batch = index.batches.find((b) => b.id === batchId);
-if (batch === undefined) throw new Error(`no batch "${batchId}" in data/voice-text/index.json`);
+type BatchLesson = { id: string; chars: number; blocks: { id: string; chars: number }[] };
+let batchId = process.argv.slice(2).find((a) => !a.startsWith('--'));
+let lessons: BatchLesson[];
+const range = /^(\d+)-(\d+)$/.exec(arg('lessons') ?? '');
+if (arg('course') !== undefined && range !== null) {
+  // A recording of lessons a..b of a course, pasted from `export-course-text` (global numbers: "درس شماره 3." ...).
+  const course = ACADEMY_COURSES.find((c) => c.id === arg('course'));
+  if (course === undefined) throw new Error(`unknown course "${arg('course')}"`);
+  const all = course.chapters.flatMap((chapter) => chapter.lessons);
+  const from = Number(range[1]);
+  const to = Number(range[2]);
+  batchId = `${course.id}-${from}-${to}`;
+  lessons = all.slice(from - 1, to).map((lesson, i) => {
+    const chunks = lessonSpeechChunks(lesson as never, 'fa');
+    const text = chunks.map((chunk) => chunk.text).join('\n\n');
+    return { id: lesson.id, chars: `درس شماره ${from + i}.\n\n${text}`.length, blocks: chunks.map((c) => ({ id: c.id, chars: c.text.length })) };
+  });
+  if (lessons.length !== to - from + 1) throw new Error(`the course has only ${all.length} lessons`);
+} else {
+  if (batchId === undefined) throw new Error('say which batch: npm run audio:import -- <batch-id>   (ids are in data/voice-text/index.json)');
+  const index = JSON.parse(readFileSync(process.env['LPA_VOICE_INDEX'] ?? join('data', 'voice-text', 'index.json'), 'utf8')) as { batches: { id: string; lessons: BatchLesson[] }[] };
+  const found = index.batches.find((b) => b.id === batchId);
+  if (found === undefined) throw new Error(`no batch "${batchId}" in data/voice-text/index.json`);
+  lessons = found.lessons;
+}
+const batch = { id: batchId as string, lessons };
 
 const file = arg('file') ?? join('data', 'voice-in', `${batchId}.wav`);
 if (!existsSync(file)) throw new Error(`recording not found: ${file}`);
