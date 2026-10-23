@@ -404,6 +404,9 @@ export const fa: Messages = {
   'audio.resume': 'ادامه',
   'audio.stop': 'توقف',
   'audio.speed': 'سرعت',
+  'audio.back10': 'ده ثانیه عقب',
+  'audio.forward10': 'ده ثانیه جلو',
+  'audio.position': 'موقعیت پخش',
   'audio.noVoice': 'صدای فارسی روی این دستگاه پیدا نشد. خواندن کار می‌کند، ولی تلفظ درست نخواهد بود.',
   // صدای ساخته‌شده‌ی خودم (components/LessonAudioTools.tsx)
   'audio.tools.hint': 'متن درس را کپی کن، در Google AI Studio صدایش را بساز و فایل را اینجا بارگذاری کن.',

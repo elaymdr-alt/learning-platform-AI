@@ -1,3 +1,5 @@
+import { ClockClockwiseIcon } from '@phosphor-icons/react/ClockClockwise';
+import { ClockCounterClockwiseIcon } from '@phosphor-icons/react/ClockCounterClockwise';
 import { PauseIcon } from '@phosphor-icons/react/Pause';
 import { PlayIcon } from '@phosphor-icons/react/Play';
 import { StopIcon } from '@phosphor-icons/react/Stop';
@@ -6,6 +8,14 @@ import { Button } from './Button.js';
 import { Card } from './Card.js';
 import { useI18n } from '../lib/i18n/index.js';
 import { SPEECH_RATES, type Speech, type SpeechRate } from '../lib/speech.js';
+
+/** 0:42 or 12:05, for the playback position. */
+const clock = (seconds: number): string => {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
+
+const SKIP_SECONDS = 10;
 
 /**
  * The "read this lesson to me" bar: play / pause / stop and a speed picker.
@@ -50,6 +60,31 @@ export function LessonAudio({ speech }: { readonly speech: Speech }): React.JSX.
           </select>
         </label>
       </div>
+      {speech.seek === undefined || speech.status === 'idle' ? null : (
+        // A media player reads left to right whatever the page language: the start of the recording is on the left.
+        <div dir="ltr" className="flex items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={() => speech.seek?.skip(-SKIP_SECONDS)} aria-label={t('audio.back10')}>
+            <ClockCounterClockwiseIcon size={18} aria-hidden="true" />
+          </Button>
+          <input
+            type="range"
+            min={0}
+            max={Math.max(1, Math.round(speech.seek.duration))}
+            step={1}
+            value={Math.min(Math.round(speech.seek.position), Math.max(1, Math.round(speech.seek.duration)))}
+            disabled={speech.seek.duration <= 0}
+            onChange={(event) => speech.seek?.seekTo(Number(event.target.value))}
+            aria-label={t('audio.position')}
+            className="h-2 min-w-0 flex-1 cursor-pointer accent-accent"
+          />
+          <Button size="sm" variant="ghost" onClick={() => speech.seek?.skip(SKIP_SECONDS)} aria-label={t('audio.forward10')}>
+            <ClockClockwiseIcon size={18} aria-hidden="true" />
+          </Button>
+          <span className="w-24 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
+            {clock(speech.seek.position)} / {clock(speech.seek.duration)}
+          </span>
+        </div>
+      )}
       {speech.hasPersianVoice ? null : <p className="text-xs leading-relaxed text-muted-foreground">{t('audio.noVoice')}</p>}
     </Card>
   );

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, apiFetch, apiFetchBlob, apiUploadFile } from './api-client.js';
-import type { SpeechChunk, SpeechRate, SpeechStatus } from './speech.js';
+import type { SpeechChunk, SpeechRate, SpeechSeek, SpeechStatus } from './speech.js';
 import { readStoredRate, storeRate, type Speech } from './speech.js';
 import { getSavedNarration, saveNarration } from './narration-cache.js';
 import { currentLearnerId } from './queries.js';
@@ -86,6 +86,8 @@ export function useRecordedAudio(lessonId: string | undefined): Speech | null {
   const [status, setStatus] = useState<SpeechStatus>('idle');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [rate, setRateState] = useState<SpeechRate>(readStoredRate);
+  const [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const urls = useRef(new Map<number, string>());
   const indexRef = useRef(0);
@@ -123,6 +125,8 @@ export function useRecordedAudio(lessonId: string | undefined): Speech | null {
     urls.current.clear();
     setStatus('idle');
     setSpeakingId(null);
+    setPosition(0);
+    setDuration(0);
   }, []);
 
   const playSegment = useCallback(
@@ -151,8 +155,15 @@ export function useRecordedAudio(lessonId: string | undefined): Speech | null {
       element.src = url;
       element.playbackRate = rateRef.current;
       element.ontimeupdate = (): void => {
-        if (runRef.current === run && element.duration > 0) setSpeakingId(blockAt(segment, element.currentTime / element.duration));
+        if (runRef.current !== run) return;
+        setPosition(element.currentTime);
+        if (element.duration > 0) setSpeakingId(blockAt(segment, element.currentTime / element.duration));
       };
+      element.onloadedmetadata = (): void => {
+        if (runRef.current === run && Number.isFinite(element.duration)) setDuration(element.duration);
+      };
+      setPosition(0);
+      setDuration(segment.seconds > 0 ? segment.seconds : 0);
       element.onended = (): void => {
         if (runRef.current === run) void playSegment(index + 1);
       };
@@ -170,9 +181,41 @@ export function useRecordedAudio(lessonId: string | undefined): Speech | null {
 
   if (manifest === null || !Array.isArray(manifest.segments) || manifest.segments.length === 0) return null;
 
+  const seek: SpeechSeek = {
+    position,
+    duration,
+    seekTo: (seconds) => {
+      const element = audioRef.current;
+      if (element === null) return;
+      const end = Number.isFinite(element.duration) && element.duration > 0 ? element.duration : seconds;
+      element.currentTime = Math.min(Math.max(0, seconds), end);
+      setPosition(element.currentTime);
+    },
+    skip: (seconds) => {
+      const element = audioRef.current;
+      if (element === null) return;
+      const target = element.currentTime + seconds;
+      const length = Number.isFinite(element.duration) ? element.duration : 0;
+      if (target < 0 && indexRef.current > 0) {
+        // Back past the start of this part: the end of the part before it (or its start when its length is not known).
+        const previous = manifest.segments[indexRef.current - 1];
+        void playSegment(indexRef.current - 1).then(() => {
+          const again = audioRef.current;
+          if (again !== null && previous !== undefined && previous.seconds > 0) again.currentTime = Math.max(0, previous.seconds + target);
+        });
+      } else if (length > 0 && target >= length && indexRef.current + 1 < manifest.segments.length) {
+        void playSegment(indexRef.current + 1);
+      } else {
+        element.currentTime = Math.min(Math.max(0, target), length > 0 ? length : target);
+        setPosition(element.currentTime);
+      }
+    },
+  };
+
   return {
     supported: true,
     hasPersianVoice: true,
+    seek,
     status,
     speakingId,
     rate,

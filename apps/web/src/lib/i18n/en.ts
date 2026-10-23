@@ -407,6 +407,9 @@ export const en = {
   'audio.resume': 'Resume',
   'audio.stop': 'Stop',
   'audio.speed': 'Speed',
+  'audio.back10': '10 seconds back',
+  'audio.forward10': '10 seconds forward',
+  'audio.position': 'Playback position',
   'audio.noVoice': 'No Persian voice was found on this device. Reading still works, but the pronunciation will be wrong.',
   // The owner's own recording (components/LessonAudioTools.tsx).
   'audio.tools.hint': 'Copy the lesson text, make the voice in Google AI Studio, then upload the file here.',

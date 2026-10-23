@@ -38,6 +38,9 @@ function Harness(): React.JSX.Element {
       <output data-testid="has">{speech === null ? 'none' : 'recorded'}</output>
       <button onClick={() => speech?.toggle()}>play</button>
       <output data-testid="speaking">{speech?.speakingId ?? '-'}</output>
+      <button onClick={() => speech?.seek?.skip(10)}>forward</button>
+      <button onClick={() => speech?.seek?.skip(-10)}>back</button>
+      <button onClick={() => speech?.seek?.seekTo(250)}>jump</button>
     </>
   );
 }
@@ -82,5 +85,22 @@ describe('useRecordedAudio', () => {
     await waitFor(() => expect(FakeAudio.instances[0]?.play).toHaveBeenCalled());
     expect(FakeAudio.instances[0]?.src).toBe('blob:x');
     expect(screen.getByTestId('speaking')).toHaveTextContent('intro');
+  });
+  it('skips and jumps inside the recording and never goes below zero or past the end', async () => {
+    fetchJson.mockResolvedValue({ lesson_id: 'git-c1-l1', segments: [segment] });
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    renderHarness();
+    await waitFor(() => expect(screen.getByTestId('has')).toHaveTextContent('recorded'));
+    await userEvent.click(screen.getByText('play'));
+    await waitFor(() => expect(FakeAudio.instances[0]?.play).toHaveBeenCalled());
+    const audio = FakeAudio.instances[0] as FakeAudio;
+    audio.currentTime = 4;
+    await userEvent.click(screen.getByText('forward'));
+    expect(audio.currentTime).toBe(10); // the recording is 10 s long: 14 is clamped to the end
+    await userEvent.click(screen.getByText('back'));
+    expect(audio.currentTime).toBe(0);
+    await userEvent.click(screen.getByText('jump'));
+    expect(audio.currentTime).toBe(10);
   });
 });

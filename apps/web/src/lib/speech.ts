@@ -121,6 +121,17 @@ export interface Speech {
   /** Play from the start when idle, pause while speaking, resume while paused. */
   readonly toggle: () => void;
   readonly stop: () => void;
+  /** Only a recording can be moved around; the device voice has no position, so it leaves this out. */
+  readonly seek?: SpeechSeek;
+}
+
+export interface SpeechSeek {
+  /** Seconds played of the current recording, and its length (0 until the browser knows it). */
+  readonly position: number;
+  readonly duration: number;
+  readonly seekTo: (seconds: number) => void;
+  /** Moves back (negative) or forward by some seconds; past either end it goes to the neighbouring part. */
+  readonly skip: (seconds: number) => void;
 }
 
 export function useSpeech(chunks: readonly SpeechChunk[]): Speech {
