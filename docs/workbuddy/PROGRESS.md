@@ -64,8 +64,10 @@ resolves every link through `academySkillById`, built from `ACADEMY_COURSES`. A 
 the course module is committed, so live labs would turn `verify` red for the parallel session writing the lessons.
 
 How the dormant labs are checked: `npx tsx tmp/check-gap-labs.mts` reads `ALL_GAP_LABS_A` (which `check-exercises` cannot
-see), runs every solution against its tests and every starter against them, and asserts one link per lab. `tmp/` is
-git-ignored. Python stdlib only; TypeScript on Node with types stripped; one HTML lab checked as text.
+see), runs every solution against its tests and every starter against them, and asserts one link per lab; `npx tsx
+tmp/check-links-against-syllabus.mts` proves every link's chapter id exists in `data/academy/<course>/syllabus.json` and
+agrees with the lab's course (36 labs, 36 links, 27 chapters). `tmp/` is git-ignored. Python stdlib only; TypeScript on
+Node with types stripped; one HTML lab checked as text.
 
 Unblock: when `content(academy): <course> ...` lands, the labs activate on the next build; then `check-exercises` covers
 them as part of the live bank. Course budgets of the brief are met: 5, 10, 9 and 12 labs.
