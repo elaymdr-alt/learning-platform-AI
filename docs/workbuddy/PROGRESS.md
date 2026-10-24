@@ -90,6 +90,13 @@ Labs whose chapters have no written lessons yet still rest on the chapter titles
 fullstack c8-c12 (c8 hooks, c11 pagination are the newest two). They should be re-read when the text exists — the same
 way the smol labs were corrected today.
 
+Quality pass on the 45 labs (`tmp/audit-labs.mts`, `tmp/starter-strength.mts`): every lab has at least two tests and two
+hints, an identifier in its description, a unique id and title; the bank covers levels 1-4 and every course has at least
+two levels (smol and web-dev top out at 3 because their chapters carry no level-4 material — the level was not inflated to
+fit a rule). Four labs had a test a do-nothing starter already passed (`dataset-split` key spread, `router` invalid path,
+`promise-pipeline` success case, `reducer` unknown action); those tests now also require the real behaviour, so **every
+starter fails all three of its tests** and every solution passes all three (18c88a2).
+
 Activation safety (two checks, both done): no test hardcodes the size of the exercise bank (`coach.test.ts` uses
 `EXERCISES.length`, the rest iterate), and the dormancy filter now requires **the chapter** as well as the course
 (`GAP_LABS_A` and `LAB_LINKS_A` use the same predicate, so `EXERCISES` and the links cannot disagree). If a built course
