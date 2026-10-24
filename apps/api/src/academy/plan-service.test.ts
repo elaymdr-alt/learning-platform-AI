@@ -78,7 +78,7 @@ describe('plan and roadmap', () => {
     // chapter 3, deep-rl hard from chapter 1, prompting and ML softly or hard), then the application course, RAG and agents.
     // mcp-for-beginners (soft on python-c2 from chapter 1) sits with the other Python-dependent AI courses.
     // deep-learning-d2l is hard on ml-foundations-c3 and python-c2 from chapter 2, so it lands after both.
-    expect(view.roadmap.order).toEqual(['python', 'ai-for-beginners', 'data-science', 'llm-prompting', 'mcp-for-beginners', 'ml-foundations', 'deep-learning-d2l', 'deep-rl', 'genai-apps', 'rag', 'ai-agents']);
+    expect(view.roadmap.order).toEqual(['python', 'ai-for-beginners', 'data-science', 'llm-prompting', 'mcp-for-beginners', 'ml-foundations', 'smol-course', 'deep-learning-d2l', 'deep-rl', 'genai-apps', 'rag', 'ai-agents']);
   });
 
   it('feeds back: reading a lesson and passing a lab changes the next plan', () => {

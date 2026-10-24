@@ -74,6 +74,7 @@ export const COURSE_EDGES: readonly CourseEdge[] = [
   { course: 'mcp-for-beginners', kind: 'soft', requires: all('python-c2'), from_chapter: 1, reason: 'The hands-on labs ship Python servers and clients (tool functions, decorators, async entry points), so the Python chapter on functions makes the code readable; the protocol lessons themselves start from zero.' },
   { course: 'deep-learning-d2l', kind: 'hard', requires: all('ml-foundations-c3', 'python-c2'), from_chapter: 2, reason: 'From the preliminaries on, every lesson is PyTorch code (tensors, autograd, training loops) around a model that is fitted to data: the ML foundations chapter on learning a model and the Python chapter on functions are assumed.' },
   { course: 'project-design', kind: 'soft', requires: all('programming-foundations-c7'), from_chapter: 1, reason: 'The course is tool-neutral: it teaches what to decide and how to write it down, and can be read by someone who has not built a system yet. The foundations chapter on data and logic only makes the code and configuration examples (C#, YAML, HTTP, SQL) quicker to read.' },
+  { course: 'smol-course', kind: 'hard', requires: all('python-c2', 'python-c3', 'python-c4'), from_chapter: 1, reason: "The labs and code of fine-tuning small models are Python: functions, data structures and modules are used from the first unit." },
 ];
 
 /**
@@ -107,7 +108,7 @@ export const TRACKS: Readonly<Record<Track, readonly string[]>> = {
   foundations: ['programming-foundations', 'missing-semester', 'git', 'python', 'javascript', 'dsa', 'algorithmic-thinking', 'rust-book'],
   frontend: ['html-css', 'javascript', 'typescript', 'react', 'ui-ux'],
   backend: ['python', 'sql', 'fastapi', 'nodejs', 'api-security', 'system-design', 'project-design', 'kubernetes-hard-way'],
-  ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'deep-rl', 'rag', 'ai-agents', 'mcp-for-beginners', 'deep-learning-d2l'],
+  ai: ['python', 'llm-prompting', 'genai-apps', 'data-science', 'ai-for-beginners', 'ml-foundations', 'deep-rl', 'rag', 'ai-agents', 'mcp-for-beginners', 'deep-learning-d2l', 'smol-course'],
   mobile: ['javascript', 'typescript', 'react', 'mobile', 'android-kotlin'],
 };
 

@@ -99,6 +99,7 @@ export const LEARNING_PATH: readonly PathStage[] = [
       { id: 'data-science', role: 'core', why: 'تحلیل و تصویرسازی داده با پایتون.' },
       { id: 'ml-foundations', role: 'core', why: 'مبانی یادگیری ماشین.' },
       { id: 'ai-for-beginners', role: 'optional', why: 'نگاه گسترده‌تر: شبکه‌های عصبی، بینایی ماشین و زبان.' },
+      { id: 'smol-course', role: 'optional', why: "دوره‌ی آموزش و تنظیم مدل‌های زبانی کوچک (Smol Course)" },
     ],
   },
   {

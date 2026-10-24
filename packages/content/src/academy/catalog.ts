@@ -319,4 +319,22 @@ export const ACADEMY_CATALOG: readonly AcademyCourse[] = [
       },
     ],
   },
+  {
+    id: "smol-course",
+    title: "آموزش و تنظیم مدل‌های زبانی کوچک (Smol Course)",
+    summary: "دوره‌ی Hugging Face: فاین‌تیون با دستور و ترجیح، ارزیابی، مدل‌های بینایی-زبان و بدون برچسب‌گذاری؛ با مدل‌های کوچک روی سخت‌افزار خودتان.",
+    sources: [
+      {
+        "repo": "huggingface/smol-course",
+        "paths": [
+          "units/en"
+        ],
+        "license": "Apache-2.0",
+        "web": "https://github.com/huggingface/smol-course/blob/main",
+        "exclude": [
+          "/images/"
+        ]
+      }
+    ],
+  },
 ];
