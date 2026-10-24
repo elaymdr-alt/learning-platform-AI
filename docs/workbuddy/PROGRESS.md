@@ -76,6 +76,15 @@ them as part of the live bank. Course budgets of the brief are met: 5, 10, 10 an
 are the ones whose lessons are not written yet (smol c1 is an introduction; langgraph c1, c3, c6; web-dev c3, c10;
 fullstack c8, c11), so their labs wait for the text that would ground them.
 
+Grounding re-check after the lessons landed: `smol-course` reached 10 of 10 lessons, so its five labs were read again
+against the final text. `lab-smol-course-loss-mask` (masking prompt tokens with `-100`) was **replaced** by
+`lab-smol-course-sft-dataset`: the lessons never teach label masking, they teach turning message rows into the single
+`text` column `SFTTrainer` needs and taking a 1000-row subset (c2-l5). The other labs were spot-checked against their
+chapters and every concept they use appears in the lesson text (web-dev c5 manifest/`sendMessage`/`onMessage`, c6
+collision/rectangles/spread/EventEmitter, c9 fetch/status/JSON; fullstack c4 status codes/Express/validation, c5
+Bearer/Authorization). The langgraph labs of c7-c10 rest on the chapter summaries for now, because those lessons are still
+being written; they should be re-read when the text exists.
+
 
 ## Split of `project-design` between WorkBuddy and Claude Code (2026-10-24)
 The split was planned as: Claude Code writes chapters **16-19** through 9router combo `G` (`data/tools/g-lesson.mts`,
