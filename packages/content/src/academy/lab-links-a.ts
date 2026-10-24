@@ -334,6 +334,15 @@ export const ALL_LAB_LINKS_A: readonly LabSkillLink[] = [
     confidence: 0.9,
     reason: 'Plans the pipeline steps and the deploy gate for main, the CI/CD pipeline lessons of part 11',
   },
+  {
+    exercise_id: 'lab-web-dev-resume-grid',
+    skill_id: 'web-dev-for-beginners-c8',
+    extra_skill_ids: [],
+    course: 'web-dev-for-beginners',
+    method: 'manual',
+    confidence: 0.9,
+    reason: 'Lays out the resume with CSS grid, a gradient and a mobile media query, the resume built in the code-editor chapter',
+  },
 ];
 
 /** Courses whose module exists (the course itself is written and committed). */

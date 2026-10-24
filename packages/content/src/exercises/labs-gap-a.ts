@@ -1635,6 +1635,42 @@ def pick_winner(result, margin=0.0):
     solution:
       "export function planPipeline(changed: string[], branch = 'feature') {\n  const set = new Set(changed);\n  const codeChanged = set.has('backend') || set.has('frontend');\n  const names = ['install', 'lint'];\n  if (codeChanged) names.push('test', 'build');\n  if (codeChanged && branch === 'main') names.push('deploy');\n  const steps = [];\n  let previous = null;\n  for (const name of names) {\n    steps.push({ name, needs: previous, cache: name === 'install' });\n    previous = name;\n  }\n  return steps;\n}\n",
   },
+  {
+    id: 'lab-web-dev-resume-grid',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 2,
+    language: 'html',
+    skill_id: 'skl_web-development-css',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: رزومه‌ی واکنش‌گرا با CSS Grid',
+    description:
+      'یک صفحه‌ی رزومه بسازید که در ویرایشگر مرورگری نوشته و منتشر می‌شود: `<!doctype html>` با `lang="fa"` و `dir="rtl"`؛ یک `<header>` با نام و یک `<main>` شامل دقیقاً یک `<h1>`، حداقل دو `<section>` که هر کدام `<h2>` دارند و یک `<ul>` با حداقل دو `<li>` برای مهارت‌ها. در `<style>` از `display: grid` با `grid-template-columns` استفاده کنید، یک `linear-gradient` برای سرصفحه بگذارید و با `@media (max-width: ...)` چیدمان را برای موبایل به یک ستون تبدیل کنید.',
+    concept:
+      'رزومه‌ی خوب همان چیزی است که کارفرما در ۱۰ ثانیه می‌بیند: ساختار معنایی برای خوانایی و موتور جست‌وجو، و گرید برای چیدمان دو ستونی که در موبایل یک ستون می‌شود. گرید به‌جای عرض‌های دستی، ستون‌ها را با یک خط تعریف می‌کند و مدیا کوئری همان تعریف را برای صفحه‌ی کوچک بازنویسی می‌کند — بدون تغییر HTML.',
+    starter:
+      '<!doctype html>\n<html>\n<head>\n  <title>رزومه</title>\n</head>\n<body>\n  <div class="name">نام من</div>\n  <div class="skills">HTML</div>\n</body>\n</html>\n',
+    tests: [
+      {
+        name: 'گرید و گرادیان',
+        code: 'assert.match(sol.html, /display:\\s*grid/i);\nassert.match(sol.html, /grid-template-columns/i);\nassert.match(sol.html, /linear-gradient\\(/i);',
+      },
+      {
+        name: 'واکنش‌گرایی با مدیا کوئری',
+        code: 'assert.match(sol.html, /@media[^{]*max-width/i);\nassert.match(sol.html, /grid-template-columns[^;]*1fr\\s*;/i);',
+      },
+      {
+        name: 'ساختار معنایی رزومه',
+        code: 'for (const tag of ["header", "main", "section", "h2", "ul", "li"]) assert.match(sol.html, new RegExp("<" + tag + "[\\\\s>]"), tag);\nassert.equal((sol.html.match(/<h1[\\s>]/gi) || []).length, 1);\nassert.ok((sol.html.match(/<li[\\s>]/gi) || []).length >= 2);\nassert.ok((sol.html.match(/<section[\\s>]/gi) || []).length >= 2);',
+      },
+    ],
+    hints: [
+      'در گرید دو ستونی: `grid-template-columns: 200px 1fr;` و در مدیا کوئری همان را `1fr` کنید.',
+      'برای سرصفحه: `background: linear-gradient(120deg, #1e3a8a, #2563eb);`.',
+    ],
+    solution:
+      '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>رزومه</title>\n  <style>\n    body { font-family: sans-serif; margin: 0; }\n    header { background: linear-gradient(120deg, #1e3a8a, #2563eb); color: #fff; padding: 24px; }\n    main { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 16px; }\n    @media (max-width: 600px) {\n      main { grid-template-columns: 1fr; }\n    }\n  </style>\n</head>\n<body>\n  <header>نام و نام خانوادگی — توسعه‌دهنده‌ی وب</header>\n  <main>\n    <section>\n      <h1>رزومه</h1>\n      <h2>مهارت‌ها</h2>\n      <ul>\n        <li>HTML و CSS</li>\n        <li>JavaScript</li>\n      </ul>\n    </section>\n    <section>\n      <h2>پروژه‌ها</h2>\n      <p>یک صفحه‌ی رزومه که در GitHub Pages منتشر شده است.</p>\n    </section>\n  </main>\n</body>\n</html>\n',
+  },
 ];
 
 /** Courses whose module exists (the course itself is written and committed). */
