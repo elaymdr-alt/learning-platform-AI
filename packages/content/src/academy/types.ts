@@ -24,6 +24,12 @@ export interface AcademyLesson {
   readonly pro_tip: string;
   readonly sources: readonly { readonly title: string; readonly url: string }[];
   readonly quiz: readonly LessonQuiz[];
+  // optional new fields per Task 3
+  readonly worked_examples?: readonly { title: string; body: string; code?: { language: string; code: string } }[];
+  readonly try_it?: readonly { prompt: string; answer: string }[];
+  readonly recap?: string;
+  readonly next?: string;
+  readonly concepts?: readonly string[];
 }
 
 export interface AcademyChapter {
