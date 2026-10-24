@@ -51,39 +51,39 @@ export const ALL_GAP_LABS_A: readonly Exercise[] = [
       "def format_chat(messages, add_generation_prompt=False):\n    if not messages:\n        raise ValueError('empty conversation')\n    parts = []\n    for message in messages:\n        role = message.get('role')\n        content = message.get('content')\n        if role not in ('system', 'user', 'assistant'):\n            raise ValueError('bad role: ' + str(role))\n        if not isinstance(content, str) or not content.strip():\n            raise ValueError('empty content')\n        parts.append('<|im_start|>' + role + '\\n' + content.strip() + '<|im_end|>\\n')\n    if add_generation_prompt:\n        parts.append('<|im_start|>assistant\\n')\n    return ''.join(parts)\n",
   },
   {
-    id: 'lab-smol-course-loss-mask',
+    id: 'lab-smol-course-sft-dataset',
     track: 'lab',
     course: 'smol-course',
     level: 3,
     skill_id: 'skl_llm-training-stages',
     domain_slug: 'llm',
-    title: 'آزمایشگاه: ماسک کردن توکن‌های پرامپت در آموزش SFT',
+    title: 'آزمایشگاه: ساختن دیتاست متنی برای SFTTrainer',
     description:
-      'تابع `build_sft_example(prompt_ids, answer_ids, eos_id=2)` را بنویسید که نمونه‌ی آموزش را بسازد: `input_ids` برابر پرامپت + پاسخ + توکن پایان است، و `labels` همان است با این تفاوت که همه‌ی توکن‌های پرامپت با `IGNORE` (یعنی `-100`) جایگزین شده‌اند. تابع `masked_ratio(labels)` نسبت توکن‌های ماسک‌شده به کل را برگرداند و برای لیست خالی صفر بدهد. اگر یکی از دو لیست خالی باشد `ValueError` بدهید.',
+      '`SFTTrainer` فقط یک ستون می‌خواهد: `text`. تابع `build_sft_rows(rows, format_messages, limit=1000)` را بنویسید که روی ردیف‌های خام (`instruction` و `response`) بچرخد، هر ردیف را با `format_messages(row)` به متن قالب‌شده تبدیل کند و فقط `{"text": ...}` را نگه دارد؛ بقیه‌ی ستون‌ها حذف شوند. ردیفی که `format_messages` رویش خطا بدهد یا متن خالی/غیررشته‌ای تولید کند دور ریخته شود، و بعد از `limit` ردیف کار متوقف شود. `column_names(rows)` هم فهرست مرتب نام ستون‌ها را بدهد.',
     concept:
-      'مدل باید فقط تولید پاسخ را یاد بگیرد، نه بازتولید سؤال کاربر. چون تابع زیان روی همه‌ی توکن‌ها حساب می‌شود، بخش پرامپت با `-100` ماسک می‌شود و PyTorch آن را نادیده می‌گیرد؛ توکن EOS اما باید یاد گرفته شود، وگرنه مدل هیچ‌وقت تمام کردن را نمی‌آموزد.',
+      'آموزش با متن مسطح انجام می‌شود، نه با جفت سؤال‑پاسخ: مدل باید همان توالی‌ای را ببیند که در زمان تولید می‌بیند. برای همین قبل از آموزش، پیام‌ها به یک رشته تبدیل و بقیه‌ی ستون‌ها حذف می‌شوند. انتخاب زیرمجموعه (مثلاً ۱۰۰۰ نمونه) هم زمان و حافظه را کم می‌کند؛ ردیف‌های خراب باید همان‌جا کنار بروند، نه وسط آموزش.',
     starter:
-      "IGNORE = -100\n\ndef build_sft_example(prompt_ids, answer_ids, eos_id=2):\n    # input_ids و labels را بسازید\n    return {'input_ids': [], 'labels': []}\n\ndef masked_ratio(labels):\n    return 0.0\n",
+      "def build_sft_rows(rows, format_messages, limit=1000):\n    # فقط ستون text را نگه دارید\n    return list(rows)\n\ndef column_names(rows):\n    return []\n",
     tests: [
       {
-        name: 'پرامپت ماسک و پاسخ حفظ شود',
-        code: "ex = build_sft_example([5, 6, 7], [8, 9])\nassert ex['input_ids'] == [5, 6, 7, 8, 9, 2], ex\nassert ex['labels'] == [-100, -100, -100, 8, 9, 2], ex",
+        name: 'فقط ستون text می‌ماند',
+        code: "rows = [{'instruction': 'دو به علاوه دو؟', 'response': 'چهار'}, {'instruction': 'سه به علاوه سه؟', 'response': 'شش'}]\ntemplate = lambda row: '<|im_start|>user\\n' + row['instruction'] + '<|im_end|>\\n<|im_start|>assistant\\n' + row['response'] + '<|im_end|>\\n'\nout = build_sft_rows(rows, template)\nassert len(out) == 2, out\nassert list(out[0].keys()) == ['text'], out[0]\nassert out[0]['text'].startswith('<|im_start|>user'), out[0]\nassert column_names(out) == ['text'], column_names(out)",
       },
       {
-        name: 'نسبت توکن‌های ماسک‌شده',
-        code: "assert masked_ratio([-100, -100, 8, 2]) == 0.5\nassert masked_ratio([8, 9]) == 0.0\nassert masked_ratio([]) == 0.0",
+        name: 'سقف تعداد نمونه',
+        code: "rows = [{'instruction': 'q' + str(i), 'response': 'a' + str(i)} for i in range(5)]\nout = build_sft_rows(rows, lambda row: row['instruction'] + ' -> ' + row['response'], limit=3)\nassert len(out) == 3, out\nassert out[2]['text'] == 'q2 -> a2', out",
       },
       {
-        name: 'ورودی خالی رد شود',
-        code: "for prompt, answer in (([], [1]), ([1], [])):\n    try:\n        build_sft_example(prompt, answer)\n        raise AssertionError('باید ValueError بدهد')\n    except ValueError:\n        pass",
+        name: 'ردیف خراب و متن خالی',
+        code: "def template(row):\n    if 'response' not in row:\n        raise KeyError('response')\n    return row['response']\nrows = [\n    {'instruction': 'a', 'response': 'خوب'},\n    {'instruction': 'b'},\n    {'instruction': 'c', 'response': '   '},\n    {'instruction': 'd', 'response': 'هم خوب'},\n]\nout = build_sft_rows(rows, template)\nassert [row['text'] for row in out] == ['خوب', 'هم خوب'], out",
       },
     ],
     hints: [
-      'طول labels باید دقیقاً برابر طول input_ids باشد؛ وگرنه زمان آموزش خطای شکل می‌گیرید.',
-      'لیست‌ها را کپی کنید (`list(...)`) تا تغییر labels روی input_ids اثر نگذارد.',
+      'هر ردیف را در try/except بگیرید؛ خطای یک ردیف نباید کل دیتاست را متوقف کند.',
+      'شرط توقف را در ابتدای حلقه بگذارید تا وقتی به limit رسیدید دیگر قالبی اجرا نشود.',
     ],
     solution:
-      "IGNORE = -100\n\ndef build_sft_example(prompt_ids, answer_ids, eos_id=2):\n    prompt = list(prompt_ids)\n    answer = list(answer_ids)\n    if not prompt or not answer:\n        raise ValueError('prompt and answer must be non-empty')\n    input_ids = prompt + answer + [eos_id]\n    labels = [IGNORE] * len(prompt) + answer + [eos_id]\n    return {'input_ids': input_ids, 'labels': labels}\n\ndef masked_ratio(labels):\n    if not labels:\n        return 0.0\n    return sum(1 for token in labels if token == IGNORE) / len(labels)\n",
+      "def build_sft_rows(rows, format_messages, limit=1000):\n    out = []\n    for row in rows:\n        if len(out) >= limit:\n            break\n        try:\n            text = format_messages(row)\n        except (KeyError, ValueError, TypeError):\n            continue\n        if not isinstance(text, str) or not text.strip():\n            continue\n        out.append({'text': text})\n    return out\n\ndef column_names(rows):\n    names = set()\n    for row in rows:\n        names.update(row.keys())\n    return sorted(names)\n",
   },
   {
     id: 'lab-smol-course-preference-pair',

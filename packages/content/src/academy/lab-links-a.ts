@@ -20,13 +20,13 @@ export const ALL_LAB_LINKS_A: readonly LabSkillLink[] = [
     reason: 'Builds the ChatML chat template with special tokens, exactly as the messages lesson of the fine-tuning unit teaches',
   },
   {
-    exercise_id: 'lab-smol-course-loss-mask',
+    exercise_id: 'lab-smol-course-sft-dataset',
     skill_id: 'smol-course-c2',
     extra_skill_ids: [],
     course: 'smol-course',
     method: 'manual',
     confidence: 0.9,
-    reason: 'Masks the prompt tokens with -100 so SFT trains on the answer only, as the training-configuration lesson shows',
+    reason: 'Turns message rows into the text-only dataset SFTTrainer expects, with the subset limit of the GSM8K lesson',
   },
   {
     exercise_id: 'lab-smol-course-preference-pair',
