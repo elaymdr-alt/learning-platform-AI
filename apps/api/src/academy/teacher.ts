@@ -120,6 +120,9 @@ const STOPWORDS = new Set([
   // Time words: "امروز چه بخوانم؟" is a question for the mentor, not a keyword that names a course (it also matches
   // "امروزی" inside lesson objectives). Keeping it here stops a greeting from resolving to a course.
   'امروز', 'فردا', 'دیروز',
+  // A bare greeting is not a keyword either. Without this, "سلام" matches "سلامت" (health) inside the objectives of
+  // the project-design lessons and a greeting would resolve to that course.
+  'سلام', 'درود',
   'the', 'and', 'for', 'what', 'how', 'why', 'does', 'with', 'this', 'that', 'explain', 'give', 'example',
 ]);
 

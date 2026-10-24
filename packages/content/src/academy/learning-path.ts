@@ -75,6 +75,7 @@ export const LEARNING_PATH: readonly PathStage[] = [
     goal: 'سیستم را طراحی، امن و مستقر می‌کنی.',
     courses: [
       { id: 'system-design', role: 'core', why: 'طراحی سیستم، Docker و استقرار.' },
+      { id: 'project-design', role: 'core', why: 'از نیازمندی تا سند معماری: اهداف و محدودیت‌ها، ADR، سبک‌ها و اصول، الگوهای ریزسرویس و تاب‌آوری، مستندسازی و بازبینی کد — همان چیزی که یک تصمیم مهندسی را قابل دفاع می‌کند.' },
       { id: 'security-101', role: 'core', why: 'مبانی امنیت سایبری برای هر توسعه‌دهنده.' },
       { id: 'kubernetes-hard-way', role: 'optional', why: 'درون Kubernetes را از پایه می‌فهمی؛ برای کسی که استقرار جدی می‌خواهد.' },
     ],

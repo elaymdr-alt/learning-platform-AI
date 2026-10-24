@@ -21,6 +21,7 @@ import { course as course_ml_foundations } from './ml-foundations.js';
 import { course as course_mobile } from './mobile.js';
 import { course as course_nodejs } from './nodejs.js';
 import { course as course_programming_foundations } from './programming-foundations.js';
+import { course as course_project_design } from './project-design.js';
 import { course as course_python } from './python.js';
 import { course as course_rag } from './rag.js';
 import { course as course_react } from './react.js';
@@ -32,4 +33,4 @@ import { course as course_typescript } from './typescript.js';
 import { course as course_ui_ux } from './ui-ux.js';
 
 /** Generated — do not edit by hand. */
-export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_ai_for_beginners, course_algorithmic_thinking, course_android_kotlin, course_api_security, course_data_science, course_deep_learning_d2l, course_deep_rl, course_dsa, course_fastapi, course_genai_apps, course_git, course_html_css, course_javascript, course_kubernetes_hard_way, course_llm_prompting, course_mcp_for_beginners, course_missing_semester, course_ml_foundations, course_mobile, course_nodejs, course_programming_foundations, course_python, course_rag, course_react, course_rust_book, course_security_101, course_sql, course_system_design, course_typescript, course_ui_ux];
+export const ACADEMY_COURSES: readonly AcademyCourseContent[] = [course_ai_agents, course_ai_for_beginners, course_algorithmic_thinking, course_android_kotlin, course_api_security, course_data_science, course_deep_learning_d2l, course_deep_rl, course_dsa, course_fastapi, course_genai_apps, course_git, course_html_css, course_javascript, course_kubernetes_hard_way, course_llm_prompting, course_mcp_for_beginners, course_missing_semester, course_ml_foundations, course_mobile, course_nodejs, course_programming_foundations, course_project_design, course_python, course_rag, course_react, course_rust_book, course_security_101, course_sql, course_system_design, course_typescript, course_ui_ux];

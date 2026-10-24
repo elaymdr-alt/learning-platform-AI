@@ -12,26 +12,23 @@
 | 8 | mcp-for-beginners | 22 | 104 | 02d75f1 | OK | passed | green |
 | 9 | deep-learning-d2l | 15 | 81 | 7d39d0d | OK | passed | green |
 | 10 | algorithmic-thinking | 13 | 101 | 03cd2b6 | OK | passed | green |
-| 11 | project-design | 19 | 103 | | | | |
+| 11 | project-design | 19 | 103 | (this commit) | OK | passed | green |
 
 
 ## Where the current course stands
-`algorithmic-thinking` is complete: 13 chapters, 101 lessons, `check-lessons` OK, `validate` passed, `verify` green
-(122 files, 880 tests). Average length is 1014 words of prose per lesson (1661 words counting code, quiz and the
-key-point blocks); no lesson is under 700. Registered in `catalog.ts` from `data/pending/extra-courses.json`, on the
-foundations track, with a hard edge on `dsa`'s first three chapters; it also sits in the `data-algorithms` stage of
-`LEARNING_PATH` as an optional course (without that entry `learning-path.test.ts` fails: a catalogued course that is
-on a track must appear in the path).
+`project-design` is complete: 19 chapters, 103 lessons, `check-lessons` OK, `validate` passed, `verify` green.
+Average length is 1104 words of prose per lesson, and every lesson is between 900 and 1200 (the six lessons written
+first were expanded from 614-818 words). Registered in `catalog.ts` from `data/pending/extra-courses.json` (seven
+sources), on the backend track after `system-design`, with a soft edge on `programming-foundations-c7`, and it sits in
+the `engineering` stage of `LEARNING_PATH` right after `system-design`.
 
-`project-design` is in progress: `data/academy/project-design/syllabus.json` is filled in (19 chapters, 103 lessons,
-Persian titles and objectives — the generated skeleton's `TODO-FA` markers are gone), and 6 of 103 lessons are written
-(`c1-l1`, `c2-l1`, `c2-l2`, `c3-l1`, `c4-l1`, `c4-l2`; prose average 690 words). `check-lessons project-design` therefore
-still reports the 97 missing lessons. Nothing is committed yet: the syllabus and lessons live in `data/`, which is
-git-ignored, and the course may only be committed once `check-lessons` is OK.
-To resume: `npx tsx scripts/academy/show-lesson-sources.mts project-design project-design-c<N>-l<M>` for the passages of
-one lesson (a small batch helper that prints several lessons at once is worth recreating), write the lesson, keep going
-chapter by chapter, then build, validate, register the catalog block from `data/pending/extra-courses.json` (backend
-track, soft edge after `programming-foundations-c7`), `npm run verify`, one commit.
+One test needed a fix that is not about counts: `resolveCourse('سلام')` in `apps/api/src/academy/teacher.ts` started to
+resolve to `project-design`, because the keyword pass matches substrings and «سلام» sits inside «سلامت» (health), which
+the monitoring lessons use in their objectives. `سلام` and `درود` are now in `STOPWORDS`, next to the existing
+greeting/time words, so a greeting still reaches the mentor instead of a course. No test was weakened.
+
+`algorithmic-thinking` (previous course): 13 chapters, 101 lessons, 1014 words of prose per lesson, foundations track,
+hard edge on `dsa`'s first three chapters, optional course in the `data-algorithms` stage.
 
 ## Known debts
 - Lesson length (target 900): security-101 averages 645. A separate expansion pass is owed, after all courses are done.
@@ -43,3 +40,10 @@ track, soft edge after `programming-foundations-c7`), `npm run verify`, one comm
 `security-101` is built and catalogued but deliberately not on a track (`PENDING_PLACEMENT` in
 `packages/content/src/academy/graph.ts`). When the owner decides its track, remove it from that set, add it to `TRACKS`, and
 remove the same subtraction from `graph.test.ts`, `planner.test.ts`, `plan-service.test.ts`, `diagnostic-service.test.ts`.
+
+## Split of `project-design` between WorkBuddy and Claude Code (2026-10-24)
+The split was planned as: Claude Code writes chapters **16-19** through 9router combo `G` (`data/tools/g-lesson.mts`,
+git-ignored), WorkBuddy chapters **12-15** and then stops. In the end the two runs overlapped: the `G` files of
+chapters 16-18 did not pass `check-lessons` (missing `key_points`/`pitfalls`/`pro_tip`, duplicated and fragment-bearing
+source urls) and chapter 19 arrived complete. WorkBuddy wrote all 97 remaining lessons, including a full rewrite of
+16-18, so the course is uniform and every lesson is 900-1200 words.
