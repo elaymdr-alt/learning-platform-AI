@@ -868,6 +868,335 @@ def pick_winner(result, margin=0.0):
     return 'tie'
 `,
   },
+  // ---------------------------------------------------------------------------------------------
+  // web-dev-for-beginners — semantic HTML, JavaScript basics, the typing game, the extension, the
+  // space game, the bank app, the router and the chat client. No browser: HTML is text, the rest
+  // is pure TypeScript that Node runs with the types stripped.
+  // ---------------------------------------------------------------------------------------------
+  {
+    id: 'lab-web-dev-first-page',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 1,
+    language: 'html',
+    skill_id: 'skl_web-development-html',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: اولین صفحه‌ی معنایی با فهرست و جدول',
+    description:
+      'یک صفحه‌ی کامل HTML بنویسید: `<!doctype html>` و `<html lang="fa" dir="rtl">`؛ یک `<header>` با `<nav>` شامل حداقل دو لینک؛ یک `<main>` با دقیقاً یک `<h1>` و یک `<figure>` که `<figcaption>` دارد؛ یک جدول با `<th>`؛ یک بخش پرسش‌های متداول با `<details>` و `<summary>`؛ و یک `<footer>`. ساختار صفحه را با `<div>` نسازید.',
+    concept:
+      'مرورگر و صفحه‌خوان از تگ‌ها می‌فهمند هر بخش چیست. `nav` می‌گوید این‌جا ناوبری است، `figure`+`figcaption` تصویر را به توضیحش می‌بندد، `th` سرستون جدول را از داده جدا می‌کند و `details` یک بخش بازشدنی بدون جاوااسکریپت می‌سازد. یک `h1` در هر صفحه، سلسله‌مراتب عنوان را سالم نگه می‌دارد.',
+    starter:
+      '<!doctype html>\n<html>\n<head>\n  <title>صفحه‌ی من</title>\n</head>\n<body>\n  <div class="header">منو</div>\n  <div class="content"><div class="title">خوش آمدید</div></div>\n</body>\n</html>\n',
+    tests: [
+      {
+        name: 'زبان، جهت و ساختار صفحه',
+        code: 'assert.match(sol.html, /<!doctype html>/i);\nassert.match(sol.html, /<html[^>]*lang="fa"[^>]*dir="rtl"/i);\nfor (const tag of ["header", "main", "footer"]) assert.match(sol.html, new RegExp("<" + tag + "[\\\\s>]"), tag);',
+      },
+      {
+        name: 'ناوبری و یک h1',
+        code: 'assert.match(sol.html, /<nav[\\s>]/i);\nassert.ok((sol.html.match(/<a\\s[^>]*href=/gi) || []).length >= 2, "two links");\nassert.equal((sol.html.match(/<h1[\\s>]/gi) || []).length, 1, "exactly one h1");',
+      },
+      {
+        name: 'تصویر با توضیح، جدول و بخش بازشدنی',
+        code: 'assert.match(sol.html, /<figure[\\s>]/i);\nassert.match(sol.html, /<figcaption[\\s>]/i);\nassert.match(sol.html, /<th[\\s>]/i);\nassert.match(sol.html, /<details[\\s>]/i);\nassert.match(sol.html, /<summary[\\s>]/i);',
+      },
+    ],
+    hints: [
+      'ترتیب طبیعی: header (با nav)، بعد main (با h1، figure، جدول)، بعد footer.',
+      'برای بخش پرسش‌ها: `<details><summary>سؤال</summary><p>پاسخ</p></details>`.',
+    ],
+    solution:
+      '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>اولین صفحه</title>\n</head>\n<body>\n  <header>\n    <nav>\n      <a href="/">خانه</a>\n      <a href="/lessons">درس‌ها</a>\n    </nav>\n  </header>\n  <main>\n    <h1>به دوره‌ی وب خوش آمدید</h1>\n    <figure>\n      <img src="hero.png" alt="نمای یک صفحه‌ی وب">\n      <figcaption>ساختار یک صفحه‌ی معنایی</figcaption>\n    </figure>\n    <table>\n      <tr><th>هفته</th><th>موضوع</th></tr>\n      <tr><td>۱</td><td>HTML</td></tr>\n    </table>\n    <details>\n      <summary>آیا به جاوااسکریپت نیاز دارم؟</summary>\n      <p>برای این درس نه، بعداً بله.</p>\n    </details>\n  </main>\n  <footer>ساخته‌شده در دوره‌ی وب</footer>\n</body>\n</html>\n',
+  },
+  {
+    id: 'lab-web-dev-decisions',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 1,
+    language: 'typescript',
+    skill_id: 'skl_web-development-javascript-basics',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: تصمیم‌گیری با if و else',
+    description:
+      'دو تابع export کنید. `classifyGrade(score)` نمره را به حرف تبدیل کند: ۹۰ و بالاتر `A`، ۸۰ و بالاتر `B`، ۷۰ و بالاتر `C`، ۶۰ و بالاتر `D`، بقیه `F`؛ هر مقدار بیرون بازه‌ی ۰ تا ۱۰۰ یا غیرعددی `invalid`. `priceWithDiscount(price, isMember)` قیمت را برگرداند و برای عضو باشگاه ۲۰ درصد تخفیف بدهد (گرد شده به دو رقم اعشار)؛ قیمت منفی خطا بدهد.',
+    concept:
+      'هر شرط در جاوااسکریپت به true/false تبدیل می‌شود و ترتیب بررسی مهم است: اگر اول `score >= 60` را بنویسید، نمره‌ی ۹۵ هم `D` می‌شود. ورودی نامعتبر را قبل از منطق اصلی رد کنید تا خروجی بی‌معنا (مثل `F` برای ۲۰۰) تولید نشود.',
+    starter:
+      "export function classifyGrade(score: number): string {\n  return 'A';\n}\n\nexport function priceWithDiscount(price: number, isMember: boolean): number {\n  return price;\n}\n",
+    tests: [
+      {
+        name: 'مرزهای نمره',
+        code: "assert.equal(sol.classifyGrade(95), 'A');\nassert.equal(sol.classifyGrade(90), 'A');\nassert.equal(sol.classifyGrade(85), 'B');\nassert.equal(sol.classifyGrade(72), 'C');\nassert.equal(sol.classifyGrade(61), 'D');\nassert.equal(sol.classifyGrade(59), 'F');",
+      },
+      {
+        name: 'ورودی نامعتبر',
+        code: "assert.equal(sol.classifyGrade(101), 'invalid');\nassert.equal(sol.classifyGrade(-1), 'invalid');\nassert.equal(sol.classifyGrade(Number.NaN), 'invalid');",
+      },
+      {
+        name: 'تخفیف عضو و قیمت منفی',
+        code: "assert.equal(sol.priceWithDiscount(100, true), 80);\nassert.equal(sol.priceWithDiscount(100, false), 100);\nassert.equal(sol.priceWithDiscount(49.99, true), 39.99);\nassert.throws(() => sol.priceWithDiscount(-5, true), /negative/);",
+      },
+    ],
+    hints: [
+      'از بالا به پایین بررسی کنید: اول ۹۰، بعد ۸۰، ... و در آخر F.',
+      'برای دو رقم اعشار: `Math.round(total * 100) / 100`.',
+    ],
+    solution:
+      "export function classifyGrade(score: number): string {\n  if (typeof score !== 'number' || Number.isNaN(score) || score < 0 || score > 100) return 'invalid';\n  if (score >= 90) return 'A';\n  if (score >= 80) return 'B';\n  if (score >= 70) return 'C';\n  if (score >= 60) return 'D';\n  return 'F';\n}\n\nexport function priceWithDiscount(price: number, isMember: boolean): number {\n  if (typeof price !== 'number' || price < 0) throw new Error('negative price');\n  const total = isMember ? price * 0.8 : price;\n  return Math.round(total * 100) / 100;\n}\n",
+  },
+  {
+    id: 'lab-web-dev-loops',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 2,
+    language: 'typescript',
+    skill_id: 'skl_web-development-javascript-basics',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: حلقه روی آرایه و رشته',
+    description:
+      'دو تابع export کنید. `sumEven(numbers)` جمع اعداد زوج آرایه را بدهد (آرایه‌ی خالی صفر). `longestWord(sentence)` بلندترین کلمه‌ی جمله را بدهد و برای رشته‌ی خالی رشته‌ی خالی برگرداند؛ اگر دو کلمه هم‌طول بودند، اولی برنده است.',
+    concept:
+      'حلقه قلب پردازش داده در فرانت‌اند است: لیست یادداشت‌ها، پیام‌ها، امتیازها. `for...of` روی آرایه و `for` روی ایندکس، هر دو ابزار روزمره‌اند؛ مهم این است که حالت اولیه (۰ برای جمع، رشته‌ی خالی برای بلندترین) درست انتخاب شود و حالت خالی هم جواب داشته باشد.',
+    starter:
+      'export function sumEven(numbers: number[]): number {\n  return 0;\n}\n\nexport function longestWord(sentence: string): string {\n  return \'\';\n}\n',
+    tests: [
+      {
+        name: 'جمع زوج‌ها',
+        code: 'assert.equal(sol.sumEven([1, 2, 3, 4]), 6);\nassert.equal(sol.sumEven([2, 4, 6]), 12);\nassert.equal(sol.sumEven([1, 3]), 0);\nassert.equal(sol.sumEven([]), 0);',
+      },
+      {
+        name: 'بلندترین کلمه',
+        code: "assert.equal(sol.longestWord('سلام دنیای وب'), 'دنیای');\nassert.equal(sol.longestWord('یک دو'), 'یک');\nassert.equal(sol.longestWord(''), '');",
+      },
+      {
+        name: 'فاصله‌های اضافی',
+        code: "assert.equal(sol.longestWord('  کوتاه   بلندتر  '), 'بلندتر');",
+      },
+    ],
+    hints: [
+      'برای جمع از یک متغیر `total` شروع‌شده با ۰ استفاده کنید.',
+      'در longestWord با `sentence.split(" ")` شروع کنید و کلمه‌های خالی را رد کنید.',
+    ],
+    solution:
+      "export function sumEven(numbers: number[]): number {\n  let total = 0;\n  for (const value of numbers) {\n    if (value % 2 === 0) total += value;\n  }\n  return total;\n}\n\nexport function longestWord(sentence: string): string {\n  let best = '';\n  for (const word of sentence.split(' ')) {\n    if (word.trim() === '') continue;\n    if (word.length > best.length) best = word;\n  }\n  return best;\n}\n",
+  },
+  {
+    id: 'lab-web-dev-typing-scorer',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_web-development-javascript-basics',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: امتیازدهی بازی تایپ',
+    description:
+      'تابع `scoreTyping(target, typed, seconds)` را بنویسید که نتیجه‌ی یک دور بازی تایپ را بدهد: `correctChars` تعداد نویسه‌هایی که در جای درست تایپ شده‌اند، `accuracy` نسبت آن‌ها به طول متن هدف (۰ برای متن خالی)، `wpm` سرعت تایپ به کلمه بر دقیقه (هر کلمه ۵ نویسه، گرد‌شده) و `passed` اگر دقت ۰.۹ یا بیشتر بود. اگر `seconds` صفر بود سرعت صفر است.',
+    concept:
+      'یک بازی، حالت را از رویدادها می‌سازد و امتیاز را از مقایسه‌ی ورودی با هدف. مقایسه باید نویسه‌به‌نویسه باشد، نه «شامل بودن»، وگرنه تایپ اشتباه هم امتیاز کامل می‌گیرد. سرعت بدون دقت بی‌معناست، پس هر دو اندازه‌گیری می‌شوند و آستانه‌ی قبولی روی دقت گذاشته می‌شود.',
+    starter:
+      'export function scoreTyping(target: string, typed: string, seconds: number) {\n  return { correctChars: 0, accuracy: 0, wpm: 0, passed: false };\n}\n',
+    tests: [
+      {
+        name: 'تایپ کامل و درست',
+        code: "const out = sol.scoreTyping('hello', 'hello', 60);\nassert.equal(out.correctChars, 5);\nassert.equal(out.accuracy, 1);\nassert.equal(out.passed, true);",
+      },
+      {
+        name: 'تایپ ناقص',
+        code: "const out = sol.scoreTyping('hello', 'helo', 30);\nassert.equal(out.correctChars, 3);\nassert.equal(out.accuracy, 0.6);\nassert.equal(out.passed, false);",
+      },
+      {
+        name: 'سرعت و حالت صفر',
+        code: "assert.equal(sol.scoreTyping('hello', 'hello', 30).wpm, 2);\nassert.equal(sol.scoreTyping('hello', 'hello', 0).wpm, 0);\nassert.equal(sol.scoreTyping('', '', 10).accuracy, 0);",
+      },
+    ],
+    hints: [
+      'تا `Math.min(target.length, typed.length)` مقایسه کنید تا از ایندکس بیرون نروید.',
+      'wpm = (نویسه ÷ ۵) ÷ (ثانیه ÷ ۶۰)، بعد `Math.round`.',
+    ],
+    solution:
+      'export function scoreTyping(target: string, typed: string, seconds: number) {\n  const limit = Math.min(target.length, typed.length);\n  let correct = 0;\n  for (let i = 0; i < limit; i += 1) {\n    if (target[i] === typed[i]) correct += 1;\n  }\n  const accuracy = target.length === 0 ? 0 : correct / target.length;\n  const wpm = seconds > 0 ? Math.round(typed.length / 5 / (seconds / 60)) : 0;\n  return { correctChars: correct, accuracy, wpm, passed: accuracy >= 0.9 };\n}\n',
+  },
+  {
+    id: 'lab-web-dev-extension-messaging',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_web-development-async-apis',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: پیام‌رسانی افزونه و اعتبارسنجی manifest',
+    description:
+      'دو تابع export کنید. `handleMessage(handlers, message)` پیام `{type, payload}` را به تابع هم‌نام در `handlers` بدهد و `{ok: true, data}` برگرداند؛ برای نوع ناشناخته `{ok: false, error: "unknown message"}` و اگر هندلر خطا داد `{ok: false, error: <پیام خطا>}`. `validateManifest(manifest)` فهرست مشکلات را بدهد: `manifest_version` باید ۳ باشد، `name` و `version` رشته‌ی غیرخالی باشند و حداقل یکی از `action` یا `background` وجود داشته باشد؛ manifest سالم لیست خالی بدهد.',
+    concept:
+      'بخش‌های یک افزونه با پیام حرف می‌زنند، نه با فراخوانی مستقیم؛ پس هر پیام باید یک قرارداد روشن داشته باشد و پیام ناشناخته نباید کل افزونه را بشکند. manifest هم قرارداد مرورگر با افزونه است: نسخه‌ی ۳، نام، نسخه و یک نقطه‌ی ورود. اعتبارسنجی زودهنگام، خطا را از مرحله‌ی نصب به مرحله‌ی توسعه می‌آورد.',
+    starter:
+      'export function handleMessage(handlers: Record<string, (payload: unknown) => unknown>, message: { type: string; payload?: unknown }) {\n  return { ok: false, error: \'not implemented\' };\n}\n\nexport function validateManifest(manifest: Record<string, unknown>): string[] {\n  return [];\n}\n',
+    tests: [
+      {
+        name: 'مسیریابی پیام',
+        code: "const handlers = { ping: () => 'pong', add: (p) => p.a + p.b };\nassert.deepEqual(sol.handleMessage(handlers, { type: 'ping' }), { ok: true, data: 'pong' });\nassert.deepEqual(sol.handleMessage(handlers, { type: 'add', payload: { a: 2, b: 3 } }), { ok: true, data: 5 });",
+      },
+      {
+        name: 'پیام ناشناخته و خطای هندلر',
+        code: "assert.deepEqual(sol.handleMessage({}, { type: 'nope' }), { ok: false, error: 'unknown message' });\nconst out = sol.handleMessage({ boom: () => { throw new Error('storage full'); } }, { type: 'boom' });\nassert.equal(out.ok, false);\nassert.match(String(out.error), /storage full/);",
+      },
+      {
+        name: 'اعتبارسنجی manifest',
+        code: "assert.deepEqual(sol.validateManifest({ manifest_version: 3, name: 'یادآور', version: '1.0.0', action: {} }), []);\nconst problems = sol.validateManifest({ manifest_version: 2, name: '', version: '1.0.0' });\nassert.ok(problems.length >= 2, JSON.stringify(problems));\nassert.ok(problems.some((p) => p.includes('manifest_version')));",
+      },
+    ],
+    hints: [
+      'هندلر را با `handlers[message.type]` بگیرید و با `typeof handler === "function"` بررسی کنید.',
+      'در validateManifest هر مشکل را به لیست اضافه کنید، نه اینکه در اولین مشکل متوقف شوید.',
+    ],
+    solution:
+      "export function handleMessage(handlers: Record<string, (payload: unknown) => unknown>, message: { type: string; payload?: unknown }) {\n  const handler = message && handlers[message.type];\n  if (typeof handler !== 'function') return { ok: false, error: 'unknown message' };\n  try {\n    return { ok: true, data: handler(message.payload) };\n  } catch (error) {\n    const text = error instanceof Error ? error.message : String(error);\n    return { ok: false, error: text };\n  }\n}\n\nexport function validateManifest(manifest: Record<string, unknown>): string[] {\n  if (manifest === null || typeof manifest !== 'object') return ['manifest is not an object'];\n  const problems: string[] = [];\n  if (manifest.manifest_version !== 3) problems.push('manifest_version must be 3');\n  if (typeof manifest.name !== 'string' || manifest.name.trim() === '') problems.push('name is required');\n  if (typeof manifest.version !== 'string' || manifest.version.trim() === '') problems.push('version is required');\n  if (manifest.action === undefined && manifest.background === undefined) problems.push('action or background is required');\n  return problems;\n}\n",
+  },
+  {
+    id: 'lab-web-dev-collision',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_programming-and-algorithms-data-structures',
+    domain_slug: 'programming-and-algorithms',
+    title: 'آزمایشگاه: برخورد مستطیل‌ها و ساخت شیء بازی',
+    description:
+      'سه تابع export کنید. `overlaps(a, b)` برای دو مستطیل `{x, y, width, height}` بگوید آیا هم‌پوشانی دارند (لمس لبه‌ها برخورد نیست). `moveBy(object, dx, dy)` شیء جابه‌جاشده را برگرداند بدون تغییر شیء اصلی. `createGameObject(base, overrides)` از یک شیء پایه و چند ویژگی، شیء جدید بسازد (ویژگی‌های overrides برنده‌اند).',
+    concept:
+      'بازی از اشیاء ساده ساخته می‌شود و دو کار همیشه تکرار می‌شوند: جابه‌جایی و تشخیص برخورد. برخورد دو مستطیل با مقایسه‌ی بازه‌ها روی هر دو محور حساب می‌شود و باید «لمس لبه» را رد کند، وگرنه کاراکتر روی زمین گیر می‌کند. تغییر ناپذیر (immutable) ساختن شیء جدید هم جلوی باگ‌های «همه چیز هم‌زمان عوض شد» را می‌گیرد.',
+    starter:
+      'export function overlaps(a: any, b: any): boolean {\n  return false;\n}\n\nexport function moveBy(object: any, dx: number, dy: number) {\n  return object;\n}\n\nexport function createGameObject(base: any, overrides: any) {\n  return base;\n}\n',
+    tests: [
+      {
+        name: 'هم‌پوشانی و لمس لبه',
+        code: "const a = { x: 0, y: 0, width: 10, height: 10 };\nassert.equal(sol.overlaps(a, { x: 5, y: 5, width: 10, height: 10 }), true);\nassert.equal(sol.overlaps(a, { x: 10, y: 0, width: 10, height: 10 }), false);\nassert.equal(sol.overlaps(a, { x: 0, y: 20, width: 10, height: 10 }), false);",
+      },
+      {
+        name: 'جابه‌جایی بدون تغییر شیء اصلی',
+        code: "const ship = { x: 1, y: 2, speed: 3 };\nconst moved = sol.moveBy(ship, 4, -1);\nassert.deepEqual(moved, { x: 5, y: 1, speed: 3 });\nassert.deepEqual(ship, { x: 1, y: 2, speed: 3 });",
+      },
+      {
+        name: 'ترکیب شیء بازی',
+        code: "const base = { kind: 'enemy', speed: 1, hp: 3 };\nconst fast = sol.createGameObject(base, { speed: 5 });\nassert.deepEqual(fast, { kind: 'enemy', speed: 5, hp: 3 });\nassert.equal(base.speed, 1);",
+      },
+    ],
+    hints: [
+      'شرط برخورد: `a.x < b.x + b.width && b.x < a.x + a.width` و همین شکل برای محور y.',
+      'برای جابه‌جایی: `{ ...object, x: object.x + dx, y: object.y + dy }`.',
+    ],
+    solution:
+      'export function overlaps(a: any, b: any): boolean {\n  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;\n}\n\nexport function moveBy(object: any, dx: number, dy: number) {\n  return { ...object, x: object.x + dx, y: object.y + dy };\n}\n\nexport function createGameObject(base: any, overrides: any) {\n  return { ...base, ...overrides };\n}\n',
+  },
+  {
+    id: 'lab-web-dev-bank-state',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_frontend-state',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: به‌روزرسانی امن وضعیت حساب بانکی',
+    description:
+      'تابع `applyTransaction(state, transaction)` را بنویسید: `state` شکل `{balance, history}` دارد و تراکنش `{type, amount}` با نوع `deposit`، `withdraw` یا `transfer`. خروجی یک وضعیت جدید باشد (وضعیت قبلی تغییر نکند) با موجودی به‌روز و تراکنش اضافه‌شده به تاریخچه. مبلغ غیرمثبت `{error: "invalid amount"}`، برداشت بیش از موجودی `{error: "insufficient funds"}` و نوع ناشناخته `{error: "unknown transaction"}` بدهد؛ در این حالت‌ها موجودی دست‌نخورده بماند.',
+    concept:
+      'در اپلیکیشن بانکی، وضعیت یک شیء تغییرناپذیر است: هر تراکنش یک نسخه‌ی جدید می‌سازد و نسخه‌ی قبلی برای مقایسه و بازگشت باقی می‌ماند. اعتبارسنجی باید قبل از تغییر انجام شود، وگرنه ممکن است موجودی کم شود ولی تاریخچه ثبت نشود — همان باگ‌هایی که در پول گران تمام می‌شوند.',
+    starter:
+      'export function applyTransaction(state: any, transaction: any) {\n  return state;\n}\n',
+    tests: [
+      {
+        name: 'واریز',
+        code: "const state = { balance: 100, history: [] };\nconst next = sol.applyTransaction(state, { type: 'deposit', amount: 50 });\nassert.equal(next.balance, 150);\nassert.equal(next.history.length, 1);\nassert.equal(state.balance, 100);\nassert.equal(state.history.length, 0);",
+      },
+      {
+        name: 'برداشت بیش از موجودی',
+        code: "const state = { balance: 40, history: [] };\nassert.deepEqual(sol.applyTransaction(state, { type: 'withdraw', amount: 100 }), { error: 'insufficient funds' });\nassert.equal(state.balance, 40);",
+      },
+      {
+        name: 'انتقال و ورودی نامعتبر',
+        code: "const state = { balance: 200, history: [] };\nconst next = sol.applyTransaction(state, { type: 'transfer', amount: 75 });\nassert.equal(next.balance, 125);\nassert.equal(next.history[0].type, 'transfer');\nassert.deepEqual(sol.applyTransaction(state, { type: 'deposit', amount: 0 }), { error: 'invalid amount' });\nassert.deepEqual(sol.applyTransaction(state, { type: 'teleport', amount: 5 }), { error: 'unknown transaction' });",
+      },
+    ],
+    hints: [
+      'یک وضعیت جدید بسازید: `{ balance: nextBalance, history: [...state.history, transaction] }`.',
+      'اعتبارسنجی را در ابتدای تابع انجام دهید و در خطا فقط `{error}` برگردانید.',
+    ],
+    solution:
+      "export function applyTransaction(state: any, transaction: any) {\n  if (!transaction || typeof transaction.amount !== 'number' || transaction.amount <= 0) {\n    return { error: 'invalid amount' };\n  }\n  if (transaction.type === 'deposit') {\n    return { balance: state.balance + transaction.amount, history: [...state.history, transaction] };\n  }\n  if (transaction.type === 'withdraw' || transaction.type === 'transfer') {\n    if (transaction.amount > state.balance) return { error: 'insufficient funds' };\n    return { balance: state.balance - transaction.amount, history: [...state.history, transaction] };\n  }\n  return { error: 'unknown transaction' };\n}\n",
+  },
+  {
+    id: 'lab-web-dev-router',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_web-development-frameworks-deployment',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: مسیریاب سمت کلاینت با پارامتر',
+    description:
+      'تابع `matchRoute(path, routes)` را بنویسید که مسیر فعلی را با لیست `{path, title}` تطبیق دهد و `{title, params}` برگرداند، یا برای مسیر نامعتبر `null`. بخش‌های `:name` در الگو پارامتر هستند (`/users/:id` با `/users/42` می‌خواند و `{id: "42"}` می‌دهد). اسلش انتهای مسیر و بخش query نادیده گرفته شوند. مسیر با تعداد بخش متفاوت تطبیق نمی‌خورد.',
+    concept:
+      'در یک اپ تک‌صفحه‌ای، «صفحه» عوض نمی‌شود؛ فقط مسیر و محتوا عوض می‌شوند. مسیریاب همان تابعی است که URL را به قالب و عنوان تبدیل می‌کند. اگر مسیر نامعتبر به‌جای صفحه‌ی ۴۰۴ چیزی نشان دهد، کاربر گم می‌شود؛ پس بازگشت `null` بخشی از قرارداد است.',
+    starter:
+      'export function matchRoute(path: string, routes: Array<{ path: string; title: string }>) {\n  return null;\n}\n',
+    tests: [
+      {
+        name: 'مسیر ثابت و پارامتر',
+        code: "const routes = [{ path: '/', title: 'خانه' }, { path: '/users/:id', title: 'کاربر' }];\nassert.deepEqual(sol.matchRoute('/', routes), { title: 'خانه', params: {} });\nassert.deepEqual(sol.matchRoute('/users/42', routes), { title: 'کاربر', params: { id: '42' } });",
+      },
+      {
+        name: 'مسیر نامعتبر',
+        code: "const routes = [{ path: '/', title: 'خانه' }, { path: '/users/:id', title: 'کاربر' }];\nassert.equal(sol.matchRoute('/nope', routes), null);\nassert.equal(sol.matchRoute('/users/42/extra', routes), null);",
+      },
+      {
+        name: 'اسلش انتهایی و query',
+        code: "const routes = [{ path: '/notes/:id', title: 'یادداشت' }];\nassert.deepEqual(sol.matchRoute('/notes/7/', routes), { title: 'یادداشت', params: { id: '7' } });\nassert.deepEqual(sol.matchRoute('/notes/7?tab=edit', routes), { title: 'یادداشت', params: { id: '7' } });",
+      },
+    ],
+    hints: [
+      'اول query را با `path.split("?")[0]` بردارید و اسلش‌های انتهایی را حذف کنید.',
+      'هر دو مسیر را با `split("/").filter(Boolean)` به بخش‌ها بشکنید و طول‌ها را مقایسه کنید.',
+    ],
+    solution:
+      "export function matchRoute(path: string, routes: Array<{ path: string; title: string }>) {\n  let clean = String(path).split('?')[0];\n  while (clean.length > 1 && clean.endsWith('/')) clean = clean.slice(0, -1);\n  const parts = clean.split('/').filter(Boolean);\n  for (const route of routes) {\n    const pattern = route.path.split('/').filter(Boolean);\n    if (pattern.length !== parts.length) continue;\n    const params: Record<string, string> = {};\n    let matched = true;\n    for (let i = 0; i < pattern.length; i += 1) {\n      if (pattern[i].startsWith(':')) {\n        params[pattern[i].slice(1)] = parts[i];\n      } else if (pattern[i] !== parts[i]) {\n        matched = false;\n        break;\n      }\n    }\n    if (matched) return { title: route.title, params };\n  }\n  return null;\n}\n",
+  },
+  {
+    id: 'lab-web-dev-fetch-parser',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_web-development-async-apis',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: تجزیه‌ی پاسخ شبکه و ساخت پیام چت',
+    description:
+      'دو تابع export کنید. `parseResponse(response)` که یک پاسخ ساختگی (`{ok, status, json()}`) می‌گیرد و `{ok: true, data}` یا `{ok: false, error}` برمی‌گرداند: ۴۰۴ پیام `not found`، ۴۰۱ پیام `unauthorized`، بقیه‌ی خطاها `request failed: <status>` و اگر `json()` خطا داد `invalid json`. `buildChatMessages(history, text)` تاریخچه را کپی کند و اگر متن trim‌شده خالی نبود یک پیام `{role: "user", content}` به انتهای آن اضافه کند.',
+    concept:
+      '`fetch` همیشه resolve می‌شود، حتی برای ۵۰۰؛ پس «موفق بودن» را باید از `ok` و `status` خواند. بدنه هم همیشه JSON معتبر نیست (صفحه‌ی خطای HTML، پاسخ خالی). هر دو حالت را در یک تابع برگردانید تا کامپوننت فقط با یک شکل داده کار کند، نه با سه حالت پراکنده.',
+    starter:
+      'export async function parseResponse(response: any) {\n  return { ok: false, error: \'not implemented\' };\n}\n\nexport function buildChatMessages(history: any[], text: string) {\n  return history;\n}\n',
+    tests: [
+      {
+        name: 'پاسخ موفق',
+        code: "const response = { ok: true, status: 200, json: async () => ({ notes: [1, 2] }) };\nassert.deepEqual(await sol.parseResponse(response), { ok: true, data: { notes: [1, 2] } });",
+      },
+      {
+        name: 'خطاهای وضعیت',
+        code: "assert.deepEqual(await sol.parseResponse({ ok: false, status: 404, json: async () => ({}) }), { ok: false, error: 'not found' });\nassert.deepEqual(await sol.parseResponse({ ok: false, status: 401, json: async () => ({}) }), { ok: false, error: 'unauthorized' });\nassert.deepEqual(await sol.parseResponse({ ok: false, status: 500, json: async () => ({}) }), { ok: false, error: 'request failed: 500' });",
+      },
+      {
+        name: 'بدنه‌ی نامعتبر و ساخت پیام',
+        code: "const broken = { ok: true, status: 200, json: async () => { throw new Error('bad json'); } };\nassert.deepEqual(await sol.parseResponse(broken), { ok: false, error: 'invalid json' });\nconst history = [{ role: 'assistant', content: 'سلام' }];\nassert.deepEqual(sol.buildChatMessages(history, '  وقت بخیر '), [{ role: 'assistant', content: 'سلام' }, { role: 'user', content: 'وقت بخیر' }]);\nassert.equal(history.length, 1);\nassert.deepEqual(sol.buildChatMessages(history, '   '), [{ role: 'assistant', content: 'سلام' }]);",
+      },
+    ],
+    hints: [
+      'اول `ok` و `status` را بررسی کنید، بعد در try/catch سراغ `json()` بروید.',
+      'در buildChatMessages با `history.slice()` شروع کنید تا آرایه‌ی ورودی تغییر نکند.',
+    ],
+    solution:
+      "export async function parseResponse(response: any) {\n  if (!response || typeof response.status !== 'number') return { ok: false, error: 'invalid response' };\n  if (!response.ok) {\n    if (response.status === 404) return { ok: false, error: 'not found' };\n    if (response.status === 401) return { ok: false, error: 'unauthorized' };\n    return { ok: false, error: 'request failed: ' + response.status };\n  }\n  try {\n    const data = await response.json();\n    return { ok: true, data };\n  } catch (error) {\n    return { ok: false, error: 'invalid json' };\n  }\n}\n\nexport function buildChatMessages(history: any[], text: string) {\n  const messages = Array.isArray(history) ? history.slice() : [];\n  const trimmed = String(text).trim();\n  if (trimmed !== '') messages.push({ role: 'user', content: trimmed });\n  return messages;\n}\n",
+  },
 ];
 
 /** Courses whose module exists (the course itself is written and committed). */
