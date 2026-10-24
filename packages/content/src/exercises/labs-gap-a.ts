@@ -1672,6 +1672,296 @@ def pick_winner(result, margin=0.0):
     solution:
       '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>رزومه</title>\n  <style>\n    body { font-family: sans-serif; margin: 0; }\n    header { background: linear-gradient(120deg, #1e3a8a, #2563eb); color: #fff; padding: 24px; }\n    main { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 16px; }\n    @media (max-width: 600px) {\n      main { grid-template-columns: 1fr; }\n    }\n  </style>\n</head>\n<body>\n  <header>نام و نام خانوادگی — توسعه‌دهنده‌ی وب</header>\n  <main>\n    <section>\n      <h1>رزومه</h1>\n      <h2>مهارت‌ها</h2>\n      <ul>\n        <li>HTML و CSS</li>\n        <li>JavaScript</li>\n      </ul>\n    </section>\n    <section>\n      <h2>پروژه‌ها</h2>\n      <p>یک صفحه‌ی رزومه که در GitHub Pages منتشر شده است.</p>\n    </section>\n  </main>\n</body>\n</html>\n',
   },
+  // ---------------------------------------------------------------------------------------------
+  // Second pass — the chapters that still had no lab, in course order: smol-course c1 (pace and
+  // certificate), langgraph-langsmith c1/c3/c6 (agent state, Pregel channels, langgraph.json),
+  // web-dev-for-beginners c3/c10 (DOM tree, AI messages and tool validation), fullstack-open c8/c11
+  // (hooks runtime, pagination). With these every chapter of the four courses has a lab.
+  // ---------------------------------------------------------------------------------------------
+  {
+    id: 'lab-smol-course-study-plan',
+    track: 'lab',
+    course: 'smol-course',
+    level: 1,
+    skill_id: 'skl_productivity-and-time-management-planning-scheduling',
+    domain_slug: 'productivity-and-time-management',
+    title: 'آزمایشگاه: برنامه‌ی زمانی دوره از ساختار خودش',
+    description:
+      'درس مقدمه می‌گوید هر فصل حدود یک هفته با ۳ تا ۴ ساعت کار در هفته است. تابع `study_plan(chapters, hours_per_week=3.5)` را بنویسید که برای هر فصل `{id, hours}` تعداد هفته را `ceil(hours / hours_per_week)` بگیرد و `{"plan": [{"id", "weeks"}], "total_weeks", "total_hours"}` برگرداند. `certificate_level(completed_units)` هم سطح گواهی‌نامه را بدهد: صفر `none`، از یک واحد `basics` و با چهار واحد `completion`. `hours_per_week` غیرمثبت `ValueError` بدهد.',
+    concept:
+      'دوره‌ای که برنامه ندارد، رها می‌شود. وقتی حجم هر فصل و ساعت هفتگی‌ات را می‌دانی، می‌توانی بگویی «سه هفته» یا «هفت هفته» — و همین عدد است که تصمیم می‌گیرد چه چیزی را قبول کنی و چه چیزی را نه. گواهی‌نامه هم مرحله‌ای است: مبانی بعد از واحد اول، تکمیل بعد از همه‌ی واحدها.',
+    starter:
+      "import math\n\ndef study_plan(chapters, hours_per_week=3.5):\n    return {'plan': [], 'total_weeks': 0, 'total_hours': 0}\n\ndef certificate_level(completed_units):\n    return 'none'\n",
+    tests: [
+      {
+        name: 'هفته‌های هر فصل',
+        code: "plan = study_plan([{'id': 'c1', 'hours': 3}, {'id': 'c2', 'hours': 4}, {'id': 'c3', 'hours': 7}])\nassert [row['weeks'] for row in plan['plan']] == [1, 2, 2], plan\nassert plan['total_weeks'] == 5, plan\nassert plan['total_hours'] == 14, plan",
+      },
+      {
+        name: 'ساعت هفتگی متفاوت',
+        code: "plan = study_plan([{'id': 'c1', 'hours': 6}], hours_per_week=3)\nassert plan['plan'][0]['weeks'] == 2, plan\ntry:\n    study_plan([{'id': 'c1', 'hours': 3}], hours_per_week=0)\n    raise AssertionError('باید ValueError بدهد')\nexcept ValueError:\n    pass",
+      },
+      {
+        name: 'سطح گواهی‌نامه',
+        code: "assert certificate_level(0) == 'none'\nassert certificate_level(1) == 'basics'\nassert certificate_level(3) == 'basics'\nassert certificate_level(4) == 'completion'",
+      },
+    ],
+    hints: [
+      'برای گرد کردن به بالا از `math.ceil` استفاده کنید؛ تقسیم ساده تعداد هفته را کم می‌شمارد.',
+      'جمع هفته‌ها را از همان لیست `plan` حساب کنید تا با واقعیت یکی باشد.',
+    ],
+    solution:
+      "import math\n\ndef study_plan(chapters, hours_per_week=3.5):\n    if hours_per_week <= 0:\n        raise ValueError('hours_per_week must be positive')\n    plan = []\n    total_hours = 0\n    for chapter in chapters:\n        hours = chapter['hours']\n        total_hours += hours\n        plan.append({'id': chapter['id'], 'weeks': math.ceil(hours / hours_per_week)})\n    return {'plan': plan, 'total_weeks': sum(row['weeks'] for row in plan), 'total_hours': total_hours}\n\ndef certificate_level(completed_units):\n    if completed_units >= 4:\n        return 'completion'\n    if completed_units >= 1:\n        return 'basics'\n    return 'none'\n",
+  },
+  {
+    id: 'lab-langgraph-agent-state',
+    track: 'lab',
+    course: 'langgraph-langsmith',
+    level: 3,
+    skill_id: 'skl_ai-agents-what-is-an-agent',
+    domain_slug: 'ai-agents',
+    title: 'آزمایشگاه: حالت عامل و مسیر بین مدل و ابزار',
+    description:
+      'در گراف شروع سریع، حالت `{messages, llm_calls}` دارد و لبه‌ی شرطی بر اساس `tool_calls` پیام آخر تصمیم می‌گیرد. `tool_calls_of(message)` فهرست `tool_calls` پیام را بدهد (خالی اگر نبود). `route_after_model(state)` اگر پیام آخر `tool_calls` داشت `"tools"` و وگرنه `END` بدهد (لیست خالی پیام‌ها هم `END`). `model_turn(state, reply)` پاسخ مدل را به پیام‌ها اضافه کند و `llm_calls` را یکی زیاد کند. `apply_tool_results(state, results)` برای هر نتیجه `{id, content}` یک پیام `tool` با همان `tool_call_id` اضافه کند.',
+    concept:
+      'عامل از دو گره ساخته می‌شود: مدل و ابزار. تصمیم «ابزار صدا زده شود یا نه» در خودِ خروجی مدل است، نه در کد؛ لبه‌ی شرطی فقط آن را می‌خواند. جدا نگه داشتن حالت (پیام‌ها و شمارنده) از منطق گره‌ها همان چیزی است که تست، بازپخش و ادامه‌ی اجرا را ممکن می‌کند.',
+    starter:
+      "END = '__end__'\n\ndef tool_calls_of(message):\n    return []\n\ndef route_after_model(state):\n    return END\n\ndef model_turn(state, reply):\n    return state\n\ndef apply_tool_results(state, results):\n    return state\n",
+    tests: [
+      {
+        name: 'مسیر بر اساس tool_calls',
+        code: "assert route_after_model({'messages': [{'role': 'ai', 'tool_calls': [{'name': 'search'}]}]}) == 'tools'\nassert route_after_model({'messages': [{'role': 'ai', 'content': 'پاسخ نهایی'}]}) == END\nassert route_after_model({'messages': []}) == END\nassert tool_calls_of({'role': 'ai'}) == []",
+      },
+      {
+        name: 'گام مدل شمارنده را زیاد می‌کند',
+        code: "state = {'messages': [{'role': 'human', 'content': 'سلام'}], 'llm_calls': 0}\nout = model_turn(state, {'role': 'ai', 'content': 'سلام!'})\nassert out['llm_calls'] == 1, out\nassert len(out['messages']) == 2, out\nassert len(state['messages']) == 1, state",
+      },
+      {
+        name: 'پیام‌های ابزار به حالت اضافه شوند',
+        code: "state = {'messages': [{'role': 'ai', 'tool_calls': [{'id': 'call-1', 'name': 'search'}]}], 'llm_calls': 1}\nout = apply_tool_results(state, [{'id': 'call-1', 'content': 'نتیجه'}],)\nassert out['messages'][-1] == {'role': 'tool', 'tool_call_id': 'call-1', 'content': 'نتیجه'}, out\nassert out['llm_calls'] == 1, out",
+      },
+    ],
+    hints: [
+      'پیام آخر را با `state["messages"][-1]` بگیرید و وجود `tool_calls` را با `or []` ایمن کنید.',
+      'در model_turn لیست را کپی کنید (`list(...)`) تا حالت قبلی تغییر نکند.',
+    ],
+    solution:
+      "END = '__end__'\n\ndef tool_calls_of(message):\n    return list(message.get('tool_calls') or [])\n\ndef route_after_model(state):\n    messages = state.get('messages') or []\n    if not messages:\n        return END\n    return 'tools' if tool_calls_of(messages[-1]) else END\n\ndef model_turn(state, reply):\n    messages = list(state.get('messages') or [])\n    messages.append(reply)\n    return {'messages': messages, 'llm_calls': state.get('llm_calls', 0) + 1}\n\ndef apply_tool_results(state, results):\n    messages = list(state.get('messages') or [])\n    for result in results:\n        messages.append({'role': 'tool', 'tool_call_id': result['id'], 'content': result['content']})\n    return {'messages': messages, 'llm_calls': state.get('llm_calls', 0)}\n",
+  },
+  {
+    id: 'lab-langgraph-channels',
+    track: 'lab',
+    course: 'langgraph-langsmith',
+    level: 4,
+    skill_id: 'skl_ai-agents-agent-patterns',
+    domain_slug: 'ai-agents',
+    title: 'آزمایشگاه: کانال‌های Pregel (آخرین مقدار و موضوع)',
+    description:
+      'زمان اجرای Pregel با کانال‌ها کار می‌کند. کلاس `LastValue` را بنویسید که با `update(values)` آخرین مقدار نوشته‌شده را نگه دارد و `get()` بدهد؛ اگر لیست خالی بود مقدار قبلی بماند. کلاس `Topic` هر نوشته را جمع کند و همه‌ی مقادیر را به ترتیب برگرداند. تابع `apply_updates(channels, updates)` هر نام را به کانال خودش بدهد و دیکشنری مقدارهای جدید را برگرداند؛ نام ناشناخته `KeyError` بدهد.',
+    concept:
+      'هر کلید حالت در گراف یک کانال است و نوع کانال تعیین می‌کند نوشتن‌های هم‌زمان چطور ترکیب شوند: `LastValue` آخرین را نگه می‌دارد (مناسب ورودی/خروجی)، `Topic` همه را جمع می‌کند (مناسب رویدادها و پیام‌ها). انتخاب اشتباه کانال، داده را بی‌صدا از دست می‌دهد — مثلاً پیام‌های یک گام هم‌زمان روی هم می‌نویسند.',
+    starter:
+      "class LastValue:\n    def __init__(self):\n        self.value = None\n\n    def update(self, values):\n        return self.value\n\n    def get(self):\n        return self.value\n\nclass Topic:\n    def __init__(self):\n        self.items = []\n\n    def update(self, values):\n        return list(self.items)\n\n    def get(self):\n        return list(self.items)\n\ndef apply_updates(channels, updates):\n    return {}\n",
+    tests: [
+      {
+        name: 'آخرین مقدار',
+        code: "channel = LastValue()\nassert channel.update([1, 2]) == 2\nassert channel.get() == 2\nassert channel.update([]) == 2\nassert channel.update([7]) == 7",
+      },
+      {
+        name: 'موضوع همه را جمع می‌کند',
+        code: "channel = Topic()\nassert channel.update(['a']) == ['a']\nassert channel.update(['b', 'c']) == ['a', 'b', 'c']\nassert channel.get() == ['a', 'b', 'c']",
+      },
+      {
+        name: 'نوشتن روی چند کانال',
+        code: "channels = {'answer': LastValue(), 'events': Topic()}\nout = apply_updates(channels, {'answer': ['x', 'y'], 'events': ['start']})\nassert out['answer'] == 'y', out\nassert out['events'] == ['start'], out\ntry:\n    apply_updates(channels, {'missing': [1]})\n    raise AssertionError('باید KeyError بدهد')\nexcept KeyError:\n    pass",
+      },
+    ],
+    hints: [
+      'در LastValue فقط وقتی لیست خالی نیست مقدار را عوض کنید.',
+      'در Topic با `extend` اضافه کنید و در get یک کپی برگردانید تا بیرون نتواند لیست داخلی را دستکاری کند.',
+    ],
+    solution:
+      "class LastValue:\n    def __init__(self):\n        self.value = None\n\n    def update(self, values):\n        if values:\n            self.value = values[-1]\n        return self.value\n\n    def get(self):\n        return self.value\n\nclass Topic:\n    def __init__(self):\n        self.items = []\n\n    def update(self, values):\n        self.items.extend(values)\n        return list(self.items)\n\n    def get(self):\n        return list(self.items)\n\ndef apply_updates(channels, updates):\n    result = {}\n    for name, values in updates.items():\n        channel = channels.get(name)\n        if channel is None:\n            raise KeyError('unknown channel: ' + name)\n        result[name] = channel.update(values)\n    return result\n",
+  },
+  {
+    id: 'lab-langgraph-app-config',
+    track: 'lab',
+    course: 'langgraph-langsmith',
+    level: 2,
+    skill_id: 'skl_devops-cd-deployment',
+    domain_slug: 'devops',
+    title: 'آزمایشگاه: اعتبارسنجی langgraph.json برای استقرار',
+    description:
+      'استقرار یک عامل با فایل `langgraph.json` شروع می‌شود که سه کلید اصلی دارد: `dependencies` (لیست غیرخالی)، `graphs` (نگاشت نام به مسیر فایل `.py`/`.ts`/`.js`) و `env` (اختیاری، نام فایل). تابع `validate_config(config)` فهرست مشکلات را برگرداند و برای پیکربندی سالم لیست خالی بدهد. `graph_path(config, name)` مسیر گراف را بدهد و برای نام ناشناخته `KeyError` بدهد.',
+    concept:
+      'عاملی که در دفترچه‌ی خودت اجرا می‌شود با عاملی که مستقر می‌شود یکی نیست: سرور باید بداند وابستگی‌ها چیست، کدام تابع گراف است و کلیدها از کدام فایل می‌آیند. اعتبارسنجی این فایل قبل از استقرار، خطاهای مبهم «گراف پیدا نشد» را به پیام روشن تبدیل می‌کند.',
+    starter:
+      "def validate_config(config):\n    return []\n\ndef graph_path(config, name):\n    return None\n",
+    tests: [
+      {
+        name: 'پیکربندی سالم',
+        code: "config = {'dependencies': ['langgraph'], 'graphs': {'agent': './src/agent.py'}, 'env': '.env'}\nassert validate_config(config) == []\nassert graph_path(config, 'agent') == './src/agent.py'",
+      },
+      {
+        name: 'کلیدهای ناقص',
+        code: "problems = validate_config({'dependencies': [], 'graphs': {}})\nassert len(problems) >= 2, problems\nassert any('dependencies' in p for p in problems), problems\nassert any('graphs' in p for p in problems), problems\nassert validate_config({'dependencies': ['x'], 'graphs': {'a': './agent.js'}}) == []",
+      },
+      {
+        name: 'مسیر نامعتبر و گراف ناشناخته',
+        code: "problems = validate_config({'dependencies': ['x'], 'graphs': {'a': './agent.txt'}, 'env': 3})\nassert any('agent' in p or 'source file' in p for p in problems), problems\nassert any('env' in p for p in problems), problems\ntry:\n    graph_path({'graphs': {'a': './a.py'}}, 'missing')\n    raise AssertionError('باید KeyError بدهد')\nexcept KeyError:\n    pass",
+      },
+    ],
+    hints: [
+      'همه‌ی مشکلات را جمع کنید و در پایان برگردانید؛ توقف در اولین خطا به کاربر یک‌بار در هر اجرا یک خطا می‌دهد.',
+      'برای پسوندها `path.endswith((".py", ".ts", ".js"))` کار می‌کند.',
+    ],
+    solution:
+      "def validate_config(config):\n    if not isinstance(config, dict):\n        return ['config must be an object']\n    problems = []\n    dependencies = config.get('dependencies')\n    if not isinstance(dependencies, list) or not dependencies:\n        problems.append('dependencies must be a non-empty list')\n    graphs = config.get('graphs')\n    if not isinstance(graphs, dict) or not graphs:\n        problems.append('graphs must be a non-empty object')\n    else:\n        for name, path in graphs.items():\n            if not isinstance(path, str) or not path.endswith(('.py', '.ts', '.js')):\n                problems.append('graph ' + str(name) + ' must point to a source file')\n    env = config.get('env')\n    if env is not None and not isinstance(env, str):\n        problems.append('env must be a file name')\n    return problems\n\ndef graph_path(config, name):\n    graphs = config.get('graphs') or {}\n    if name not in graphs:\n        raise KeyError('unknown graph: ' + name)\n    return graphs[name]\n",
+  },
+  {
+    id: 'lab-web-dev-dom-walker',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 2,
+    language: 'typescript',
+    skill_id: 'skl_web-development-javascript-basics',
+    domain_slug: 'web-development',
+    title: 'آزمایشگاه: پیمایش و ویرایش درخت DOM',
+    description:
+      'DOM درختی از گره‌هاست و کار روزمره‌ی جاوااسکریپت پیدا کردن یک گره و تغییر آن است. سه تابع export کنید که روی درختی از `{tag, id?, text?, children?}` کار می‌کنند: `findById(root, id)` گره را پیدا کند (یا `null`)، `textOf(root)` متن همه‌ی گره‌ها را به ترتیب به هم بچسباند، و `updateText(root, id, text)` درخت جدیدی بسازد که فقط متن همان گره عوض شده و بقیه‌ی گره‌ها دست‌نخورده‌اند.',
+    concept:
+      'هر عملیات DOM یک پیمایش درخت است: یا «پیدا کن» یا «تغییر بده و دوباره بساز». نسخه‌ی تغییرناپذیر (ساختن درخت جدید) همان چیزی است که کتابخانه‌های امروزی انجام می‌دهند، چون مقایسه‌ی دو درخت ارزان‌تر از حدس زدن این است که کدام گره عوض شده. بازگشت، ساده‌ترین ابزار برای این پیمایش است.',
+    starter:
+      'export function findById(root: any, id: string): any {\n  return null;\n}\n\nexport function textOf(root: any): string {\n  return \'\';\n}\n\nexport function updateText(root: any, id: string, text: string): any {\n  return root;\n}\n',
+    tests: [
+      {
+        name: 'پیدا کردن گره تودرتو',
+        code: "const tree = { tag: 'div', id: 'root', children: [{ tag: 'p', id: 'a', text: 'سلام ' }, { tag: 'span', id: 'b', text: 'دنیا' }] };\nassert.equal(sol.findById(tree, 'b').tag, 'span');\nassert.equal(sol.findById(tree, 'root').tag, 'div');\nassert.equal(sol.findById(tree, 'missing'), null);\nassert.equal(sol.findById(null, 'a'), null);",
+      },
+      {
+        name: 'جمع متن گره‌ها',
+        code: "const tree = { tag: 'div', children: [{ tag: 'p', text: 'سلام ' }, { tag: 'span', text: 'دنیا' }] };\nassert.equal(sol.textOf(tree), 'سلام دنیا');\nassert.equal(sol.textOf({ tag: 'p', text: 'تنها' }), 'تنها');\nassert.equal(sol.textOf(null), '');",
+      },
+      {
+        name: 'ویرایش بدون تغییر درخت اصلی',
+        code: "const tree = { tag: 'div', id: 'root', children: [{ tag: 'p', id: 'a', text: 'قدیم' }, { tag: 'p', id: 'b', text: 'دیگر' }] };\nconst next = sol.updateText(tree, 'a', 'جدید');\nassert.equal(next.children[0].text, 'جدید');\nassert.equal(next.children[1].text, 'دیگر');\nassert.equal(tree.children[0].text, 'قدیم');\nassert.notEqual(next, tree);",
+      },
+    ],
+    hints: [
+      'در findById اول گره فعلی را بررسی کنید، بعد روی فرزندان حلقه بزنید و اولین نتیجه‌ی غیرnull را برگردانید.',
+      'در updateText با `{ ...root, children: (root.children || []).map(...) }` درخت جدید بسازید.',
+    ],
+    solution:
+      "export function findById(root: any, id: string): any {\n  if (root === null || root === undefined) return null;\n  if (root.id === id) return root;\n  for (const child of root.children || []) {\n    const found = findById(child, id);\n    if (found !== null) return found;\n  }\n  return null;\n}\n\nexport function textOf(root: any): string {\n  if (root === null || root === undefined) return '';\n  const own = typeof root.text === 'string' ? root.text : '';\n  let inner = '';\n  for (const child of root.children || []) inner += textOf(child);\n  return own + inner;\n}\n\nexport function updateText(root: any, id: string, text: string): any {\n  if (root === null || root === undefined) return root;\n  if (root.id === id) return { ...root, text };\n  return { ...root, children: (root.children || []).map((child: any) => updateText(child, id, text)) };\n}\n",
+  },
+  {
+    id: 'lab-web-dev-ai-messages',
+    track: 'lab',
+    course: 'web-dev-for-beginners',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_ai-agents-tools-function-calling',
+    domain_slug: 'ai-agents',
+    title: 'آزمایشگاه: پیام‌های چارچوب هوش مصنوعی و اعتبارسنجی ابزار',
+    description:
+      'دو تابع export کنید. `toFrameworkMessages(history)` تاریخچه‌ی ساده‌ی `{role, content}` را به پیام‌های چارچوب تبدیل کند: `system` به `SystemMessage`، `user` به `HumanMessage`، `assistant` به `AIMessage` و نقش ناشناخته به `HumanMessage`. `validateToolCall(tool, call)` فراخوانی ابزار را با تعریف ابزار بسنجد: `tool.required` فهرست فیلدهای اجباری و `tool.types` نگاشت فیلد به نوع است؛ فیلد گم‌شده `{ok: false, error: "missing <field>"}` و نوع نادرست `{ok: false, error: "bad type for <field>"}` و در غیر این صورت `{ok: true, args}`.',
+    concept:
+      'چارچوب‌ها یک شکل پیام مشترک می‌دهند تا بتوان مدل را عوض کرد بدون بازنویسی برنامه. بخش خطرناک‌تر، فراخوانی ابزار است: مدل ممکن است فیلدی را جا بیندازد یا رشته بفرستد جای عدد. اعتبارسنجی ورودی ابزار قبل از اجرا، همان مرزی است که بین «دستیار مفید» و «کدی که با داده‌ی نامعتبر اجرا می‌شود» فاصله می‌اندازد.',
+    starter:
+      'export function toFrameworkMessages(history: any[]) {\n  return history;\n}\n\nexport function validateToolCall(tool: any, call: any) {\n  return { ok: true, args: call.arguments };\n}\n',
+    tests: [
+      {
+        name: 'نقش‌ها به پیام چارچوب',
+        code: "const out = sol.toFrameworkMessages([{ role: 'system', content: 'دقیق باش' }, { role: 'user', content: 'سلام' }, { role: 'assistant', content: 'سلام!' }]);\nassert.deepEqual(out.map((m) => m.type), ['SystemMessage', 'HumanMessage', 'AIMessage']);\nassert.equal(out[1].content, 'سلام');\nassert.equal(sol.toFrameworkMessages([{ role: 'tool', content: 'x' }])[0].type, 'HumanMessage');",
+      },
+      {
+        name: 'فیلد اجباری گم‌شده',
+        code: "const tool = { name: 'search', required: ['query'], types: { query: 'string' } };\nassert.deepEqual(sol.validateToolCall(tool, { arguments: {} }), { ok: false, error: 'missing query' });\nassert.deepEqual(sol.validateToolCall(tool, { arguments: { query: 'هوا' } }), { ok: true, args: { query: 'هوا' } });",
+      },
+      {
+        name: 'نوع نادرست',
+        code: "const tool = { name: 'add', required: ['a', 'b'], types: { a: 'number', b: 'number' } };\nassert.deepEqual(sol.validateToolCall(tool, { arguments: { a: 1, b: '2' } }), { ok: false, error: 'bad type for b' });\nassert.deepEqual(sol.validateToolCall(tool, { arguments: { a: 1, b: 2 } }), { ok: true, args: { a: 1, b: 2 } });",
+      },
+    ],
+    hints: [
+      'اول همه‌ی فیلدهای اجباری را بررسی کنید، بعد نوع‌ها را؛ ترتیب خطاها برای کاربر مهم است.',
+      'برای نقش ناشناخته از `map[role] || "HumanMessage"` استفاده کنید.',
+    ],
+    solution:
+      "export function toFrameworkMessages(history: any[]) {\n  const map: any = { system: 'SystemMessage', user: 'HumanMessage', assistant: 'AIMessage' };\n  return history.map((message) => ({ type: map[message.role] || 'HumanMessage', content: String(message.content) }));\n}\n\nexport function validateToolCall(tool: any, call: any) {\n  const args = (call && call.arguments) || {};\n  for (const key of tool.required || []) {\n    if (args[key] === undefined) return { ok: false, error: 'missing ' + key };\n  }\n  for (const key of Object.keys(tool.types || {})) {\n    if (args[key] !== undefined && typeof args[key] !== tool.types[key]) {\n      return { ok: false, error: 'bad type for ' + key };\n    }\n  }\n  return { ok: true, args };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-hooks',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 4,
+    language: 'typescript',
+    skill_id: 'skl_frontend-state',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: زمان اجرای هوک‌ها',
+    description:
+      'هوک‌ها فقط صف‌هایی هستند که در هر رندر به ترتیب خوانده می‌شوند. `createHooks()` بسازید که سه چیز بدهد: `beginRender()` شاخص را صفر کند و شمارنده‌ی رندر را زیاد کند؛ `useState(initial)` جفت `[value, setter]` بدهد که مقدار در رندرهای بعدی حفظ شود و setter هم مقدار و هم تابع `(old) => new` را بپذیرد؛ `useMemo(factory, deps)` نتیجه را تا وقتی deps عوض نشده نگه دارد. `renderCount()` تعداد رندرها را بدهد.',
+    concept:
+      'قاعده‌ی «هوک را شرطی صدا نزن» از همین‌جا می‌آید: حالت در آرایه و بر اساس ترتیب فراخوانی ذخیره می‌شود، پس اگر یک رندر یک هوک کمتر صدا زده شود، همه‌ی مقدارها یک خانه جابه‌جا می‌شوند. useMemo هم صرفاً مقایسه‌ی سطحی deps است؛ اگر آرایه‌ی تازه در هر رندر بسازید، حافظه بی‌فایده می‌شود.',
+    starter:
+      'export function createHooks() {\n  return {\n    beginRender() {},\n    renderCount() { return 0; },\n    useState(initial: any) { return [initial, () => {}]; },\n    useMemo(factory: any, deps: any[]) { return factory(); },\n  };\n}\n',
+    tests: [
+      {
+        name: 'مقدار بین رندرها می‌ماند',
+        code: "const hooks = sol.createHooks();\nhooks.beginRender();\nconst [count, setCount] = hooks.useState(0);\nassert.equal(count, 0);\nsetCount(1);\nhooks.beginRender();\nconst [again] = hooks.useState(0);\nassert.equal(again, 1);\nassert.equal(hooks.renderCount(), 2);",
+      },
+      {
+        name: 'setter تابعی',
+        code: "const hooks = sol.createHooks();\nhooks.beginRender();\nconst [, setValue] = hooks.useState(5);\nsetValue((old) => old + 2);\nhooks.beginRender();\nassert.equal(hooks.useState(0)[0], 7);\nhooks.beginRender();\nassert.equal(hooks.useState(0)[0], 7);",
+      },
+      {
+        name: 'حافظه بر اساس deps',
+        code: "let calls = 0;\nconst hooks = sol.createHooks();\nhooks.beginRender();\nconst first = hooks.useMemo(() => { calls += 1; return 10; }, [1]);\nhooks.beginRender();\nconst second = hooks.useMemo(() => { calls += 1; return 20; }, [1]);\nassert.equal(first, 10);\nassert.equal(second, 10);\nassert.equal(calls, 1);\nhooks.beginRender();\nconst third = hooks.useMemo(() => { calls += 1; return 30; }, [2]);\nassert.equal(third, 30);\nassert.equal(calls, 2);",
+      },
+    ],
+    hints: [
+      'یک شاخص مشترک برای همه‌ی هوک‌ها نگه دارید و در هر فراخوانی یکی زیاد کنید؛ beginRender آن را صفر می‌کند.',
+      'در useMemo فقط وقتی deps عوض شد factory را صدا بزنید و همیشه یک کپی از deps ذخیره کنید.',
+    ],
+    solution:
+      "export function createHooks() {\n  const states: any[] = [];\n  const memos: any[] = [];\n  let index = 0;\n  let renders = 0;\n  return {\n    beginRender() {\n      index = 0;\n      renders += 1;\n    },\n    renderCount() {\n      return renders;\n    },\n    useState(initial: any) {\n      const slot = index;\n      index += 1;\n      if (states[slot] === undefined) states[slot] = typeof initial === 'function' ? initial() : initial;\n      const set = (next: any) => {\n        const value = typeof next === 'function' ? next(states[slot]) : next;\n        if (value === states[slot]) return;\n        states[slot] = value;\n      };\n      return [states[slot], set];\n    },\n    useMemo(factory: any, deps: any[]) {\n      const slot = index;\n      index += 1;\n      const previous = memos[slot];\n      const same =\n        previous !== undefined &&\n        previous.deps.length === deps.length &&\n        deps.every((dep: any, i: number) => dep === previous.deps[i]);\n      if (!same) memos[slot] = { deps: deps.slice(), value: factory() };\n      return memos[slot].value;\n    },\n  };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-pagination',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_frontend-data-fetching',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: صفحه‌بندی داده‌ها و ادغام صفحه‌ها',
+    description:
+      'دو تابع export کنید. `paginate(items, page, size)` یک صفحه را بدهد: `{items, page, pages, hasMore}` که `pages` حداقل ۱ است و `hasMore` می‌گوید صفحه‌ی بعدی هست یا نه؛ صفحه یا اندازه‌ی نامعتبر خطا بدهد. `mergePages(pages)` چند صفحه‌ی پشت‌سرهم را با حفظ ترتیب ادغام کند و آیتم‌های تکراری (هم‌`id`) را فقط یک بار نگه دارد.',
+    concept:
+      'در فهرست‌های بی‌نهایت، هر اسکرول یک صفحه می‌آورد و ادغام درست، تفاوت بین فهرست سالم و فهرست پر از تکرار است. `hasMore` از یک درخواست اضافی که خالی برمی‌گردد جلوگیری می‌کند و ادغام بر اساس `id` همان کاری است که کلید پایدار در فهرست انجام می‌دهد.',
+    starter:
+      'export function paginate(items: any[], page: number, size: number) {\n  return { items, page, pages: 1, hasMore: false };\n}\n\nexport function mergePages(pages: any[][]) {\n  return [].concat(...pages);\n}\n',
+    tests: [
+      {
+        name: 'برش صفحه و شمارش',
+        code: "const items = [1, 2, 3, 4, 5, 6, 7];\nconst second = sol.paginate(items, 2, 3);\nassert.deepEqual(second.items, [4, 5, 6]);\nassert.equal(second.pages, 3);\nassert.equal(second.hasMore, true);\nconst last = sol.paginate(items, 3, 3);\nassert.deepEqual(last.items, [7]);\nassert.equal(last.hasMore, false);",
+      },
+      {
+        name: 'فهرست خالی و ورودی نامعتبر',
+        code: "const empty = sol.paginate([], 1, 5);\nassert.deepEqual(empty.items, []);\nassert.equal(empty.pages, 1);\nassert.equal(empty.hasMore, false);\nassert.throws(() => sol.paginate([1], 0, 5), /bad page/);\nassert.throws(() => sol.paginate([1], 1, 0), /bad size/);",
+      },
+      {
+        name: 'ادغام بدون تکرار',
+        code: "const pages = [[{ id: 1 }, { id: 2 }], [{ id: 2 }, { id: 3 }]];\nassert.deepEqual(sol.mergePages(pages).map((item) => item.id), [1, 2, 3]);\nassert.deepEqual(sol.mergePages([]), []);",
+      },
+    ],
+    hints: [
+      'شروع برش: `(page - 1) * size` و پایان: `start + size`.',
+      'در mergePages از یک `Set` از شناسه‌ها استفاده کنید تا تکراری‌ها رد شوند.',
+    ],
+    solution:
+      "export function paginate(items: any[], page: number, size: number) {\n  if (!Number.isInteger(page) || page < 1) throw new Error('bad page');\n  if (!Number.isInteger(size) || size < 1) throw new Error('bad size');\n  const start = (page - 1) * size;\n  return {\n    items: items.slice(start, start + size),\n    page,\n    pages: Math.max(1, Math.ceil(items.length / size)),\n    hasMore: start + size < items.length,\n  };\n}\n\nexport function mergePages(pages: any[][]) {\n  const seen = new Set();\n  const merged: any[] = [];\n  for (const page of pages) {\n    for (const item of page) {\n      if (seen.has(item.id)) continue;\n      seen.add(item.id);\n      merged.push(item);\n    }\n  }\n  return merged;\n}\n",
+  },
 ];
 
 /** Chapters of the courses that exist (a course is written and committed). */
