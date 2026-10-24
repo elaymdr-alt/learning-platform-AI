@@ -12,7 +12,7 @@
 | 8 | mcp-for-beginners | 22 | 104 | 02d75f1 | OK | passed | green |
 | 9 | deep-learning-d2l | 15 | 81 | 7d39d0d | OK | passed | green |
 | 10 | algorithmic-thinking | 13 | 101 | 03cd2b6 | OK | passed | green |
-| 11 | project-design | 19 | 103 | (this commit) | OK | passed | green |
+| 11 | project-design | 19 | 103 | 2abd0d5 | OK | passed | green |
 
 
 ## Where the current course stands
