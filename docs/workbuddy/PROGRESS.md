@@ -44,6 +44,29 @@ hard edge on `dsa`'s first three chapters, optional course in the `data-algorith
 `packages/content/src/academy/graph.ts`). When the owner decides its track, remove it from that set, add it to `TRACKS`, and
 remove the same subtraction from `graph.test.ts`, `planner.test.ts`, `plan-service.test.ts`, `diagnostic-service.test.ts`.
 
+## Labs (worker "a") — 2026-10-24: nothing to build yet, all four courses skipped
+`docs/workbuddy/labs-brief.md` §0 allows a lab only for a course that already has a `content(academy): <course> ...` commit.
+`git log --all` (262 commits) has no such commit for any of the four new courses, so **0 labs were written** and
+`packages/content/src/exercises/labs-gap-a.ts` + `packages/content/src/academy/lab-links-a.ts` stay empty. No course commit
+was made (nothing to attach it to).
+
+| course | gate commit `content(academy): <course>` | `courses/<c>.ts` + catalog | lessons written | labs | check-exercises | verify |
+|---|---|---|---|---|---|---|
+| smol-course | no | no | 6 of 10 | 0 (skipped) | not run | not run |
+| web-dev-for-beginners | no | no | 19 of 52 | 0 (skipped) | not run | not run |
+| fullstack-open | no | no | 13 of 84 | 0 (skipped) | not run | not run |
+| langgraph-langsmith | no | no | 21 of 108 | 0 (skipped) | not run | not run |
+| github-copilot-pair-programming | no | no | 11 of 25 | none by design (no runnable code) | — | — |
+
+The gate is also a hard test rule, not a preference: `packages/content/src/academy/skills.test.ts` ("maps every exercise
+exactly once, to real skills of its own course") resolves each link through `academySkillById`, which is built from
+`ACADEMY_COURSES`. A lab linking to `smol-course-c2` would keep the suite red until the course module is committed, so labs
+cannot land before their course. `check-exercises` and `verify` were therefore not run: the two lab files are unchanged.
+
+Unblock: once `<course>` is committed with its module in `courses/index.ts` and its block in `catalog.ts`, run this task again;
+§3 of the brief fixes the budget (smol-course 4-6, langgraph-langsmith 8-10, web-dev-for-beginners 8-10, fullstack-open 10-12,
+about one lab per chapter).
+
 ## Split of `project-design` between WorkBuddy and Claude Code (2026-10-24)
 The split was planned as: Claude Code writes chapters **16-19** through 9router combo `G` (`data/tools/g-lesson.mts`,
 git-ignored), WorkBuddy chapters **12-15** and then stops. In the end the two runs overlapped: the `G` files of
