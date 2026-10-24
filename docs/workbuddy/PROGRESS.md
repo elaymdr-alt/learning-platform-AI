@@ -44,20 +44,24 @@ hard edge on `dsa`'s first three chapters, optional course in the `data-algorith
 `packages/content/src/academy/graph.ts`). When the owner decides its track, remove it from that set, add it to `TRACKS`, and
 remove the same subtraction from `graph.test.ts`, `planner.test.ts`, `plan-service.test.ts`, `diagnostic-service.test.ts`.
 
-## Labs (worker "a") — 2026-10-24: 37 labs written, dormant until their course is committed
+## Labs (worker "a") — 2026-10-24: 45 labs, one per chapter, dormant until their course is committed
 `docs/workbuddy/labs-brief.md` §0 allows a lab only for a course that already has a `content(academy): <course> ...` commit,
 and none of the four new courses has one (`git log --all`), so nothing could go live. Owner's decision in this session:
 write the labs now and keep them **dormant**. `exercises/labs-gap-a.ts` keeps the full list in `ALL_GAP_LABS_A` and exports
-`GAP_LABS_A` filtered by `ACADEMY_COURSES`; `academy/lab-links-a.ts` does the same with `ALL_LAB_LINKS_A` / `LAB_LINKS_A`.
-A lab joins `EXERCISES` by itself on the run that commits its course — no edit needed then.
+`GAP_LABS_A` filtered by the chapters that exist in `ACADEMY_COURSES`; `academy/lab-links-a.ts` does the same with
+`ALL_LAB_LINKS_A` / `LAB_LINKS_A`. A lab joins `EXERCISES` by itself on the run that commits its course — no edit needed.
 
 | course | labs | chapters covered | commit | dormant-lab check | check-exercises | verify |
 |---|---|---|---|---|---|---|
-| smol-course | 5 | c2 (3), c3, c4 | 953a954 | 0 problems | 0 problems (116 live) | green |
-| langgraph-langsmith | 10 | c2 (2), c4, c5 (2), c7 (2), c8, c9, c10 | 953a954 | 0 problems | 0 problems (116 live) | green |
-| web-dev-for-beginners | 10 | c1, c2 (2), c4, c5, c6, c7 (2), c8, c9 | cb68b67, 021f9f8 | 0 problems | 0 problems (116 live) | green |
-| fullstack-open | 12 | c1, c2, c3, c4, c5 (2), c6, c7 (2), c9, c10, c12 | 87cf60d | 0 problems | 0 problems (116 live) | green |
+| smol-course | 6 | c1, c2 (3), c3, c4 | 953a954, 7f5dad6, 8a90fd1 | 0 problems | 0 problems (116 live) | green |
+| langgraph-langsmith | 13 | c1, c2 (2), c3, c4, c5 (2), c6, c7 (2), c8, c9, c10 | 953a954, 8a90fd1 | 0 problems | 0 problems (116 live) | green |
+| web-dev-for-beginners | 12 | c1, c2 (2), c3, c4, c5, c6, c7 (2), c8, c9, c10 | cb68b67, 021f9f8, 8a90fd1 | 0 problems | 0 problems (116 live) | green |
+| fullstack-open | 14 | c1, c2, c3, c4, c5 (2), c6, c7 (2), c8, c9, c10, c11, c12 | 87cf60d, 8a90fd1 | 0 problems | 0 problems (116 live) | green |
 | github-copilot-pair-programming | 0 | — | — | — | — | none by design: no runnable code |
+
+Coverage is complete: **36 of 36 chapters** of the four courses have at least one lab (45 in total). This is above the
+per-course budget of §3 of the brief (4-6 / 8-10 / 8-10 / 10-12) because the owner asked for the labs to be completed;
+one lab per chapter was the aim of the brief and is now met.
 
 Why dormant rather than live: `academy/skills.test.ts` ("maps every exercise exactly once, to real skills of its own course")
 resolves every link through `academySkillById`, built from `ACADEMY_COURSES`. A link to `smol-course-c2` is undefined until
@@ -66,25 +70,25 @@ the course module is committed, so live labs would turn `verify` red for the par
 How the dormant labs are checked: `npx tsx tmp/check-gap-labs.mts` reads `ALL_GAP_LABS_A` (which `check-exercises` cannot
 see), runs every solution against its tests and every starter against them, and asserts one link per lab; `npx tsx
 tmp/check-links-against-syllabus.mts` proves every link's chapter id exists in `data/academy/<course>/syllabus.json` and
-agrees with the lab's course (37 labs, 37 links, 28 chapters); `npx tsx tmp/simulate-activation.mts` builds the four courses
-from their syllabi in memory, runs the real `buildAcademySkills`, and shows all 37 labs resolving to their own chapter and
+agrees with the lab's course (45 labs, 45 links, 36 chapters); `npx tsx tmp/simulate-activation.mts` builds the four courses
+from their syllabi in memory, runs the real `buildAcademySkills`, and shows all 45 labs resolving to their own chapter and
 appearing on its `lab_ids` — i.e. the day a course is committed they go live without an edit. `tmp/` is git-ignored.
 Python stdlib only; TypeScript on Node with types stripped; two HTML labs checked as text.
 
 Unblock: when `content(academy): <course> ...` lands, the labs activate on the next build; then `check-exercises` covers
-them as part of the live bank. Course budgets of the brief are met: 5, 10, 10 and 12 labs. The chapters left without a lab
-are the ones whose lessons are not written yet (smol c1 is an introduction; langgraph c1, c3, c6; web-dev c3, c10;
-fullstack c8, c11), so their labs wait for the text that would ground them.
+them as part of the live bank.
 
-Grounding re-check after the lessons landed: `smol-course` reached 10 of 10 lessons, so its five labs were read again
+Grounding re-check after the lessons landed: `smol-course` reached 10 of 10 lessons, so its labs were read again
 against the final text. `lab-smol-course-loss-mask` (masking prompt tokens with `-100`) was **replaced** by
 `lab-smol-course-sft-dataset`: the lessons never teach label masking, they teach turning message rows into the single
 `text` column `SFTTrainer` needs and taking a 1000-row subset (c2-l5). The other labs were spot-checked against their
 chapters and every concept they use appears in the lesson text (web-dev c5 manifest/`sendMessage`/`onMessage`, c6
 collision/rectangles/spread/EventEmitter, c9 fetch/status/JSON; fullstack c4 status codes/Express/validation, c5
-Bearer/Authorization; langgraph c2 reducer/conditional/StateGraph, c4 checkpoint/thread_id, c5 interrupt/Command/retry).
-The langgraph labs of c7-c10 and the fullstack labs of c9/c10/c12 rest on the chapter summaries for now, because those
-lessons are still being written; they should be re-read when the text exists.
+Bearer/Authorization; langgraph c2 reducer/conditional/StateGraph, c4 checkpoint/thread_id, c5 interrupt/Command/retry,
+c1 tool_calls routing, c3 LastValue/Topic channels, c6 langgraph.json).
+Labs whose chapters have no written lessons yet still rest on the chapter titles and summaries: langgraph c7-c10,
+fullstack c8-c12 (c8 hooks, c11 pagination are the newest two). They should be re-read when the text exists — the same
+way the smol labs were corrected today.
 
 Activation safety (two checks, both done): no test hardcodes the size of the exercise bank (`coach.test.ts` uses
 `EXERCISES.length`, the rest iterate), and the dormancy filter now requires **the chapter** as well as the course
