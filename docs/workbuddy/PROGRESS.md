@@ -82,8 +82,14 @@ against the final text. `lab-smol-course-loss-mask` (masking prompt tokens with 
 `text` column `SFTTrainer` needs and taking a 1000-row subset (c2-l5). The other labs were spot-checked against their
 chapters and every concept they use appears in the lesson text (web-dev c5 manifest/`sendMessage`/`onMessage`, c6
 collision/rectangles/spread/EventEmitter, c9 fetch/status/JSON; fullstack c4 status codes/Express/validation, c5
-Bearer/Authorization). The langgraph labs of c7-c10 rest on the chapter summaries for now, because those lessons are still
-being written; they should be re-read when the text exists.
+Bearer/Authorization; langgraph c2 reducer/conditional/StateGraph, c4 checkpoint/thread_id, c5 interrupt/Command/retry).
+The langgraph labs of c7-c10 and the fullstack labs of c9/c10/c12 rest on the chapter summaries for now, because those
+lessons are still being written; they should be re-read when the text exists.
+
+Activation safety (two checks, both done): no test hardcodes the size of the exercise bank (`coach.test.ts` uses
+`EXERCISES.length`, the rest iterate), and the dormancy filter now requires **the chapter** as well as the course
+(`GAP_LABS_A` and `LAB_LINKS_A` use the same predicate, so `EXERCISES` and the links cannot disagree). If a built course
+ever lacks a chapter a lab points at, that lab simply stays dormant instead of turning `verify` red.
 
 
 ## Split of `project-design` between WorkBuddy and Claude Code (2026-10-24)
