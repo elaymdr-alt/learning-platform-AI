@@ -700,7 +700,7 @@ def split_dataset(examples, ratio=0.7, buckets=10):
     tests: [
       {
         name: 'کلید پایدار و در بازه',
-        code: "assert split_key('ex-1') == split_key('ex-1')\nassert 0 <= split_key('ex-1') < 10\nassert 0 <= split_key('ex-2', 3) < 3",
+        code: "assert split_key('ex-1') == split_key('ex-1')\nassert 0 <= split_key('ex-1') < 10\nassert 0 <= split_key('ex-2', 3) < 3\nbuckets = {split_key('ex-' + str(i)) for i in range(8)}\nassert len(buckets) > 1, 'همه‌ی شناسه‌ها در یک سبد افتادند'",
       },
       {
         name: 'حذف تکراری‌های پرامپت',
@@ -1147,8 +1147,8 @@ def pick_winner(result, margin=0.0):
         code: "const routes = [{ path: '/', title: 'خانه' }, { path: '/users/:id', title: 'کاربر' }];\nassert.deepEqual(sol.matchRoute('/', routes), { title: 'خانه', params: {} });\nassert.deepEqual(sol.matchRoute('/users/42', routes), { title: 'کاربر', params: { id: '42' } });",
       },
       {
-        name: 'مسیر نامعتبر',
-        code: "const routes = [{ path: '/', title: 'خانه' }, { path: '/users/:id', title: 'کاربر' }];\nassert.equal(sol.matchRoute('/nope', routes), null);\nassert.equal(sol.matchRoute('/users/42/extra', routes), null);",
+        name: 'مسیر نامعتبر و مسیر معتبر',
+        code: "const routes = [{ path: '/', title: 'خانه' }, { path: '/users/:id', title: 'کاربر' }];\nassert.equal(sol.matchRoute('/nope', routes), null);\nassert.equal(sol.matchRoute('/users/42/extra', routes), null);\nassert.deepEqual(sol.matchRoute('/users/7', routes), { title: 'کاربر', params: { id: '7' } });",
       },
       {
         name: 'اسلش انتهایی و query',
@@ -1302,7 +1302,7 @@ def pick_winner(result, margin=0.0):
       },
       {
         name: 'پاسخ موفق و لیست خالی',
-        code: "const api = { getNotes: async () => [] };\nassert.deepEqual(await sol.safeGet(api), { ok: true, data: [] });\nassert.deepEqual(await sol.getAll(api), []);",
+        code: "const api = { getNotes: async () => [{ id: 1, content: 'کوتاه' }] };\nassert.deepEqual(await sol.safeGet(api), { ok: true, data: [{ id: 1, content: 'کوتاه' }] });\nconst notes = await sol.getAll(api);\nassert.equal(notes[0].preview, 'کوتاه');\nassert.deepEqual(await sol.getAll({ getNotes: async () => [] }), []);",
       },
     ],
     hints: [
@@ -1513,8 +1513,8 @@ def pick_winner(result, margin=0.0):
         code: "let state = sol.notesReducer(undefined, { type: '@@init' });\nassert.deepEqual(state, []);\nstate = sol.notesReducer(state, { type: 'notes/added', note: { id: 1, votes: 0 } });\nstate = sol.notesReducer(state, { type: 'notes/added', note: { id: 2, votes: 3 } });\nassert.equal(state.length, 2);\nstate = sol.notesReducer(state, { type: 'notes/voted', id: 2 });\nassert.equal(state[1].votes, 4);\nassert.equal(state[0].votes, 0);\nstate = sol.notesReducer(state, { type: 'notes/removed', id: 1 });\nassert.deepEqual(state.map((n) => n.id), [2]);",
       },
       {
-        name: 'اکشن ناشناخته آرایه را عوض نمی‌کند',
-        code: "const state = [{ id: 1, votes: 0 }];\nassert.equal(sol.notesReducer(state, { type: 'other' }), state);\nassert.equal(sol.notesReducer(state, { type: 'notes/voted', id: 9 }), state);",
+        name: 'اکشن ناشناخته و رأی به یادداشت ناموجود',
+        code: "const state = [{ id: 1, votes: 0 }];\nconst voted = sol.notesReducer(state, { type: 'notes/voted', id: 1 });\nassert.equal(voted[0].votes, 1);\nassert.equal(state[0].votes, 0);\nassert.equal(sol.notesReducer(state, { type: 'other' }), state);\nassert.equal(sol.notesReducer(state, { type: 'notes/voted', id: 9 }), state);",
       },
       {
         name: 'ترکیب ریدیوسرها',
