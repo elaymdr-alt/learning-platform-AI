@@ -345,10 +345,13 @@ export const ALL_LAB_LINKS_A: readonly LabSkillLink[] = [
   },
 ];
 
-/** Courses whose module exists (the course itself is written and committed). */
-const registeredCourses = new Set(ACADEMY_COURSES.map((course) => course.id));
+/** Chapters of the courses that exist (a course is written and committed). */
+const chaptersByCourse = new Map(ACADEMY_COURSES.map((course) => [course.id, new Set(course.chapters.map((chapter) => chapter.id))]));
 
-/** The links whose course exists; the rest wait in `ALL_LAB_LINKS_A`. */
+/** The links whose course **and** chapter exist; the rest wait in `ALL_LAB_LINKS_A`. Same predicate as labs-gap-a.ts. */
 export const LAB_LINKS_A: readonly LabSkillLink[] = ALL_LAB_LINKS_A.filter(
-  (link) => link.course !== null && registeredCourses.has(link.course),
+  (link) =>
+    link.course !== null &&
+    link.skill_id !== null &&
+    (chaptersByCourse.get(link.course)?.has(link.skill_id) ?? false),
 );

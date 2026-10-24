@@ -1,4 +1,5 @@
 import { ACADEMY_COURSES } from '../academy/courses/index.js';
+import { ALL_LAB_LINKS_A } from '../academy/lab-links-a.js';
 
 import type { Exercise } from './types.js';
 
@@ -13,7 +14,7 @@ import type { Exercise } from './types.js';
  */
 export const ALL_GAP_LABS_A: readonly Exercise[] = [
   // ---------------------------------------------------------------------------------------------
-  // smol-course — fine-tuning small models: chat templates, SFT labels, preference data, metrics.
+  // smol-course — fine-tuning small models: chat templates, SFT data, preference pairs, metrics.
   // ---------------------------------------------------------------------------------------------
   {
     id: 'lab-smol-course-chat-template',
@@ -1673,10 +1674,21 @@ def pick_winner(result, margin=0.0):
   },
 ];
 
-/** Courses whose module exists (the course itself is written and committed). */
-const registeredCourses = new Set(ACADEMY_COURSES.map((course) => course.id));
+/** Chapters of the courses that exist (a course is written and committed). */
+const chaptersByCourse = new Map(ACADEMY_COURSES.map((course) => [course.id, new Set(course.chapters.map((chapter) => chapter.id))]));
 
-/** The labs whose course exists; a lab for a course still being written waits in `ALL_GAP_LABS_A`. */
-export const GAP_LABS_A: readonly Exercise[] = ALL_GAP_LABS_A.filter(
-  (exercise) => exercise.course !== undefined && registeredCourses.has(exercise.course),
-);
+/** The chapter each lab trains, taken from its link, so both files use exactly the same predicate. */
+const chapterOfLab = new Map(ALL_LAB_LINKS_A.map((link) => [link.exercise_id, link.skill_id]));
+
+/**
+ * The labs whose course **and** chapter exist; a lab for a course still being written (or for a chapter
+ * the built course does not have) waits in `ALL_GAP_LABS_A`. `lab-links-a.ts` exports its links with the
+ * same predicate, so `EXERCISES` and the links always agree and `skills.test.ts` stays green.
+ */
+export const GAP_LABS_A: readonly Exercise[] = ALL_GAP_LABS_A.filter((exercise) => {
+  if (exercise.course === undefined) return false;
+  const chapters = chaptersByCourse.get(exercise.course);
+  if (chapters === undefined) return false;
+  const chapter = chapterOfLab.get(exercise.id);
+  return chapter !== undefined && chapter !== null && chapters.has(chapter);
+});
