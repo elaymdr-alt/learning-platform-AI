@@ -44,7 +44,7 @@ hard edge on `dsa`'s first three chapters, optional course in the `data-algorith
 `packages/content/src/academy/graph.ts`). When the owner decides its track, remove it from that set, add it to `TRACKS`, and
 remove the same subtraction from `graph.test.ts`, `planner.test.ts`, `plan-service.test.ts`, `diagnostic-service.test.ts`.
 
-## Labs (worker "a") — 2026-10-24: 36 labs written, dormant until their course is committed
+## Labs (worker "a") — 2026-10-24: 37 labs written, dormant until their course is committed
 `docs/workbuddy/labs-brief.md` §0 allows a lab only for a course that already has a `content(academy): <course> ...` commit,
 and none of the four new courses has one (`git log --all`), so nothing could go live. Owner's decision in this session:
 write the labs now and keep them **dormant**. `exercises/labs-gap-a.ts` keeps the full list in `ALL_GAP_LABS_A` and exports
@@ -55,8 +55,8 @@ A lab joins `EXERCISES` by itself on the run that commits its course — no edit
 |---|---|---|---|---|---|---|
 | smol-course | 5 | c2 (3), c3, c4 | 953a954 | 0 problems | 0 problems (116 live) | green |
 | langgraph-langsmith | 10 | c2 (2), c4, c5 (2), c7 (2), c8, c9, c10 | 953a954 | 0 problems | 0 problems (116 live) | green |
-| web-dev-for-beginners | 9 | c1, c2 (2), c4, c5, c6, c7 (2), c9 | cb68b67 | 0 problems | 0 problems (116 live) | green |
-| fullstack-open | 12 | c1, c2, c3, c4, c5 (2), c6, c7 (2), c9, c10, c12 | see the last commit | 0 problems | 0 problems (116 live) | green |
+| web-dev-for-beginners | 10 | c1, c2 (2), c4, c5, c6, c7 (2), c8, c9 | cb68b67, 021f9f8 | 0 problems | 0 problems (116 live) | green |
+| fullstack-open | 12 | c1, c2, c3, c4, c5 (2), c6, c7 (2), c9, c10, c12 | 87cf60d | 0 problems | 0 problems (116 live) | green |
 | github-copilot-pair-programming | 0 | — | — | — | — | none by design: no runnable code |
 
 Why dormant rather than live: `academy/skills.test.ts` ("maps every exercise exactly once, to real skills of its own course")
@@ -66,11 +66,15 @@ the course module is committed, so live labs would turn `verify` red for the par
 How the dormant labs are checked: `npx tsx tmp/check-gap-labs.mts` reads `ALL_GAP_LABS_A` (which `check-exercises` cannot
 see), runs every solution against its tests and every starter against them, and asserts one link per lab; `npx tsx
 tmp/check-links-against-syllabus.mts` proves every link's chapter id exists in `data/academy/<course>/syllabus.json` and
-agrees with the lab's course (36 labs, 36 links, 27 chapters). `tmp/` is git-ignored. Python stdlib only; TypeScript on
-Node with types stripped; one HTML lab checked as text.
+agrees with the lab's course (37 labs, 37 links, 28 chapters); `npx tsx tmp/simulate-activation.mts` builds the four courses
+from their syllabi in memory, runs the real `buildAcademySkills`, and shows all 37 labs resolving to their own chapter and
+appearing on its `lab_ids` — i.e. the day a course is committed they go live without an edit. `tmp/` is git-ignored.
+Python stdlib only; TypeScript on Node with types stripped; two HTML labs checked as text.
 
 Unblock: when `content(academy): <course> ...` lands, the labs activate on the next build; then `check-exercises` covers
-them as part of the live bank. Course budgets of the brief are met: 5, 10, 9 and 12 labs.
+them as part of the live bank. Course budgets of the brief are met: 5, 10, 10 and 12 labs. The chapters left without a lab
+are the ones whose lessons are not written yet (smol c1 is an introduction; langgraph c1, c3, c6; web-dev c3, c10;
+fullstack c8, c11), so their labs wait for the text that would ground them.
 
 
 ## Split of `project-design` between WorkBuddy and Claude Code (2026-10-24)
