@@ -1197,6 +1197,444 @@ def pick_winner(result, margin=0.0):
     solution:
       "export async function parseResponse(response: any) {\n  if (!response || typeof response.status !== 'number') return { ok: false, error: 'invalid response' };\n  if (!response.ok) {\n    if (response.status === 404) return { ok: false, error: 'not found' };\n    if (response.status === 401) return { ok: false, error: 'unauthorized' };\n    return { ok: false, error: 'request failed: ' + response.status };\n  }\n  try {\n    const data = await response.json();\n    return { ok: true, data };\n  } catch (error) {\n    return { ok: false, error: 'invalid json' };\n  }\n}\n\nexport function buildChatMessages(history: any[], text: string) {\n  const messages = Array.isArray(history) ? history.slice() : [];\n  const trimmed = String(text).trim();\n  if (trimmed !== '') messages.push({ role: 'user', content: trimmed });\n  return messages;\n}\n",
   },
+  // ---------------------------------------------------------------------------------------------
+  // fullstack-open — the note object, React data flow, promises, an Express-style handler, the blog
+  // helpers, token auth, the login state, a Zustand-like store, a Redux reducer, GraphQL resolvers,
+  // TypeScript helpers and a CI plan. No servers and no packages: everything is a pure function
+  // tested with fake request/response objects.
+  // ---------------------------------------------------------------------------------------------
+  {
+    id: 'lab-fullstack-open-note-object',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 1,
+    language: 'typescript',
+    skill_id: 'skl_programming-and-algorithms-variables-types',
+    domain_slug: 'programming-and-algorithms',
+    title: 'آزمایشگاه: شیء یادداشت و تبدیل امن به JSON',
+    description:
+      'چهار تابع export کنید. `createNote(input)` یادداشت را بسازد: `content` trim شود، `important` به Boolean تبدیل شود و اگر `id` عددی بود همان بماند؛ محتوای خالی یا غیررشته‌ای خطا بدهد. `toggleImportant(note)` نسخه‌ی جدید با `important` برعکس بدهد. `toJson(note)` و `fromJson(text)` یادداشت را به JSON و برگردانند؛ `fromJson` اگر `content` رشته نبود خطا بدهد.',
+    concept:
+      'داده‌ی یادداشت همان چیزی است که به سرور می‌رود و از `localStorage` برمی‌گردد؛ پس شکلش باید ثابت و قابل اعتماد باشد. نرمال‌سازی در نقطه‌ی ورود (trim، Boolean، id اختیاری) جلوی باگ‌های پراکنده در همه‌ی کامپوننت‌ها را می‌گیرد، و خواندن JSON بدون اعتبارسنجی یعنی باور کردن چیزی که از حافظه‌ی مرورگر آمده.',
+    starter:
+      'export function createNote(input: any) {\n  return { content: input.content, important: input.important };\n}\n\nexport function toggleImportant(note: any) {\n  return note;\n}\n\nexport function toJson(note: any) {\n  return String(note);\n}\n\nexport function fromJson(text: string) {\n  return JSON.parse(text);\n}\n',
+    tests: [
+      {
+        name: 'ساخت یادداشت و نرمال‌سازی',
+        code: "assert.deepEqual(sol.createNote({ content: '  خرید نان ' }), { content: 'خرید نان', important: false });\nassert.deepEqual(sol.createNote({ content: 'درس', important: 1, id: 7 }), { content: 'درس', important: true, id: 7 });\nassert.throws(() => sol.createNote({ content: '   ' }), /content/);",
+      },
+      {
+        name: 'تغییر مهم بودن بدون تغییر اصل',
+        code: "const note = { id: 1, content: 'a', important: false };\nassert.deepEqual(sol.toggleImportant(note), { id: 1, content: 'a', important: true });\nassert.equal(note.important, false);",
+      },
+      {
+        name: 'رفت و برگشت JSON',
+        code: "const note = { id: 2, content: 'سلام', important: true };\nassert.deepEqual(sol.fromJson(sol.toJson(note)), note);\nassert.throws(() => sol.fromJson('{\"id\":1}'), /invalid/);",
+      },
+    ],
+    hints: [
+      'برای id اختیاری، ویژگی را فقط وقتی عدد بود اضافه کنید تا شیء تمیز بماند.',
+      'در fromJson بعد از `JSON.parse` شکل داده را بررسی کنید؛ parse فقط نحو را چک می‌کند.',
+    ],
+    solution:
+      "export function createNote(input: any) {\n  if (!input || typeof input.content !== 'string' || input.content.trim() === '') {\n    throw new Error('content is required');\n  }\n  const note: any = { content: input.content.trim(), important: Boolean(input.important) };\n  if (typeof input.id === 'number') note.id = input.id;\n  return note;\n}\n\nexport function toggleImportant(note: any) {\n  return { ...note, important: !note.important };\n}\n\nexport function toJson(note: any) {\n  return JSON.stringify(note);\n}\n\nexport function fromJson(text: string) {\n  const value = JSON.parse(text);\n  if (!value || typeof value.content !== 'string') throw new Error('invalid note');\n  return value;\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-component-tree',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 2,
+    language: 'typescript',
+    skill_id: 'skl_frontend-components',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: رندر درخت کامپوننت به HTML',
+    description:
+      'تابع `renderTree(node)` را بنویسید که یک درخت کامپوننت را به رشته‌ی HTML تبدیل کند. گره یا رشته/عدد است (به‌عنوان متن رندر شود) یا شیء `{type, props, children}`. ویژگی‌ها به شکل ` key="value"` روی تگ بیایند، فرزندان به ترتیب رندر شوند و `null` یا `undefined` چیزی تولید نکند. `escapeHtml(value)` هم `&`، `<`، `>` و `"` را امن کند تا متن کاربر تگ نسازد.',
+    concept:
+      'هر کامپوننت در نهایت یک تابع است که داده را به درخت می‌برد؛ رندر همان پیمایش درخت است. دو نکته‌ی حرفه‌ای: متن کاربر باید escape شود (وگرنه یک یادداشت می‌تواند اسکریپت اجرا کند) و گره‌های خالی باید بی‌صدا حذف شوند، چون شرطی‌سازی در کامپوننت‌ها مدام `null` تولید می‌کند.',
+    starter:
+      'export function escapeHtml(value: any) {\n  return String(value);\n}\n\nexport function renderTree(node: any): string {\n  return \'\';\n}\n',
+    tests: [
+      {
+        name: 'درخت تودرتو',
+        code: "const tree = { type: 'ul', props: { class: 'notes' }, children: [{ type: 'li', children: ['اول'] }, { type: 'li', children: ['دوم'] }] };\nassert.equal(sol.renderTree(tree), '<ul class=\"notes\"><li>اول</li><li>دوم</li></ul>');",
+      },
+      {
+        name: 'فرار دادن متن کاربر',
+        code: "assert.equal(sol.escapeHtml('<b>'), '&lt;b&gt;');\nassert.equal(sol.escapeHtml('a & b'), 'a &amp; b');\nassert.equal(sol.renderTree({ type: 'p', children: ['<script>'] }), '<p>&lt;script&gt;</p>');",
+      },
+      {
+        name: 'گره‌های خالی',
+        code: "assert.equal(sol.renderTree(null), '');\nassert.equal(sol.renderTree({ type: 'div', children: [null, 'x', undefined] }), '<div>x</div>');\nassert.equal(sol.renderTree(42), '42');",
+      },
+    ],
+    hints: [
+      'اول شرط‌های پایه (null و رشته/عدد) را بنویسید، بعد سراغ شیء بروید.',
+      'برای ویژگی‌ها روی `Object.keys(props)` حلقه بزنید و هر کدام را escape کنید.',
+    ],
+    solution:
+      "export function escapeHtml(value: any) {\n  return String(value)\n    .split('&').join('&amp;')\n    .split('<').join('&lt;')\n    .split('>').join('&gt;')\n    .split('\"').join('&quot;');\n}\n\nexport function renderTree(node: any): string {\n  if (node === null || node === undefined) return '';\n  if (typeof node === 'string' || typeof node === 'number') return escapeHtml(node);\n  const props = node.props || {};\n  let attrs = '';\n  for (const key of Object.keys(props)) attrs += ' ' + key + '=\"' + escapeHtml(props[key]) + '\"';\n  let inner = '';\n  for (const child of node.children || []) inner += renderTree(child);\n  return '<' + node.type + attrs + '>' + inner + '</' + node.type + '>';\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-promise-pipeline',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_frontend-data-fetching',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: زنجیره‌ی Promise روی پاسخ سرور',
+    description:
+      'دو تابع async export کنید. `getAll(api)` نتیجه‌ی `api.getNotes()` را بگیرد و هر یادداشت را به شکل نمایشی تبدیل کند: همان فیلدها به‌علاوه‌ی `preview` که ۱۰ نویسه‌ی اول `content` است. `safeGet(api)` همان درخواست را بفرستد ولی هرگز پرتاب نکند: در موفقیت `{ok: true, data}` و در خطا `{ok: false, error: <پیام خطا>}`.',
+    concept:
+      'درخواست شبکه همیشه می‌تواند شکست بخورد و در فرانت‌اند، یک rejection مدیریت‌نشده کل صفحه را سفید می‌کند. تبدیل پاسخ به شکل نمایشی (view model) هم بهتر است یک‌جا انجام شود تا هر کامپوننت خودش `slice` و `...` نزند. `safeGet` همان مرز است: خطا را به داده تبدیل می‌کند.',
+    starter:
+      'export async function getAll(api: any) {\n  return api.getNotes();\n}\n\nexport async function safeGet(api: any) {\n  return { ok: true, data: await api.getNotes() };\n}\n',
+    tests: [
+      {
+        name: 'تبدیل به شکل نمایشی',
+        code: "const api = { getNotes: async () => [{ id: 1, content: 'یادداشت بسیار طولانی' }] };\nconst notes = await sol.getAll(api);\nassert.equal(notes.length, 1);\nassert.equal(notes[0].preview, 'یادداشت بس');\nassert.equal(notes[0].content, 'یادداشت بسیار طولانی');",
+      },
+      {
+        name: 'خطای شبکه به داده تبدیل شود',
+        code: "const broken = { getNotes: async () => { throw new Error('network down'); } };\nassert.deepEqual(await sol.safeGet(broken), { ok: false, error: 'network down' });",
+      },
+      {
+        name: 'پاسخ موفق و لیست خالی',
+        code: "const api = { getNotes: async () => [] };\nassert.deepEqual(await sol.safeGet(api), { ok: true, data: [] });\nassert.deepEqual(await sol.getAll(api), []);",
+      },
+    ],
+    hints: [
+      'در getAll اول با await پاسخ را بگیرید، بعد با `map` تبدیل کنید.',
+      'در safeGet کل await را داخل try بگذارید، نه فقط فراخوانی تابع.',
+    ],
+    solution:
+      "export async function getAll(api: any) {\n  const notes = await api.getNotes();\n  return notes.map((note: any) => ({ ...note, preview: String(note.content).slice(0, 10) }));\n}\n\nexport async function safeGet(api: any) {\n  try {\n    return { ok: true, data: await api.getNotes() };\n  } catch (error) {\n    const message = error instanceof Error ? error.message : String(error);\n    return { ok: false, error: message };\n  }\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-route-handler',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_backend-and-api-rest-design',
+    domain_slug: 'backend-and-api',
+    title: 'آزمایشگاه: هندلر REST به سبک Express',
+    description:
+      'تابع `createHandler(store)` را بنویسید که یک هندلر `async (req, res)` برگرداند. `GET` با کد ۲۰۰ لیست `store.all()` را بدهد؛ `POST` با `body.content` رشته‌ی غیرخالی یادداشت بسازد و ۲۰۱ بدهد، وگرنه ۴۰۰ با `{error: "content is required"}`؛ `DELETE` با `req.params.id` یادداشت را حذف کند (۲۰۴ و `end()`)، اگر نبود ۴۰۴ با `{error: "not found"}`؛ هر متد دیگر ۴۰۵ با `{error: "method not allowed"}`.',
+    concept:
+      'یک API خوب با کدهای وضعیت حرف می‌زند: ۲۰۰ خواندن، ۲۰۱ ساختن، ۲۰۴ حذف موفق، ۴۰۰ ورودی بد، ۴۰۴ نبودن منبع، ۴۰۵ متد نادرست. هندلر را به‌صورت تابع خالص `(req, res)` بنویسید تا بتوانید بدون سرور واقعی تستش کنید؛ همان کاری که تست‌های بک‌اند انجام می‌دهند.',
+    starter:
+      'export function createHandler(store: any) {\n  return async function handler(req: any, res: any) {\n    res.status(500).json({ error: \'not implemented\' });\n  };\n}\n',
+    tests: [
+      {
+        name: 'خواندن لیست',
+        code: "const makeRes = () => { const res = { code: 0, body: null, ended: false }; res.status = (c) => { res.code = c; return res; }; res.json = (b) => { res.body = b; return res; }; res.end = () => { res.ended = true; return res; }; return res; };\nconst store = { notes: [{ id: 1, content: 'a' }], all() { return this.notes; }, add(c) { return { id: 2, content: c }; }, remove() { return false; } };\nconst res = makeRes();\nawait sol.createHandler(store)({ method: 'GET' }, res);\nassert.equal(res.code, 200);\nassert.deepEqual(res.body, [{ id: 1, content: 'a' }]);",
+      },
+      {
+        name: 'ساختن با اعتبارسنجی',
+        code: "const makeRes = () => { const res = { code: 0, body: null, ended: false }; res.status = (c) => { res.code = c; return res; }; res.json = (b) => { res.body = b; return res; }; res.end = () => { res.ended = true; return res; }; return res; };\nconst store = { all() { return []; }, add(c) { return { id: 9, content: c }; }, remove() { return false; } };\nconst handler = sol.createHandler(store);\nconst bad = makeRes();\nawait handler({ method: 'POST', body: { content: '   ' } }, bad);\nassert.equal(bad.code, 400);\nassert.deepEqual(bad.body, { error: 'content is required' });\nconst ok = makeRes();\nawait handler({ method: 'POST', body: { content: ' یادداشت ' } }, ok);\nassert.equal(ok.code, 201);\nassert.deepEqual(ok.body, { id: 9, content: 'یادداشت' });",
+      },
+      {
+        name: 'حذف و متد نادرست',
+        code: "const makeRes = () => { const res = { code: 0, body: null, ended: false }; res.status = (c) => { res.code = c; return res; }; res.json = (b) => { res.body = b; return res; }; res.end = () => { res.ended = true; return res; }; return res; };\nlet seen = null;\nconst store = { all() { return []; }, add() { return {}; }, remove(id) { seen = id; return id === 3; } };\nconst handler = sol.createHandler(store);\nconst gone = makeRes();\nawait handler({ method: 'DELETE', params: { id: 3 } }, gone);\nassert.equal(gone.code, 204);\nassert.equal(gone.ended, true);\nassert.equal(seen, 3);\nconst missing = makeRes();\nawait handler({ method: 'DELETE', params: { id: 4 } }, missing);\nassert.equal(missing.code, 404);\nconst other = makeRes();\nawait handler({ method: 'PUT' }, other);\nassert.equal(other.code, 405);",
+      },
+    ],
+    hints: [
+      'هر شاخه را با `return` تمام کنید تا اجرا به شاخه‌ی بعدی نریزد.',
+      'برای ۲۰۴ بدنه نفرستید؛ فقط `res.status(204).end()`.',
+    ],
+    solution:
+      "export function createHandler(store: any) {\n  return async function handler(req: any, res: any) {\n    if (req.method === 'GET') {\n      res.status(200).json(store.all());\n      return;\n    }\n    if (req.method === 'POST') {\n      const content = req.body ? req.body.content : undefined;\n      if (typeof content !== 'string' || content.trim() === '') {\n        res.status(400).json({ error: 'content is required' });\n        return;\n      }\n      res.status(201).json(store.add(content.trim()));\n      return;\n    }\n    if (req.method === 'DELETE') {\n      const removed = store.remove(Number(req.params && req.params.id));\n      if (!removed) {\n        res.status(404).json({ error: 'not found' });\n        return;\n      }\n      res.status(204).end();\n      return;\n    }\n    res.status(405).json({ error: 'method not allowed' });\n  };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-blog-helpers',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_backend-and-api-testing-observability',
+    domain_slug: 'backend-and-api',
+    title: 'آزمایشگاه: توابع کمکی بلاگ که تست می‌شوند',
+    description:
+      'چهار تابع export کنید که روی لیستی از `{title, author, likes}` کار می‌کنند: `totalLikes(blogs)` جمع لایک‌ها، `favoriteBlog(blogs)` پرلایک‌ترین بلاگ، `mostBlogs(blogs)` نویسنده‌ای با بیشترین تعداد بلاگ به شکل `{author, blogs}` و `mostLikes(blogs)` نویسنده‌ای با بیشترین مجموع لایک به شکل `{author, likes}`. لیست خالی `null` بدهد (به‌جز totalLikes که صفر است) و در تساوی، اولین موردی که به آن رسیده‌اید بماند.',
+    concept:
+      'این توابع همان تمرین‌های کلاسیک بخش تست هستند و دلیلشان مهم است: منطق را از Express و Mongoose جدا کنید تا با `node:test` و بدون دیتابیس تست شود. هر تابع یک پیمایش ساده است با حالت اولیه‌ی درست؛ بیشتر باگ‌ها از حالت خالی و تساوی می‌آیند، نه از حالت معمولی.',
+    starter:
+      'export function totalLikes(blogs: any[]) {\n  return 0;\n}\n\nexport function favoriteBlog(blogs: any[]) {\n  return null;\n}\n\nexport function mostBlogs(blogs: any[]) {\n  return null;\n}\n\nexport function mostLikes(blogs: any[]) {\n  return null;\n}\n',
+    tests: [
+      {
+        name: 'جمع لایک و محبوب‌ترین بلاگ',
+        code: "const blogs = [{ title: 'a', author: 'سارا', likes: 7 }, { title: 'b', author: 'علی', likes: 5 }, { title: 'c', author: 'سارا', likes: 12 }];\nassert.equal(sol.totalLikes(blogs), 24);\nassert.deepEqual(sol.favoriteBlog(blogs), { title: 'c', author: 'سارا', likes: 12 });\nassert.equal(sol.totalLikes([]), 0);\nassert.equal(sol.favoriteBlog([]), null);",
+      },
+      {
+        name: 'نویسنده با بیشترین بلاگ',
+        code: "const blogs = [{ author: 'سارا', likes: 1 }, { author: 'علی', likes: 1 }, { author: 'سارا', likes: 1 }];\nassert.deepEqual(sol.mostBlogs(blogs), { author: 'سارا', blogs: 2 });\nassert.equal(sol.mostBlogs([]), null);",
+      },
+      {
+        name: 'نویسنده با بیشترین لایک',
+        code: "const blogs = [{ author: 'سارا', likes: 10 }, { author: 'علی', likes: 4 }, { author: 'علی', likes: 9 }];\nassert.deepEqual(sol.mostLikes(blogs), { author: 'علی', likes: 13 });\nassert.equal(sol.mostLikes([]), null);",
+      },
+    ],
+    hints: [
+      'برای شمارش، دیکشنری `counts[author]` بسازید و بعد روی کلیدها پیمایش کنید.',
+      'در تساوی، شرط را با `>` بنویسید (نه `>=`) تا اولین برنده بماند.',
+    ],
+    solution:
+      "export function totalLikes(blogs: any[]) {\n  return blogs.reduce((sum, blog) => sum + blog.likes, 0);\n}\n\nexport function favoriteBlog(blogs: any[]) {\n  if (blogs.length === 0) return null;\n  return blogs.reduce((best, blog) => (blog.likes > best.likes ? blog : best));\n}\n\nexport function mostBlogs(blogs: any[]) {\n  if (blogs.length === 0) return null;\n  const counts: any = {};\n  for (const blog of blogs) counts[blog.author] = (counts[blog.author] || 0) + 1;\n  let best: any = null;\n  for (const author of Object.keys(counts)) {\n    if (best === null || counts[author] > best.blogs) best = { author, blogs: counts[author] };\n  }\n  return best;\n}\n\nexport function mostLikes(blogs: any[]) {\n  if (blogs.length === 0) return null;\n  const totals: any = {};\n  for (const blog of blogs) totals[blog.author] = (totals[blog.author] || 0) + blog.likes;\n  let best: any = null;\n  for (const author of Object.keys(totals)) {\n    if (best === null || totals[author] > best.likes) best = { author, likes: totals[author] };\n  }\n  return best;\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-token-check',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_backend-and-api-authentication-authorisation',
+    domain_slug: 'backend-and-api',
+    title: 'آزمایشگاه: خواندن توکن Bearer و احراز هویت',
+    description:
+      'دو تابع export کنید. `readBearer(header)` توکن را از هدر `Authorization` بیرون بکشد: فقط قالب `Bearer <token>` معتبر است و هر چیز دیگر (هدر نامعتبر، اسکیم دیگر، توکن خالی) `null` بدهد. `authenticate(req, tokens)` با `readBearer` توکن را بخواند و کاربر را از دیکشنری توکن‌ها پیدا کند: نبود توکن `{status: 401, error: "token missing"}`، توکن ناشناخته `{status: 401, error: "token invalid"}` و موفق `{status: 200, user}`.',
+    concept:
+      'احراز هویت در هر درخواست تکرار می‌شود، پس باید یک تابع کوچک و قابل تست باشد. تفکیک «توکن نداریم» از «توکن غلط است» هم به دیباگ کاربر کمک می‌کند و هم به لاگ امنیتی؛ و بررسی قالب هدر جلوی حمله‌های ساده (مثلاً `Bearer` بدون توکن) را می‌گیرد.',
+    starter:
+      'export function readBearer(header: any) {\n  return header;\n}\n\nexport function authenticate(req: any, tokens: any) {\n  return { status: 200, user: null };\n}\n',
+    tests: [
+      {
+        name: 'خواندن توکن از هدر',
+        code: "assert.equal(sol.readBearer('Bearer abc123'), 'abc123');\nassert.equal(sol.readBearer('bearer abc123'), null);\nassert.equal(sol.readBearer('Bearer   '), null);\nassert.equal(sol.readBearer(undefined), null);\nassert.equal(sol.readBearer('Basic abc123'), null);",
+      },
+      {
+        name: 'توکن ناموجود و ناشناخته',
+        code: "assert.deepEqual(sol.authenticate({ headers: {} }, {}), { status: 401, error: 'token missing' });\nassert.deepEqual(sol.authenticate({ headers: { authorization: 'Bearer nope' } }, { good: { id: 1 } }), { status: 401, error: 'token invalid' });",
+      },
+      {
+        name: 'کاربر معتبر',
+        code: "const user = { id: 7, username: 'سارا' };\nassert.deepEqual(sol.authenticate({ headers: { authorization: 'Bearer good' } }, { good: user }), { status: 200, user });",
+      },
+    ],
+    hints: [
+      'با `header.split(" ")` کار کنید و طول آرایه را دقیقاً ۲ بخواهید.',
+      'در authenticate اول null بودن توکن را بررسی کنید، بعد جست‌وجو در دیکشنری.',
+    ],
+    solution:
+      "export function readBearer(header: any) {\n  if (typeof header !== 'string') return null;\n  const parts = header.split(' ');\n  if (parts.length !== 2 || parts[0] !== 'Bearer') return null;\n  const token = parts[1].trim();\n  return token === '' ? null : token;\n}\n\nexport function authenticate(req: any, tokens: any) {\n  const token = readBearer(req && req.headers ? req.headers.authorization : undefined);\n  if (token === null) return { status: 401, error: 'token missing' };\n  const user = tokens[token];\n  if (user === undefined) return { status: 401, error: 'token invalid' };\n  return { status: 200, user };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-login-state',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_frontend-forms-validation',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: وضعیت ورود و نگه‌داشتن توکن',
+    description:
+      'دو بخش export کنید. `loginReducer(state, action)` وضعیت `{user, token, loading, error}` را مدیریت کند: `login/start` در حال بارگذاری، `login/success` کاربر و توکن، `login/failure` خطا، `logout` پاک کردن همه؛ اکشن ناشناخته همان وضعیت را برگرداند. `storeToken(storage, token)` توکن را در حافظه بنویسد و با `null` پاکش کند، و `loadToken(storage)` مقدار ذخیره‌شده را بدهد.',
+    concept:
+      'فرم ورود سه حالت دارد (در انتظار، موفق، خطا) و اگر این سه حالت در چند متغیر جدا نگه داشته شوند، دیر یا زود ترکیب ناممکنی مثل «هم خطا هم موفق» می‌سازند. ریدیوسر همه را در یک شیء جمع می‌کند. توکن هم بین رفرش‌ها در `localStorage` می‌ماند، پس نوشتن و پاک کردنش باید یک تابع مشخص باشد، نه پراکنده در کامپوننت‌ها.',
+    starter:
+      'export function loginReducer(state: any, action: any) {\n  return state;\n}\n\nexport function storeToken(storage: any, token: any) {\n  return token;\n}\n\nexport function loadToken(storage: any) {\n  return null;\n}\n',
+    tests: [
+      {
+        name: 'چرخه‌ی ورود',
+        code: "const start = { user: null, token: null, loading: false, error: null };\nassert.deepEqual(sol.loginReducer(start, { type: 'login/start' }), { user: null, token: null, loading: true, error: null });\nconst done = sol.loginReducer(start, { type: 'login/success', user: { id: 1 }, token: 't' });\nassert.deepEqual(done, { user: { id: 1 }, token: 't', loading: false, error: null });\nconst failed = sol.loginReducer(start, { type: 'login/failure', error: 'رمز اشتباه' });\nassert.equal(failed.error, 'رمز اشتباه');\nassert.equal(failed.loading, false);",
+      },
+      {
+        name: 'خروج و اکشن ناشناخته',
+        code: "const logged = { user: { id: 1 }, token: 't', loading: false, error: null };\nassert.deepEqual(sol.loginReducer(logged, { type: 'logout' }), { user: null, token: null, loading: false, error: null });\nassert.equal(sol.loginReducer(logged, { type: 'other' }), logged);",
+      },
+      {
+        name: 'ذخیره و پاک کردن توکن',
+        code: "const makeStorage = () => { const data = {}; return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } }; };\nconst storage = makeStorage();\nassert.equal(sol.storeToken(storage, 'abc'), 'abc');\nassert.equal(sol.loadToken(storage), 'abc');\nsol.storeToken(storage, null);\nassert.equal(sol.loadToken(storage), null);",
+      },
+    ],
+    hints: [
+      'در حالت‌های موفق، وضعیت را از صفر بسازید تا فیلدهای قدیمی (مثل خطای قبلی) باقی نمانند.',
+      'برای پاک کردن توکن: `storage.removeItem("token")` و برگرداندن `null`.',
+    ],
+    solution:
+      "export function loginReducer(state: any, action: any) {\n  if (!action || typeof action.type !== 'string') return state;\n  if (action.type === 'login/start') return { ...state, loading: true, error: null };\n  if (action.type === 'login/success') return { user: action.user, token: action.token, loading: false, error: null };\n  if (action.type === 'login/failure') return { ...state, loading: false, error: action.error };\n  if (action.type === 'logout') return { user: null, token: null, loading: false, error: null };\n  return state;\n}\n\nexport function storeToken(storage: any, token: any) {\n  if (token === null || token === undefined) {\n    storage.removeItem('token');\n    return null;\n  }\n  storage.setItem('token', String(token));\n  return String(token);\n}\n\nexport function loadToken(storage: any) {\n  return storage.getItem('token');\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-store',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_frontend-state',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: فروشگاه کوچک به سبک Zustand',
+    description:
+      'تابع `createStore(initial)` را بنویسید که یک فروشگاه بسازد با سه متد: `getState()` وضعیت فعلی، `setState(update)` که یا شیء است یا تابع `(state) => partial` و وضعیت را ادغام می‌کند (اگر همان شیء برگردد بدون اطلاع‌رسانی)، و `subscribe(listener)` که شنونده را اضافه کند و تابع لغو اشتراک برگرداند. هر تغییر، شنونده‌ها را با وضعیت جدید صدا بزند.',
+    concept:
+      'فروشگاه، وضعیت مشترک را از کامپوننت‌ها بیرون می‌آورد: هر جا داده عوض شد، همه‌ی شنونده‌ها باخبر می‌شوند و رندر می‌شوند. ادغام سطحی (spread) کافی است چون وضعیت یک شیء تخت است، و بازگرداندن تابع لغو اشتراک جلوی نشتی حافظه را می‌گیرد — همان قراردادی که Zustand هم دارد.',
+    starter:
+      'export function createStore(initial: any) {\n  return {\n    getState: () => initial,\n    setState: (update: any) => initial,\n    subscribe: (listener: any) => () => {},\n  };\n}\n',
+    tests: [
+      {
+        name: 'خواندن و نوشتن',
+        code: "const store = sol.createStore({ count: 0 });\nassert.deepEqual(store.getState(), { count: 0 });\nstore.setState({ count: 5 });\nassert.deepEqual(store.getState(), { count: 5 });\nstore.setState((state) => ({ count: state.count + 1 }));\nassert.equal(store.getState().count, 6);",
+      },
+      {
+        name: 'اطلاع‌رسانی به شنونده‌ها',
+        code: "const seen = [];\nconst store = sol.createStore({ count: 0 });\nconst off = store.subscribe((state) => seen.push(state.count));\nstore.setState({ count: 1 });\nstore.setState({ count: 2 });\noff();\nstore.setState({ count: 3 });\nassert.deepEqual(seen, [1, 2]);",
+      },
+      {
+        name: 'وضعیت یکسان و چند شنونده',
+        code: "let calls = 0;\nconst store = sol.createStore({ notes: [] });\nstore.subscribe(() => { calls += 1; });\nstore.subscribe(() => { calls += 1; });\nconst current = store.getState();\nstore.setState(current);\nassert.equal(calls, 0);\nstore.setState({ notes: [1] });\nassert.equal(calls, 2);",
+      },
+    ],
+    hints: [
+      'وضعیت را در یک متغیر بیرونی نگه دارید؛ متدها باید همان را ببینند، نه پارامتر اولیه را.',
+      'برای لغو اشتراک کافی است تابعی برگردانید که شنونده را از مجموعه حذف کند.',
+    ],
+    solution:
+      "export function createStore(initial: any) {\n  let state = initial;\n  const listeners = new Set();\n  return {\n    getState() {\n      return state;\n    },\n    setState(update: any) {\n      const next = typeof update === 'function' ? update(state) : update;\n      if (next === state) return state;\n      state = { ...state, ...next };\n      for (const listener of Array.from(listeners)) listener(state);\n      return state;\n    },\n    subscribe(listener: any) {\n      listeners.add(listener);\n      return () => listeners.delete(listener);\n    },\n  };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-reducer',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_frontend-state',
+    domain_slug: 'frontend',
+    title: 'آزمایشگاه: ریدیوسر Redux و ترکیب ریدیوسرها',
+    description:
+      'دو تابع export کنید. `notesReducer(state, action)` وضعیت لیست یادداشت‌ها را مدیریت کند: `notes/added` یادداشت را اضافه کند، `notes/removed` با `id` حذف کند، `notes/voted` رأی یادداشت را یکی زیاد کند و اکشن ناشناخته همان آرایه را برگرداند. `combineReducers(map)` یک ریدیوسر بسازد که هر کلید را به ریدیوسر خودش بدهد و اگر هیچ کلیدی عوض نشد همان شیء وضعیت قبلی را برگرداند.',
+    concept:
+      'ریدیوسر یک تابع خالص است: وضعیت قبلی و اکشن می‌گیرد و وضعیت بعدی می‌دهد، بدون تغییر دادن ورودی. همین خالص بودن است که تست، بازپخش (replay) و ابزار devtools را ممکن می‌کند. برگرداندن همان شیء وقتی چیزی عوض نشده، رندرهای بی‌مورد را در React حذف می‌کند.',
+    starter:
+      'export function notesReducer(state: any[] = [], action: any) {\n  return state;\n}\n\nexport function combineReducers(map: any) {\n  return (state: any = {}, action: any) => state;\n}\n',
+    tests: [
+      {
+        name: 'افزودن، حذف و رأی',
+        code: "let state = sol.notesReducer(undefined, { type: '@@init' });\nassert.deepEqual(state, []);\nstate = sol.notesReducer(state, { type: 'notes/added', note: { id: 1, votes: 0 } });\nstate = sol.notesReducer(state, { type: 'notes/added', note: { id: 2, votes: 3 } });\nassert.equal(state.length, 2);\nstate = sol.notesReducer(state, { type: 'notes/voted', id: 2 });\nassert.equal(state[1].votes, 4);\nassert.equal(state[0].votes, 0);\nstate = sol.notesReducer(state, { type: 'notes/removed', id: 1 });\nassert.deepEqual(state.map((n) => n.id), [2]);",
+      },
+      {
+        name: 'اکشن ناشناخته آرایه را عوض نمی‌کند',
+        code: "const state = [{ id: 1, votes: 0 }];\nassert.equal(sol.notesReducer(state, { type: 'other' }), state);\nassert.equal(sol.notesReducer(state, { type: 'notes/voted', id: 9 }), state);",
+      },
+      {
+        name: 'ترکیب ریدیوسرها',
+        code: "const root = sol.combineReducers({ notes: sol.notesReducer, filter: (state = 'all', action) => (action.type === 'filter/set' ? action.value : state) });\nconst first = root(undefined, { type: '@@init' });\nassert.deepEqual(first, { notes: [], filter: 'all' });\nconst second = root(first, { type: 'notes/added', note: { id: 1, votes: 0 } });\nassert.equal(second.notes.length, 1);\nassert.equal(second.filter, 'all');\nassert.equal(root(second, { type: 'other' }), second);",
+      },
+    ],
+    hints: [
+      'در voted از `map` استفاده کنید و فقط یادداشت هم‌id را با یک شیء جدید جایگزین کنید.',
+      'در combineReducers با یک پرچم `changed` تشخیص دهید که آیا شیء تازه لازم است یا نه.',
+    ],
+    solution:
+      "export function notesReducer(state: any[] = [], action: any) {\n  if (!action || typeof action.type !== 'string') return state;\n  if (action.type === 'notes/added') return state.concat(action.note);\n  if (action.type === 'notes/removed') return state.filter((note) => note.id !== action.id);\n  if (action.type === 'notes/voted') {\n    if (!state.some((note) => note.id === action.id)) return state;\n    return state.map((note) => (note.id === action.id ? { ...note, votes: note.votes + 1 } : note));\n  }\n  return state;\n}\n\nexport function combineReducers(map: any) {\n  return (state: any = {}, action: any) => {\n    const next: any = {};\n    let changed = false;\n    for (const key of Object.keys(map)) {\n      next[key] = map[key](state[key], action);\n      if (next[key] !== state[key]) changed = true;\n    }\n    return changed ? next : state;\n  };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-graphql-resolver',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 4,
+    language: 'typescript',
+    skill_id: 'skl_backend-and-api-data-layer',
+    domain_slug: 'backend-and-api',
+    title: 'آزمایشگاه: نقشه‌ی resolver برای GraphQL',
+    description:
+      'تابع `createResolvers(db)` را بنویسید که نقشه‌ی resolverها را بسازد: `Query.allNotes`، `Query.noteById` (با `args.id`، و `null` اگر نبود)، `Note.author` که نویسنده را از `db.users` پیدا کند و `Mutation.addNote` که یادداشت جدید با `db.nextId` بسازد، به `db.notes` اضافه کند و برگرداند. تابع `resolve(resolvers, parentType, field, parent, args)` هم resolver درست را صدا بزند و اگر نبود خطای `no resolver for <type>.<field>` بدهد.',
+    concept:
+      'GraphQL با یک نقشه‌ی resolver کار می‌کند، نه با مسیرهای ثابت: هر فیلد یک تابع است و والد به‌عنوان آرگومان اول می‌آید. همین ساختار است که اجازه می‌دهد کلاینت فقط فیلدهای لازم را بخواهد و فیلد تودرتو (`Note.author`) جدا از کوئری حل شود؛ یک بار نوشتن، همه‌ی شکل‌های درخواست.',
+    starter:
+      'export function createResolvers(db: any) {\n  return {};\n}\n\nexport function resolve(resolvers: any, parentType: string, field: string, parent: any, args: any) {\n  return null;\n}\n',
+    tests: [
+      {
+        name: 'کوئری‌ها روی داده‌ی درون‌حافظه',
+        code: "const db = { nextId: 2, notes: [{ id: 1, content: 'a', userId: 10, votes: 0 }], users: [{ id: 10, username: 'سارا' }] };\nconst resolvers = sol.createResolvers(db);\nassert.deepEqual(sol.resolve(resolvers, 'Query', 'allNotes', null, {}), db.notes);\nassert.deepEqual(sol.resolve(resolvers, 'Query', 'noteById', null, { id: 1 }), db.notes[0]);\nassert.equal(sol.resolve(resolvers, 'Query', 'noteById', null, { id: 99 }), null);",
+      },
+      {
+        name: 'فیلد تودرتو با والد',
+        code: "const db = { nextId: 2, notes: [{ id: 1, content: 'a', userId: 10 }], users: [{ id: 10, username: 'سارا' }] };\nconst resolvers = sol.createResolvers(db);\nassert.deepEqual(sol.resolve(resolvers, 'Note', 'author', db.notes[0], {}), { id: 10, username: 'سارا' });\nassert.equal(sol.resolve(resolvers, 'Note', 'author', { id: 2, userId: 99 }, {}), null);",
+      },
+      {
+        name: 'جهش و resolver ناموجود',
+        code: "const db = { nextId: 2, notes: [{ id: 1, content: 'a', userId: 10 }], users: [] };\nconst resolvers = sol.createResolvers(db);\nconst added = sol.resolve(resolvers, 'Mutation', 'addNote', null, { content: 'یادداشت تازه', userId: 10 });\nassert.deepEqual(added, { id: 2, content: 'یادداشت تازه', userId: 10, votes: 0 });\nassert.equal(db.notes.length, 2);\nassert.equal(db.nextId, 3);\nassert.throws(() => sol.resolve(resolvers, 'Query', 'missing', null, {}), /no resolver/);",
+      },
+    ],
+    hints: [
+      'resolver هر فیلد دو آرگومان می‌گیرد: والد و args (حتی اگر استفاده نشوند).',
+      'در addNote اول id را از `db.nextId` بردارید، بعد `db.nextId` را یکی زیاد کنید.',
+    ],
+    solution:
+      "export function createResolvers(db: any) {\n  return {\n    Query: {\n      allNotes: () => db.notes,\n      noteById: (_parent: any, args: any) => db.notes.find((note: any) => note.id === args.id) || null,\n    },\n    Note: {\n      author: (note: any) => db.users.find((user: any) => user.id === note.userId) || null,\n    },\n    Mutation: {\n      addNote: (_parent: any, args: any) => {\n        const note = { id: db.nextId, content: args.content, userId: args.userId, votes: 0 };\n        db.nextId += 1;\n        db.notes.push(note);\n        return note;\n      },\n    },\n  };\n}\n\nexport function resolve(resolvers: any, parentType: string, field: string, parent: any, args: any) {\n  const type = resolvers[parentType];\n  if (!type || typeof type[field] !== 'function') {\n    throw new Error('no resolver for ' + parentType + '.' + field);\n  }\n  return type[field](parent, args);\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-generic-helper',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 4,
+    language: 'typescript',
+    skill_id: 'skl_programming-and-algorithms-variables-types',
+    domain_slug: 'programming-and-algorithms',
+    title: 'آزمایشگاه: توابع عمومی و type guard در TypeScript',
+    description:
+      'سه تابع export کنید. `groupBy(items, keyOf)` آیتم‌ها را با کلید برگشتی `keyOf` گروه‌بندی کند و شیء `{key: items[]}` بدهد. `isNonEmptyString(value)` یک type guard باشد که فقط برای رشته‌ی غیرخالی (پس از trim) true بدهد. `parseCount(input)` فقط عدد صحیح نامنفی را بپذیرد و `{ok: true, value}` بدهد، وگرنه `{ok: false, error: "invalid count"}`.',
+    concept:
+      'TypeScript با type guard می‌فهمد بعد از `if (isNonEmptyString(x))` نوع `x` رشته است، نه `unknown`؛ همین تفاوت بین «کد کار می‌کند» و «کد ثابت می‌کند کار می‌کند» است. تابع عمومی `groupBy` هم نشان می‌دهد چطور یک پیاده‌سازی برای همه‌ی نوع‌ها کار کند بدون از دست دادن تایپ.',
+    starter:
+      'export function groupBy(items: any[], keyOf: any) {\n  return {};\n}\n\nexport function isNonEmptyString(value: any) {\n  return true;\n}\n\nexport function parseCount(input: any) {\n  return { ok: true, value: input };\n}\n',
+    tests: [
+      {
+        name: 'گروه‌بندی با کلید',
+        code: "const items = [{ tag: 'a', n: 1 }, { tag: 'b', n: 2 }, { tag: 'a', n: 3 }];\nconst groups = sol.groupBy(items, (item) => item.tag);\nassert.deepEqual(Object.keys(groups).sort(), ['a', 'b']);\nassert.equal(groups.a.length, 2);\nassert.equal(groups.a[1].n, 3);\nassert.deepEqual(sol.groupBy([], (item) => item.tag), {});",
+      },
+      {
+        name: 'type guard رشته',
+        code: "assert.equal(sol.isNonEmptyString(' سلام '), true);\nassert.equal(sol.isNonEmptyString('   '), false);\nassert.equal(sol.isNonEmptyString(5), false);\nassert.equal(sol.isNonEmptyString(null), false);",
+      },
+      {
+        name: 'اعتبارسنجی عدد',
+        code: "assert.deepEqual(sol.parseCount(3), { ok: true, value: 3 });\nassert.deepEqual(sol.parseCount(0), { ok: true, value: 0 });\nfor (const bad of [-1, 2.5, '3', null, Number.NaN]) {\n  assert.deepEqual(sol.parseCount(bad), { ok: false, error: 'invalid count' }, String(bad));\n}",
+      },
+    ],
+    hints: [
+      'در groupBy از `groups[key] = (groups[key] || []).concat([item])` استفاده کنید.',
+      'برای عدد صحیح نامنفی: `Number.isInteger(input) && input >= 0`.',
+    ],
+    solution:
+      "export function groupBy(items: any[], keyOf: any) {\n  const groups: any = {};\n  for (const item of items) {\n    const key = String(keyOf(item));\n    groups[key] = groups[key] ? groups[key].concat([item]) : [item];\n  }\n  return groups;\n}\n\nexport function isNonEmptyString(value: any): boolean {\n  return typeof value === 'string' && value.trim() !== '';\n}\n\nexport function parseCount(input: any) {\n  if (typeof input !== 'number' || !Number.isInteger(input) || input < 0) {\n    return { ok: false, error: 'invalid count' };\n  }\n  return { ok: true, value: input };\n}\n",
+  },
+  {
+    id: 'lab-fullstack-open-ci-plan',
+    track: 'lab',
+    course: 'fullstack-open',
+    level: 3,
+    language: 'typescript',
+    skill_id: 'skl_devops-ci',
+    domain_slug: 'devops',
+    title: 'آزمایشگاه: برنامه‌ی گام‌های CI',
+    description:
+      'تابع `planPipeline(changed, branch = "feature")` را بنویسید که از لیست بخش‌های تغییرکرده (`backend`، `frontend`، `docs`، ...) گام‌های خط لوله را بسازد: `install` و `lint` همیشه؛ اگر `backend` یا `frontend` تغییر کرده `test` و بعد `build`؛ و `deploy` فقط اگر همان تغییر کد روی شاخه‌ی `main` بود. هر گام `{name, needs, cache}` باشد: `needs` نام گام قبلی (یا `null` برای اولی) و `cache` فقط برای `install` true.',
+    concept:
+      'خط لوله‌ی خوب همان کاری را می‌کند که لازم است و نه بیشتر: تغییر مستندات نباید تست بک‌اند را اجرا کند و استقرار نباید از شاخه‌ی فیچر انجام شود. ساختن این برنامه یک تابع خالص است، پس می‌شود قبل از نوشتن YAML تستش کرد — همان چیزی که در تیم‌های بالغ اتفاق می‌افتد.',
+    starter:
+      'export function planPipeline(changed: string[], branch = \'feature\') {\n  return [{ name: \'install\', needs: null, cache: true }];\n}\n',
+    tests: [
+      {
+        name: 'تغییر بک‌اند روی فیچر',
+        code: "const steps = sol.planPipeline(['backend'], 'feature');\nassert.deepEqual(steps.map((s) => s.name), ['install', 'lint', 'test', 'build']);\nassert.equal(steps[0].needs, null);\nassert.equal(steps[0].cache, true);\nassert.equal(steps[1].needs, 'install');\nassert.equal(steps[3].needs, 'test');",
+      },
+      {
+        name: 'تغییر مستندات',
+        code: "const steps = sol.planPipeline(['docs'], 'main');\nassert.deepEqual(steps.map((s) => s.name), ['install', 'lint']);\nassert.equal(steps.some((s) => s.name === 'deploy'), false);",
+      },
+      {
+        name: 'استقرار فقط روی main',
+        code: "const main = sol.planPipeline(['frontend'], 'main');\nassert.equal(main[main.length - 1].name, 'deploy');\nassert.equal(main[main.length - 1].needs, 'build');\nconst feature = sol.planPipeline(['frontend', 'backend'], 'feature');\nassert.equal(feature.some((s) => s.name === 'deploy'), false);",
+      },
+    ],
+    hints: [
+      'نام گام‌ها را در یک آرایه بسازید، بعد در یک حلقه شیء `{name, needs, cache}` را تولید کنید.',
+      'برای زنجیره‌ی needs، نام گام قبلی را در متغیری نگه دارید.',
+    ],
+    solution:
+      "export function planPipeline(changed: string[], branch = 'feature') {\n  const set = new Set(changed);\n  const codeChanged = set.has('backend') || set.has('frontend');\n  const names = ['install', 'lint'];\n  if (codeChanged) names.push('test', 'build');\n  if (codeChanged && branch === 'main') names.push('deploy');\n  const steps = [];\n  let previous = null;\n  for (const name of names) {\n    steps.push({ name, needs: previous, cache: name === 'install' });\n    previous = name;\n  }\n  return steps;\n}\n",
+  },
 ];
 
 /** Courses whose module exists (the course itself is written and committed). */
