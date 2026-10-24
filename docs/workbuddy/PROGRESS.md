@@ -34,7 +34,10 @@ hard edge on `dsa`'s first three chapters, optional course in the `data-algorith
 - Lesson length (target 900): security-101 averages 645. A separate expansion pass is owed, after all courses are done.
   data-science (718), ai-for-beginners (912) and deep-rl (942) were measured during this batch; rust-book is 929.
   deep-learning-d2l was 766 before its quality pass and is 921 now.
-- mcp-for-beginners chapters 1-19 have lessons between 630 and 780 words; the same expansion pass is owed there.
+- mcp-for-beginners: chapters **1-4 are done** (14 lessons raised to 950-1035 words from their own passages, `validate`
+  passed, `verify` green). Chapters **5-19 are still owed**: 72 lessons between 600 and 840 words (course average 756).
+  Same method: keep the lesson, add 250-400 words of the passage material it never used, target 950-1150, then rebuild,
+  `check-lessons`, `validate`, `verify`, one commit per batch of chapters.
 
 ## Decision pending from the owner
 `security-101` is built and catalogued but deliberately not on a track (`PENDING_PLACEMENT` in
