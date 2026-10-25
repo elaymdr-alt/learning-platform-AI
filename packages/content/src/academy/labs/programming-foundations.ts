@@ -37,7 +37,20 @@ const C2L3 = [
 ];
 const C3L1 = [...C2L3, 'html-element', 'html-tag', 'html-attribute', 'html-nesting'];
 const C3L2 = [...C3L1, 'html-document', 'doctype', 'head-and-body', 'meta-charset', 'heading-hierarchy', 'semantic-emphasis', 'document-validation'];
-const C5L1 = [...C3L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
+const C3L3 = [...C3L2, 'html-link', 'relative-url', 'absolute-url', 'anchor-link', 'html-image', 'alt-text', 'html-list', 'ordered-list'];
+const C4L1 = [
+  ...C3L3,
+  'css-rule',
+  'css-declaration',
+  'css-selector',
+  'type-selector',
+  'class-selector',
+  'id-selector',
+  'css-variable',
+  'style-attachment',
+];
+const C4L2 = [...C4L1, 'css-cascade', 'specificity', 'selector-weight', 'inheritance', 'important-flag', 'reset-value'];
+const C5L1 = [...C4L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
 
 const htmlTask = (
   id: string,
@@ -57,6 +70,38 @@ const tsTask = (
   hints: readonly string[],
   criteria: readonly string[],
 ): LabTask => ({ id, kind: 'code', prompt, language: 'typescript', starter, tests, criteria, solution, hints });
+
+/** Shared reader for the CSS lab tests: parses the <style> block of sol.html into rules and declarations.
+ * Whitespace, semicolons between declarations and letter case are all tolerated. */
+const CSS_READER = String.raw`
+const style = (sol.html.match(/<style[^>]*>([\s\S]*?)<\/style>/) || ['', ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
+const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+  selectors: m[1].split(',').map((s) => s.trim()).filter(Boolean),
+  decls: m[2].split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+    const i = d.indexOf(':');
+    return { prop: d.slice(0, i).trim().toLowerCase(), value: d.slice(i + 1).trim().toLowerCase() };
+  }),
+}));
+const ruleFor = (sel) => rules.find((r) => r.selectors.includes(sel)) || null;
+const valueFor = (sel, prop) => {
+  const r = ruleFor(sel);
+  if (r === null) return null;
+  const d = r.decls.find((x) => x.prop === prop);
+  return d === undefined ? null : d.value;
+};
+const weight = (sel) => {
+  const ids = (sel.match(/#[\w-]+/g) || []).length;
+  const classes = (sel.match(/\.[\w-]+/g) || []).length;
+  const bare = sel.replace(/#[\w-]+/g, ' ').replace(/\.[\w-]+/g, ' ');
+  const els = bare.split(/[\s>+~]+/).filter((t) => /^[a-zA-Z][\w-]*$/.test(t)).length;
+  return [ids, classes, els];
+};
+const cmpWeight = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const colorValues = rules.flatMap((r) => r.decls.filter((d) => d.prop === 'color').map((d) => d.value));
+`;
+
+/** A CSS lab test: shared reader first, then the assertions of this one test. */
+const cssCheck = (name: string, body: string): LabTask['tests'][number] => ({ name, code: CSS_READER + body });
 
 const webLab: LessonLab = {
   lesson_id: 'programming-foundations-c1-l1',
@@ -592,6 +637,339 @@ const linuxLab: LessonLab = {
   allowed_concepts: [...C2L3],
 };
 
+const linksLab: LessonLab = {
+  lesson_id: 'programming-foundations-c3-l3',
+  intro: 'لینک، تصویر و فهرست صفحه را به بقیه‌ی سایت وصل می‌کنند. اینجا هر سه را می‌نویسی و آزمون‌ها نشانی، متن جانشین و ساختار فهرست را می‌سنجند.',
+  worked_example: {
+    title: 'مثال حل‌شده: پیمایش به بخشی از همان صفحه',
+    body: 'مسئله: صفحه‌ی بلندی داری و می‌خواهی لینک بالای صفحه کاربر را به بخش «نظرات» ببرد. حل: اول به سرتیتر بخش مقصد یک شناسه بده. بعد لینکی بنویس که نشانی‌اش با علامت هش و همان شناسه شروع شود. متن لینک خودِ بخش را نام ببرد تا مقصد روشن باشد.',
+    code: { language: 'html', code: '<a href="#comments">نظرات</a>\n\n<h2 id="comments">نظرات خوانندگان</h2>' },
+  },
+  main: htmlTask(
+    'main',
+    'یک صفحه‌ی کوچک معرفی بنویس: یک لینک داخلی به /about با متنی دست‌کم دو کلمه‌ای، یک لینک بیرونی به https://example.com/docs، یک تصویر chart.png با متن جانشین دست‌کم ده نویسه، و یک فهرست مرتب ol با دست‌کم دو آیتم.',
+    [
+      {
+        name: 'لینک داخلی با متن توصیفی',
+        code: String.raw`const inner = sol.html.match(/<a[^>]*href="\/about"[^>]*>([^<]*)<\/a>/);
+assert.ok(inner !== null, 'لینک داخلی به /about پیدا نشد');
+assert.ok(inner[1].trim().split(/\s+/).length >= 2, 'متن لینک باید دست‌کم دو کلمه باشد');`,
+      },
+      {
+        name: 'لینک بیرونی با نشانی کامل',
+        code: String.raw`assert.match(sol.html, /<a[^>]*href="https:\/\/example\.com\/docs"[^>]*>[^<]+<\/a>/, 'لینک بیرونی پیدا نشد');`,
+      },
+      {
+        name: 'تصویر با متن جانشین',
+        code: String.raw`const imgs = sol.html.match(/<img[^>]*>/g) || [];
+const target = imgs.find((t) => /src="chart\.png"/.test(t));
+assert.ok(target !== undefined, 'تصویر chart.png پیدا نشد');
+const alt = target.match(/alt="([^"]*)"/);
+assert.ok(alt !== null && alt[1].trim().length >= 10, 'متن جانشین باید دست‌کم ده نویسه باشد و هدف تصویر را بگوید');`,
+      },
+      {
+        name: 'فهرست مرتب با دو آیتم',
+        code: String.raw`const ol = sol.html.match(/<ol[^>]*>([\s\S]*?)<\/ol>/);
+assert.ok(ol !== null, 'فهرست مرتب پیدا نشد');
+assert.ok((ol[1].match(/<li[^>]*>[^<]+<\/li>/g) ?? []).length >= 2, 'ol باید دست‌کم دو آیتم داشته باشد');`,
+      },
+    ],
+    '<h1>معرفی ما</h1>\n<p>برای آشنایی بیشتر <a href="/about">درباره‌ی ما بخوانید</a>.</p>\n<p>مستندات کامل در <a href="https://example.com/docs">مستندات رسمی</a> است.</p>\n<img src="chart.png" alt="نمودار رشد فروش سه ماه گذشته">\n<ol>\n  <li>ثبت‌نام</li>\n  <li>انتخاب دوره</li>\n</ol>\n',
+    [
+      'نشانی داخلی نسبی می‌ماند و نشانی بیرونی را با پروتکل کامل بنویس.',
+      'متن جانشین هدف تصویر را می‌گوید، نه نام فایل را.',
+      'هر آیتم فهرست داخل یک تگ li می‌آید.',
+    ],
+    [
+      'لینک داخلی به /about با متن دو کلمه‌ای',
+      'لینک بیرونی با نشانی کامل',
+      'تصویر chart.png با متن جانشین ده نویسه‌ای',
+      'ol با دست‌کم دو li',
+    ],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'لینکی با متن «نظرات» بنویس که کاربر را به بخش نظرات همان صفحه ببرد؛ به بخش مقصد شناسه‌ی comments بده.',
+      [
+        {
+          name: 'لینک با نشانی هش',
+          code: String.raw`assert.match(sol.html, /<a[^>]*href="#comments"[^>]*>نظرات<\/a>/, 'لینک به #comments پیدا نشد');`,
+        },
+        {
+          name: 'شناسه روی عنصر مقصد',
+          code: String.raw`assert.match(sol.html, /id="comments"/, 'شناسه comments پیدا نشد');`,
+        },
+      ],
+      '<p><a href="#comments">نظرات</a></p>\n\n<h2 id="comments">نظرات</h2>\n',
+      ['مقصدِ نشانی هش باید یک شناسه داشته باشد.', 'نام شناسه باید همان چیزی باشد که بعد از # آمده.'],
+      ['href برابر #comments با متن نظرات', 'عنصری با id برابر comments'],
+    ),
+    htmlTask(
+      'b',
+      'مواد اولیه‌ی کیک را در یک فهرست نامرتب با دست‌کم سه آیتم بنویس؛ هر آیتم باید فرزند مستقیم فهرست باشد.',
+      [
+        {
+          name: 'سه آیتم داخل ul',
+          code: String.raw`const ul = sol.html.match(/<ul[^>]*>([\s\S]*?)<\/ul>/);
+assert.ok(ul !== null, 'فهرست نامرتب پیدا نشد');
+const inside = (ul[1].match(/<li[\s>]/g) ?? []).length;
+assert.ok(inside >= 3, 'ul باید دست‌کم سه آیتم داشته باشد');
+const total = (sol.html.match(/<li[\s>]/g) ?? []).length;
+assert.ok(total === inside, 'همه‌ی آیتم‌ها باید داخل فهرست باشند');`,
+        },
+      ],
+      '<ul>\n  <li>آرد</li>\n  <li>شکر</li>\n  <li>تخم‌مرغ</li>\n</ul>\n',
+      ['مواد اولیه ترتیب ندارند، پس فهرست نامرتب درست است.', 'li را بین تگ باز و بسته‌ی ul بنویس.'],
+      ['ul با دست‌کم سه li', 'هیچ li ای بیرون از فهرست نیست'],
+    ),
+    htmlTask(
+      'c',
+      'تصویر لوگوی logo.png را به‌عنوان عنصر تزئینی با متن جانشین خالی بگذار و زیرش لینکی به /contact با متنی دست‌کم دو کلمه‌ای بنویس.',
+      [
+        {
+          name: 'لوگو با متن جانشین خالی',
+          code: String.raw`const imgs = sol.html.match(/<img[^>]*>/g) || [];
+const logo = imgs.find((t) => /src="logo\.png"/.test(t));
+assert.ok(logo !== undefined, 'تصویر logo.png پیدا نشد');
+assert.ok(/\balt\s*=\s*""/.test(logo), 'متن جانشین لوگو باید خالی باشد');`,
+        },
+        {
+          name: 'لینک تماس با متن توصیفی',
+          code: String.raw`const m = sol.html.match(/<a[^>]*href="\/contact"[^>]*>([^<]*)<\/a>/);
+assert.ok(m !== null, 'لینک به /contact پیدا نشد');
+assert.ok(m[1].trim().split(/\s+/).length >= 2, 'متن لینک باید دست‌کم دو کلمه باشد');`,
+        },
+      ],
+      '<img src="logo.png" alt="">\n<p><a href="/contact">تماس با ما</a></p>\n',
+      ['عنصر تزئینی متن جانشین خالی دارد تا صفحه‌خوان آن را نادیده بگیرد.', 'متن لینک باید خودِ مقصد را توصیف کند.'],
+      ['img با src برابر logo.png و alt خالی', 'لینک به /contact با متن دو کلمه‌ای'],
+    ),
+  ],
+  allowed_concepts: [...C3L3],
+};
+
+const selectorLab: LessonLab = {
+  lesson_id: 'programming-foundations-c4-l1',
+  intro: 'قاعده‌ی CSS از انتخابگر و اعلان‌ها ساخته می‌شود. اینجا قاعده می‌نویسی و انتخابگر نوع، کلاس و شناسه را تمرین می‌کنی؛ آزمون‌ها بلوک style را می‌خوانند و مقدار هر اعلان را جداگانه بررسی می‌کنند.',
+  worked_example: {
+    title: 'مثال حل‌شده: اولین بلوک style',
+    body: 'مسئله: می‌خواهی رنگ متن همه‌ی پاراگراف‌های هشدار را در همان فایل HTML عوض کنی. حل: در سر سند تگ style را باز و ببند. قاعده را با انتخابگر کلاس شروع کن، یعنی نقطه را قبل از نام کلاس بگذار. داخل آکولاد یک اعلان با ویژگی color و یک مقدار معتبر بنویس و با نقطه‌ویرگول تمام کن.',
+    code: { language: 'html', code: '<style>\n  .warn { color: #900; }\n</style>' },
+  },
+  main: htmlTask(
+    'main',
+    'صفحه‌ای با یک h1 و دست‌کم دو پاراگراف با کلاس note بنویس و در یک بلوک style دو قاعده بگذار: رنگ متن همه‌ی h1 ها برابر #1a1a1a و رنگ متن همه‌ی عناصر کلاس note برابر #b00.',
+    [
+      {
+        name: 'بلوک style در سند',
+        code: String.raw`assert.match(sol.html, /<style[^>]*>[\s\S]+?<\/style>/, 'بلوک style پیدا نشد');`,
+      },
+      cssCheck(
+        'قاعده‌ی نوع h1 با رنگ درست',
+        String.raw`assert.ok(ruleFor('h1') !== null, 'قاعده‌ای با انتخابگر h1 پیدا نشد');
+assert.equal(valueFor('h1', 'color'), '#1a1a1a', 'رنگ متن h1 باید #1a1a1a باشد');`,
+      ),
+      cssCheck(
+        'قاعده‌ی کلاس note با رنگ درست',
+        String.raw`assert.ok(ruleFor('.note') !== null, 'قاعده‌ای با انتخابگر .note پیدا نشد');
+assert.equal(valueFor('.note', 'color'), '#b00', 'رنگ متن کلاس note باید #b00 باشد');`,
+      ),
+      {
+        name: 'نشانه‌های صفحه',
+        code: String.raw`assert.match(sol.html, /<h1[^>]*>[^<]+<\/h1>/, 'سرتیتر h1 پیدا نشد');
+assert.ok((sol.html.match(/class="note"/g) ?? []).length >= 2, 'دست‌کم دو عنصر با کلاس note لازم است');`,
+      },
+    ],
+    '<!DOCTYPE html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="UTF-8">\n  <title>یادداشت‌ها</title>\n  <style>\n    h1 { color: #1a1a1a; }\n    .note { color: #b00; }\n  </style>\n</head>\n<body>\n  <h1>یادداشت‌های امروز</h1>\n  <p class="note">جلسه ساعت ده شروع می‌شود.</p>\n  <p class="note">پروژه تا جمعه بسته می‌شود.</p>\n</body>\n</html>\n',
+    [
+      'انتخابگر نوع همان نام عنصر است و کلاس با نقطه شروع می‌شود.',
+      'هر اعلان با نقطه‌ویرگول تمام می‌شود وگرنه اعلان بعدی هم خراب می‌شود.',
+      'بلوک style داخل سر سند می‌آید.',
+    ],
+    ['بلوک style با دو قاعده', 'h1 با رنگ #1a1a1a', 'قاعده‌ی .note با رنگ #b00', 'یک h1 و دو عنصر با کلاس note'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'صفحه‌ای با یک سرتیتر h1 بنویس که id برابر header دارد، و در بلوک style با انتخابگر #header اندازه‌ی فونت آن را 1.5rem کن.',
+      [
+        cssCheck(
+          'قاعده‌ی انتخابگر شناسه',
+          String.raw`assert.ok(ruleFor('#header') !== null, 'قاعده‌ای با انتخابگر #header پیدا نشد');
+assert.equal(valueFor('#header', 'font-size'), '1.5rem', 'اندازه‌ی فونت باید 1.5rem باشد');`,
+        ),
+        {
+          name: 'شناسه روی سرتیتر',
+          code: String.raw`assert.match(sol.html, /<h1[^>]*id="header"[^>]*>/, 'h1 با id برابر header پیدا نشد');`,
+        },
+      ],
+      '<style>\n  #header { font-size: 1.5rem; }\n</style>\n<h1 id="header">تیتر اصلی</h1>\n',
+      ['شناسه با # شروع می‌شود و باید همان id عنصر باشد.', 'اندازه‌ی فونت را بدون حذف واحد بنویس.'],
+      ['قاعده‌ای با انتخابگر #header و مقدار 1.5rem', 'h1 با id برابر header'],
+    ),
+    htmlTask(
+      'b',
+      'دو پاراگراف بنویس و با انتخابگرِ نوع، یعنی نام خودِ عنصر، رنگ متن همه‌ی پاراگراف‌ها را #333 کن.',
+      [
+        cssCheck(
+          'قاعده‌ی نوع p',
+          String.raw`assert.ok(ruleFor('p') !== null, 'قاعده‌ای با انتخابگر p پیدا نشد');
+assert.equal(valueFor('p', 'color'), '#333', 'رنگ متن p باید #333 باشد');`,
+        ),
+        {
+          name: 'دو پاراگراف',
+          code: String.raw`assert.ok((sol.html.match(/<p[\s>]/g) ?? []).length >= 2, 'دست‌کم دو پاراگراف لازم است');`,
+        },
+      ],
+      '<style>\n  p { color: #333; }\n</style>\n<p>پاراگراف اول</p>\n<p>پاراگراف دوم</p>\n',
+      ['نام عنصر خودش انتخابگر نوع است؛ نقطه لازم نیست.', 'یک قاعده کافی است و روی هر دو اثر می‌گذارد.'],
+      ['قاعده‌ای با انتخابگر p و رنگ #333', 'دست‌کم دو p در سند'],
+    ),
+    htmlTask(
+      'c',
+      'یک عنصر با کلاس box بنویس و در یک قاعده‌ی .box سه اعلان بگذار: رنگ متن #333، اندازه‌ی فونت 1.5rem و فاصله‌ی داخلی 8px.',
+      [
+        cssCheck('قاعده‌ی کلاس box', String.raw`assert.ok(ruleFor('.box') !== null, 'قاعده‌ای با انتخابگر .box پیدا نشد');`),
+        cssCheck('اعلان رنگ', String.raw`assert.equal(valueFor('.box', 'color'), '#333', 'رنگ متن باید #333 باشد');`),
+        cssCheck('اعلان اندازه‌ی فونت', String.raw`assert.equal(valueFor('.box', 'font-size'), '1.5rem', 'اندازه‌ی فونت باید 1.5rem باشد');`),
+        cssCheck('اعلان فاصله‌ی داخلی', String.raw`assert.equal(valueFor('.box', 'padding'), '8px', 'فاصله‌ی داخلی باید 8px باشد');`),
+        {
+          name: 'عنصر با کلاس box',
+          code: String.raw`assert.match(sol.html, /class="box"/, 'عنصری با کلاس box پیدا نشد');`,
+        },
+      ],
+      '<style>\n  .box { color: #333; font-size: 1.5rem; padding: 8px; }\n</style>\n<p class="box">کادر نمونه</p>\n',
+      [
+        'هر اعلان با دو نقطه جدا می‌شود و با نقطه‌ویرگول تمام می‌شود.',
+        'اگر نقطه‌ویرگول وسط کار جا بیفتد، اعلان بعدی هم نادیده گرفته می‌شود.',
+        'هر سه اعلان داخل همان آکولاد اول است.',
+      ],
+      ['قاعده‌ی .box با color برابر #333', 'font-size برابر 1.5rem', 'padding برابر 8px', 'عنصری با کلاس box'],
+    ),
+  ],
+  allowed_concepts: [...C4L1],
+};
+
+const cascadeLab: LessonLab = {
+  lesson_id: 'programming-foundations-c4-l2',
+  intro: 'وقتی چند قاعده یک ویژگی را می‌خواهند، آبشار برنده را انتخاب می‌کند. اینجا برنده را با وزن انتخابگر، ترتیب ظهور و وراثت می‌سازی و آزمون‌ها همان محاسبه را انجام می‌دهند.',
+  worked_example: {
+    title: 'مثال حل‌شده: دو قاعده‌ی هم‌وزن',
+    body: 'مسئله: برای یک کلاس دو قاعده‌ی رنگ نوشته‌ای و نمی‌دانی کدام اعمال می‌شود. حل: اول منبع و اهمیت هر دو یکسان است. بعد ویژگی انتخابگر: هر دو یک کلاس‌اند پس وزنشان برابر است. در مرحله‌ی آخر ترتیب ظهور تصمیم می‌گیرد و قاعده‌ای که دیرتر آمده برنده است؛ پس رنگ دوم اعمال می‌شود. اگر برنده را نمی‌خواهی، همان قاعده‌ی اول را اصلاح کن، نه اینکه سومی اضافه کنی.',
+    code: { language: 'html', code: '<style>\n  .link { color: #333; }\n  .link { color: #b00; }\n</style>' },
+  },
+  main: htmlTask(
+    'main',
+    'یک پاراگراف بنویس که هم کلاس note داشته باشد هم id برابر main. در بلوک style سه قاعده با سه رنگ متفاوت بگذار: یکی برای همه‌ی پاراگراف‌ها، یکی برای کلاس note و یکی برای شناسه main؛ طوری که شناسه برنده‌ی نهایی باشد.',
+    [
+      cssCheck(
+        'سه قاعده با انتخابگرهای درست',
+        String.raw`assert.ok(ruleFor('p') !== null, 'قاعده‌ای برای p پیدا نشد');
+assert.ok(ruleFor('.note') !== null, 'قاعده‌ای برای .note پیدا نشد');
+assert.ok(ruleFor('#main') !== null, 'قاعده‌ای برای #main پیدا نشد');`,
+      ),
+      cssCheck(
+        'سه رنگ متفاوت',
+        String.raw`assert.equal(colorValues.length, 3, 'دقیقاً سه اعلان color لازم است');
+assert.equal(new Set(colorValues).size, 3, 'سه رنگ باید متفاوت باشند');`,
+      ),
+      cssCheck(
+        'وزن شناسه از کلاس و کلاس از عنصر بیشتر است',
+        String.raw`assert.ok(cmpWeight(weight('#main'), weight('.note')) > 0, 'وزن انتخابگر شناسه باید از کلاس بیشتر باشد');
+assert.ok(cmpWeight(weight('.note'), weight('p')) > 0, 'وزن انتخابگر کلاس باید از عنصر بیشتر باشد');`,
+      ),
+      {
+        name: 'پاراگراف با کلاس و شناسه',
+        code: String.raw`const p = sol.html.match(/<p[^>]*>/);
+assert.ok(p !== null, 'پاراگراف پیدا نشد');
+assert.ok(/class="note"/.test(p[0]) && /id="main"/.test(p[0]), 'پاراگراف باید هم کلاس note و هم شناسه main داشته باشد');`,
+      },
+    ],
+    '<style>\n  p { color: #333; }\n  .note { color: #b00; }\n  #main { color: #060; }\n</style>\n<p class="note" id="main">این پاراگراف سه قاعده دارد.</p>\n',
+    [
+      'سه انتخابگر: نام عنصر، نقطه‌ی کلاس و هش شناسه.',
+      'سه رنگ باید از هم متمایز باشند تا برنده قابل تشخیص باشد.',
+      'ستون اول وزن، یعنی شناسه، همیشه برنده است.',
+    ],
+    [
+      'سه قاعده‌ی p و .note و #main',
+      'سه رنگ متفاوت',
+      'وزن شناسه بیشتر از کلاس و کلاس بیشتر از عنصر',
+      'پاراگراف با کلاس note و شناسه main',
+    ],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'رنگ متن صفحه را فقط یک‌جا تعیین کن تا به پاراگراف‌ها برسد: رنگ #333 را روی body بگذار، هیچ قاعده‌ی رنگ دیگری برای پاراگراف ننویس، و دست‌کم یک p در صفحه داشته باش.',
+      [
+        cssCheck('رنگ روی body', String.raw`assert.equal(valueFor('body', 'color'), '#333', 'قاعده‌ی body باید رنگ #333 بدهد');`),
+        cssCheck(
+          'فقط همان یک قاعده رنگ دارد',
+          String.raw`const colored = rules.filter((r) => r.decls.some((d) => d.prop === 'color'));
+assert.equal(colored.length, 1, 'فقط یک قاعده باید رنگ تعیین کند');
+assert.ok(colored[0].selectors.includes('body'), 'آن قاعده باید برای body باشد');`,
+        ),
+        {
+          name: 'پاراگراف در صفحه',
+          code: String.raw`assert.match(sol.html, /<p[^>]*>[^<]+<\/p>/, 'پاراگرافی در صفحه نیست');`,
+        },
+      ],
+      '<style>\n  body { color: #333; }\n</style>\n<p>این متن رنگش را از بدنه ارث می‌برد.</p>\n',
+      ['رنگ متن ویژگی ارثی است و به فرزندان می‌رسد.', 'فاصله و حاشیه ارثی نیستند، پس این ترفند فقط برای رنگ کار می‌کند.'],
+      ['قاعده‌ی body با رنگ #333', 'هیچ قاعده‌ی رنگ دیگری نیست', 'دست‌کم یک p در سند'],
+    ),
+    htmlTask(
+      'b',
+      'کارتی داخل یک section داری. قاعده‌ی عمومی برای کلاس card با رنگ #333 و قاعده‌ای قوی‌تر برای همان کارت‌های داخل section با رنگ #060 بنویس؛ انتخابگر قوی‌تر را خودت انتخاب کن، بدون پرچم اهمیت.',
+      [
+        cssCheck('قاعده‌ی عمومی card', String.raw`assert.equal(valueFor('.card', 'color'), '#333', 'قاعده‌ی عمومی .card با رنگ #333 لازم است');`),
+        cssCheck(
+          'قاعده‌ی قوی‌تر برای کارت داخل section',
+          String.raw`const strong = rules.find((r) => r.decls.some((d) => d.prop === 'color' && d.value === '#060'));
+assert.ok(strong !== undefined, 'قاعده‌ای با رنگ #060 پیدا نشد');
+assert.ok(strong.selectors.some((s) => cmpWeight(weight(s), weight('.card')) > 0), 'وزن انتخابگر باید از .card بیشتر باشد');
+assert.ok(strong.selectors.some((s) => /section\s+[^,]*\.card/.test(s)), 'انتخابگر باید کارت داخل section را هدف بگیرد');
+assert.ok(!/!important/i.test(style), 'پرچم اهمیت مجاز نیست');`,
+        ),
+        {
+          name: 'کارت داخل section',
+          code: String.raw`const sec = sol.html.match(/<section[^>]*>([\s\S]*?)<\/section>/);
+assert.ok(sec !== null, 'section پیدا نشد');
+assert.ok(/class="card"/.test(sec[1]), 'کارت باید داخل section باشد');`,
+        },
+      ],
+      '<style>\n  .card { color: #333; }\n  section .card { color: #060; }\n</style>\n<section>\n  <p class="card">کارت داخل بخش</p>\n</section>\n',
+      ['برای قوی‌تر کردن یک انتخابگر، آن را به بخش وابسته کن.', 'فاصله بین section و .card یعنی فرزندِ آن بخش.'],
+      ['قاعده‌ی .card با رنگ #333', 'قاعده‌ی قوی‌تر با رنگ #060 و انتخابگر section و .card', 'کارت داخل section است'],
+    ),
+    htmlTask(
+      'c',
+      'پاراگرافی با کلاس featured داری. قاعده‌ی عمومی برای همه‌ی پاراگراف‌ها با رنگ #333 و قاعده‌ای فقط برای این پاراگراف با رنگ #060 بنویس؛ قاعده‌ی دوم بدون پرچم اهمیت و بدون تکیه بر ترتیب باید برنده باشد.',
+      [
+        cssCheck('قاعده‌ی عمومی p', String.raw`assert.equal(valueFor('p', 'color'), '#333', 'قاعده‌ی عمومی p با رنگ #333 لازم است');`),
+        cssCheck(
+          'قاعده‌ی قوی‌تر با وزن بیشتر',
+          String.raw`const strong = rules.find((r) => r.decls.some((d) => d.prop === 'color' && d.value === '#060'));
+assert.ok(strong !== undefined, 'قاعده‌ای با رنگ #060 پیدا نشد');
+assert.ok(strong.selectors.some((s) => s.includes('featured')), 'انتخابگر باید کلاس featured را داشته باشد');
+assert.ok(strong.selectors.some((s) => cmpWeight(weight(s), weight('p')) > 0), 'وزن انتخابگر باید از p بیشتر باشد تا برنده بودن به ترتیب وابسته نباشد');
+assert.ok(!/!important/i.test(style), 'پرچم اهمیت مجاز نیست');`,
+        ),
+        {
+          name: 'پاراگراف با کلاس featured',
+          code: String.raw`assert.match(sol.html, /<p[^>]*class="featured"[^>]*>/, 'پاراگرافی با کلاس featured پیدا نشد');`,
+        },
+      ],
+      '<style>\n  p { color: #333; }\n  p.featured { color: #060; }\n</style>\n<p class="featured">این پاراگراف ویژه است.</p>\n',
+      ['ترکیب نام عنصر و کلاس بدون فاصله وزن را بالا می‌برد.', 'اگر فقط به ترتیب تکیه کنی، قاعده‌ی بعدی هم می‌تواند برنده شود؛ اینجا خواسته شده با وزن برنده شود.'],
+      ['قاعده‌ی p با رنگ #333', 'قاعده‌ای با featured و رنگ #060 که وزنش از p بیشتر است', 'پاراگراف با کلاس featured'],
+    ),
+  ],
+  allowed_concepts: [...C4L2],
+};
+
 export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   webLab,
   mindsetLab,
@@ -601,5 +979,8 @@ export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   linuxLab,
   htmlLab,
   documentLab,
+  linksLab,
+  selectorLab,
+  cascadeLab,
   jsLab,
 ];
