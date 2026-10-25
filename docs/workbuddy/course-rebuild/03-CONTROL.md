@@ -8,7 +8,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
-| 1 | programming-foundations (rest) | 18/24 (+ c3-l3, c4-l1, c4-l2, c4-l3, c5-l1, c5-l2, c5-l3, c6-l2, c6-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | ab8fa44 |
+| 1 | programming-foundations (rest) | 21/24 (+ c3-l3, c4-l1, c4-l2, c4-l3, c5-l1, c5-l2, c5-l3, c6-l2, c6-l3, c7-l1, c7-l2, c7-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | d7865d6 |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -343,3 +343,58 @@ Questions: none.
 #### Review of batch 4 (c5-l3, c6-l2, c6-l3) (2026-10-26, Claude)
 Gates re-run by Claude: check-labs `18 lab(s) checked, 0 problem(s)`; check-model-lessons 6 left (only c7 and c8); verify green (129 files, 926 tests). Scope correct. The JavaScript labs are good: boundary tests (5/6, 64/65, 7/8/11/12), `typeof null`, zero versus truthiness, default parameters, zero divisor; the flex labs check grow/shrink/basis through the shared reader. `C6L1` re-based correctly. Good finding on the leftover vitest runner directory.
 Verdict: APPROVED
+
+### programming-foundations batch 5 (2026-10-26)
+Lessons: `programming-foundations-c7-l1` (آرایه‌ها و حلقه‌ها), `programming-foundations-c7-l2` (اشیاء), `programming-foundations-c7-l3` (حل مسئله و خواندن خطاها). Titles checked by opening each JSON before writing; `c6-l2` and `c6-l3` (fields and labs) were the reference.
+Commit: `d7865d6` on `workbuddy/programming-foundations`
+check-labs (last line): `21 lab(s) checked, 0 problem(s)`
+check-model-lessons (last line): `check-model-lessons programming-foundations: 3 lesson(s) not in the new format` (the three left are c8-l1, c8-l2, c8-l3)
+verify:
+```
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+```
+git diff --stat (commit d7865d6):
+```
+ .../src/academy/courses/programming-foundations.ts | 164 ++++++++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 348 +++++++++++++++++++++
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next` (c7-l1 → c7-l2 objects, c7-l2 → c7-l3 errors, c7-l3 → c8-l1 DOM). c7-l1 now shows the classic `for (let i = 0; i < items.length; i++)` loop, `for...of`, `length`, indexing and the empty/single-element boundaries; c7-l2 shows the object literal, dot access, bracket access with a variable key, `Object.keys` and adding a property; c7-l3 shows the three-step method, a logic bug found by printing intermediate values, and reading the first line of a runtime error.
+2. New concept ids (each checked against the whole cumulative list, none repeats an earlier id): c7-l1 `array`, `array-index`, `array-length`, `for-loop`, `for-of-loop`, `array-push`, `off-by-one`, `empty-array`; c7-l2 `object-literal`, `property`, `dot-notation`, `bracket-notation`, `object-keys`, `add-property`; c7-l3 `problem-decomposition`, `testable-step`, `syntax-error`, `runtime-error`, `logic-error`, `debug-print`.
+3. Three labs (21 total). c7-l1 and c7-l2 are `typescript`: `sumPrices`/`lastPrice`, `totalScore`/`firstScore`, `averageRating`/`countPassing`, `joinNames`/`maxPrice`; `makeUser`/`countKeys`, `makeBook`/`readField`, `describeProduct`/`hasKey`, `addStock`/`sumValues`. c7-l3 is the mix the brief asked for: main is a `typescript` task whose starter is a short buggy `sumAll` (`i < numbers.length - 1`, so the last element is never added and the list of one element gives 0), plus variant `a` `ordering` (debug steps), variant `b` `short-answer` (reading a TypeError) and variant `c` `short-answer` (logic error and how to find it).
+4. Only forms the lesson names are used: indexing, `length`, `push` (named in the existing section 1 sample), the classic `for` loop, `for...of`, object literals, dot and bracket access, `Object.keys`, adding a property. No `map`/`filter`/`reduce` anywhere in the lessons or the labs.
+5. Concept chain: `C7L1`, `C7L2`, `C7L3` cumulative after `C6L3`, in course order. `check-labs` is green with the rebuilt course, so `allowedConceptsUpTo` agrees with the constants.
+6. Negative tests (script `data/tools/pf-batch5-negatives.mts`, git-ignored) — each row checks that the reference solution passes AND the plausible wrong answer is rejected:
+```
+ok   arrays main: sum with i <= length (off-by-one adds undefined) -> solution passes=true, wrong fails 2/3
+ok   arrays main: lastPrice reads index length -> solution passes=true, wrong fails 1/3
+ok   arrays main: lastPrice without the empty guard (undefined, not null) -> solution passes=true, wrong fails 1/3
+ok   arrays variant a: firstScore returns the last score -> solution passes=true, wrong fails 1/3
+ok   arrays variant a: totalScore ignores the array -> solution passes=true, wrong fails 1/3
+ok   arrays variant b: countPassing uses > instead of >= (boundary lost) -> solution passes=true, wrong fails 1/3
+ok   arrays variant b: average of an empty list divides by zero -> solution passes=true, wrong fails 1/3
+ok   arrays variant c: joinNames leaves a trailing separator -> solution passes=true, wrong fails 1/3
+ok   arrays variant c: maxPrice starts at 0 (negative list gives 0) -> solution passes=true, wrong fails 1/3
+ok   objects main: makeUser forgets the age property -> solution passes=true, wrong fails 2/3
+ok   objects main: countKeys returns a constant instead of Object.keys -> solution passes=true, wrong fails 1/3
+ok   objects variant a: readField uses dot notation with a variable key -> solution passes=true, wrong fails 1/3
+ok   objects variant a: makeBook stores the title under the wrong name -> solution passes=true, wrong fails 1/3
+ok   objects variant b: hasKey inverted (missing key returns true) -> solution passes=true, wrong fails 2/3
+ok   objects variant b: describeProduct drops the price -> solution passes=true, wrong fails 1/3
+ok   objects variant c: addStock does not add the property -> solution passes=true, wrong fails 2/3
+ok   objects variant c: sumValues counts keys instead of summing values -> solution passes=true, wrong fails 1/3
+ok   solving main: loop starts at 1 (first element never added) -> solution passes=true, wrong fails 3/4
+ok   solving main: loop still stops at length - 1 (the starter bug kept) -> solution passes=true, wrong fails 3/4
+19 negative case(s) checked, 0 problem(s)
+```
+Unsure about:
+1. `Record<string, number>` and `{ name: string; price: number }` appear in the objects lab signatures (starter and solution). They are TypeScript type syntax the lesson does not teach; the learner's body needs only dot access, bracket access and `Object.keys`, and the starter already carries the signature. If you want no TS types at all, they can become plain untyped parameters.
+2. c7-l3's main is a one-expression fix (`numbers.length - 1` → `numbers.length`). The difficulty is meant to sit in reading the failing tests and locating the boundary, not in writing code; the reasoning is in the three variants. If you want more code in that lab, a second bug (a wrong comparison) can be added.
+3. `array-push` is taught by the lesson's existing sample (`prices.push(90)`) but no task exercises it; same for `add-property`, which only variant `c` of the objects lab uses.
+4. The test harness imports `node:assert/strict`, so `null` and `undefined` are distinguished; that is what makes the empty-list tests reject a missing guard (they would pass under `assert.equal` of the loose module).
+5. The `ordering` tokens in c7-l3 are plain Persian single words (`انتظار`, `بازتولید`, `چاپ`, `اصلاح`): no ZWNJ, no spaces. The prompt lists the four actions in a different order (چاپ، انتظار، اصلاح، بازتولید) than the solution.
+6. `00-PROMPT.md`, `01-INSTRUCTIONS.md` and `02-TASKS.md` still carry the owner's uncommitted edits; I did not stage them, and the commit contains only the course `.ts` and the labs file.
+Questions: none.
+
