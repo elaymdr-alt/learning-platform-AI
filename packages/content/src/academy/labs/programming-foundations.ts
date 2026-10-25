@@ -1,9 +1,12 @@
 import type { LabTask, LessonLab } from '../lab.js';
 
-/** Concepts taught up to and including each lesson that has a lab (see allowedConceptsUpTo). */
-const C1 = ['client-server', 'request-response', 'dns', 'http-status-code', 'html-css-js-layers'];
-const C3 = ['html-element', 'html-tag', 'html-attribute', 'html-nesting'];
-const C5 = ['variable', 'const-let', 'arithmetic-operators', 'template-string'];
+/** Cumulative concept sets per lesson that has a lab, in course order (see allowedConceptsUpTo). */
+const C1L1 = ['client-server', 'request-response', 'dns', 'http-status-code', 'html-css-js-layers'];
+const C1L2 = [...C1L1, 'growth-mindset', 'learning-plateau', 'daily-habit', 'progress-log'];
+const C1L3 = [...C1L2, 'good-question', 'error-message', 'minimal-reproduction', 'search-order', 'secret-hygiene'];
+const C3L1 = [...C1L3, 'html-element', 'html-tag', 'html-attribute', 'html-nesting'];
+const C3L2 = [...C3L1, 'html-document', 'doctype', 'head-and-body', 'meta-charset', 'heading-hierarchy', 'semantic-emphasis', 'document-validation'];
+const C5L1 = [...C3L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
 
 const htmlTask = (
   id: string,
@@ -74,7 +77,7 @@ const webLab: LessonLab = {
       hints: ['ساختار یعنی چه چیزی روی صفحه هست.'],
     },
   ],
-  allowed_concepts: [...C1],
+  allowed_concepts: [...C1L1],
 };
 
 const htmlLab: LessonLab = {
@@ -136,7 +139,7 @@ assert.ok((sol.html.match(/<li[^>]*>[^<]+<\/li>/g) ?? []).length >= 2);` },
       ['ol با دست‌کم دو li'],
     ),
   ],
-  allowed_concepts: [...C1, ...C3],
+  allowed_concepts: [...C3L1],
 };
 
 const jsLab: LessonLab = {
@@ -188,7 +191,192 @@ const jsLab: LessonLab = {
       ['از رشته‌ی قالب‌دار استفاده شده'],
     ),
   ],
-  allowed_concepts: [...C1, ...C3, ...C5],
+  allowed_concepts: [...C5L1],
 };
 
-export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [webLab, htmlLab, jsLab];
+const mindsetLab: LessonLab = {
+  lesson_id: 'programming-foundations-c1-l2',
+  intro: 'این درس درباره‌ی کد نیست، درباره‌ی روش کار است. اینجا با مرتب کردن قدم‌های پاسخ به خطا و با تحلیل یک هفته‌ی تمرین، همان ایده‌ها را تمرین می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: لاگ هفته را بخوان و تصمیم بگیر',
+    body: 'سؤال: سه هفته لاگ نوشته‌ای و در هر هفته چهار روز از هفت روز تمرین کرده‌ای. هفته‌ی بعد چه تصمیمی می‌گیری؟ حل: اول داده را نگاه کن: چهار از هفت، یعنی زنجیره دو بار قطع شده است. دوم علت قطع شدن را پیدا کن، مثلاً دو روز سفر کاری. سوم برنامه را با واقعیت تنظیم کن: در روزهای سفر یک حداقل پنج دقیقه‌ای بگذار و تمرین را به صبح منتقل کن. چهارم معیار هفته‌ی بعد را عددی بنویس: پنج روز از هفت. تصمیم از داده می‌آید، نه از حس.',
+  },
+  main: {
+    id: 'main',
+    kind: 'ordering',
+    prompt:
+      'وقتی یک خطا تو را از مسیر خارج می‌کند، چهار قدم پاسخ ذهنیت رشد را به ترتیب بنویس: Notice (توجه کن که جمله درباره‌ی کل هویت است)، Ask (بپرس دقیقاً چه چیزی را نمی‌فهمم)، Shrink (مسئله را به کوچک‌ترین نمونه کاهش بده)، Test (یک فرض را عوض کن و دوباره اجرا کن). واژه‌ها را با فاصله پشت سر هم بنویس.',
+    tests: [],
+    order: ['Notice', 'Ask', 'Shrink', 'Test'],
+    criteria: ['ترتیب Notice، سپس Ask، سپس Shrink، سپس Test'],
+    solution: 'Notice Ask Shrink Test',
+    hints: ['اول باید جمله‌ی کلی را تشخیص بدهی، بعد سؤال بسازی.', 'کاهش مسئله پیش از آزمون دوباره می‌آید.'],
+  },
+  variants: [
+    {
+      id: 'a',
+      kind: 'short-answer',
+      prompt: 'با یک یا دو جمله توضیح بده چرا بیست دقیقه‌ی هر روز از پنج ساعت در یک روز و هیچ در شش روز بعد بهتر است.',
+      tests: [],
+      keywords: ['هر روز', 'عادت', 'پایدار'],
+      criteria: ['تکرار روزانه را دلیل می‌آورد', 'به پایدار ماندن مهارت اشاره می‌کند'],
+      solution: 'چون تکرار روزانه مهارت را پایدار می‌کند و برنامه‌ی کوچک در بدترین روز هم اجرا می‌شود؛ تلاش بزرگ و پراکنده زنجیره را قطع می‌کند.',
+      hints: ['به تکرار در فواصل منظم فکر کن.', 'کدام برنامه در بدترین روز هم شدنی است؟'],
+    },
+    {
+      id: 'b',
+      kind: 'short-answer',
+      prompt: 'دوره‌ی فلات چیست و چرا باید انتظارش را داشت؟',
+      tests: [],
+      keywords: ['فلات', 'پیشرفت', 'طبیعی'],
+      criteria: ['فلات را به ضعیف شدن حس پیشرفت وصل می‌کند', 'آن را بخش طبیعی مسیر می‌داند'],
+      solution: 'دوره‌ای است که مفاهیم زیاد شده‌اند اما حس پیشرفت نیست؛ طبیعی است چون پیشرفت پله‌ای است و بعد از آن چند مفهوم به هم وصل می‌شوند.',
+      hints: ['بین فهمیدن و ساختن فاصله‌ای هست.', 'پیشرفت خطی نیست.'],
+    },
+    {
+      id: 'c',
+      kind: 'ordering',
+      prompt:
+        'سه چیزی را که در لاگ یک جلسه‌ی تمرین ثبت می‌کنی به ترتیب بنویس: Date (تاریخ جلسه)، Topic (موضوعی که تمرین کردی)، Done (انجام شد یا نه). واژه‌ها را با فاصله بنویس.',
+      tests: [],
+      order: ['Date', 'Topic', 'Done'],
+      criteria: ['ترتیب Date، سپس Topic، سپس Done'],
+      solution: 'Date Topic Done',
+      hints: ['اول باید بدانی کدام روز بوده.', 'نتیجه‌ی جلسه آخر ثبت می‌شود.'],
+    },
+  ],
+  allowed_concepts: [...C1L2],
+};
+
+const helpLab: LessonLab = {
+  lesson_id: 'programming-foundations-c1-l3',
+  intro: 'سؤال خوب یک قالب چهاربخشی دارد و پیام خطا یک بخش ثابت و یک بخش متغیر. اینجا هر دو را تمرین می‌کنی تا وقتی گیر کردی بدانی دقیقاً چه بنویسی.',
+  worked_example: {
+    title: 'مثال حل‌شده: نمونه‌ی کوچک بساز',
+    body: 'مسئله: کدی دویست خط است و در خط صد و پنجاه خطا می‌دهد؛ می‌خواهی سؤال بپرسی. حل: اول بخش‌هایی را که به خطا مربوط نیستند حذف کن تا کمترین کد که همان خطا را می‌دهد بماند، معمولاً کمتر از ده خط. دوم داده‌ی واقعی را با داده‌ی ساختگی عوض کن تا اطلاعات خصوصی بیرون نرود. سوم مطمئن شو نمونه هنوز همان پیام خطا را می‌دهد. چهارم همان نمونه‌ی کوچک را با پیام خطای کامل و انتظارت در سؤال بگذار. نمونه‌ی کوچک هم پاسخ را سریع‌تر می‌آورد و هم نشان می‌دهد خودت تلاش کرده‌ای.',
+  },
+  main: {
+    id: 'main',
+    kind: 'ordering',
+    prompt:
+      'چهار بخش یک سؤال فنی خوب را به ترتیب بنویس: Goal (چه می‌خواستی انجام شود)، Action (چه کاری کردی)، Expected (چه انتظاری داشتی)، Actual (چه چیزی واقعاً اتفاق افتاد). واژه‌ها را با فاصله بنویس.',
+    tests: [],
+    order: ['Goal', 'Action', 'Expected', 'Actual'],
+    criteria: ['ترتیب Goal، سپس Action، سپس Expected، سپس Actual'],
+    solution: 'Goal Action Expected Actual',
+    hints: ['اول هدف می‌آید، بعد کاری که کردی.', 'نتیجه‌ی واقعی آخرین بخش است.'],
+  },
+  variants: [
+    {
+      id: 'a',
+      kind: 'short-answer',
+      prompt: 'ترتیب درست جست‌وجو برای حل یک خطا را در یک جمله بگو.',
+      tests: [],
+      keywords: ['مستندات', 'جست‌وجو', 'انجمن'],
+      criteria: ['مستندات رسمی اول می‌آید', 'انجمن آخرین گزینه است'],
+      solution: 'اول مستندات رسمی، بعد جست‌وجوی وب با متن دقیق خطا و در آخر انجمن‌ها.',
+      hints: ['رفتار درست را کجا می‌نویسند؟', 'انجمن آخرین جایی است که سر می‌زنی.'],
+    },
+    {
+      id: 'b',
+      kind: 'short-answer',
+      prompt: 'می‌خواهی کدی را که به یک سرویس وصل می‌شود در انجمن بگذاری. با کلید دسترسی چه می‌کنی و چرا؟',
+      tests: [],
+      keywords: ['کلید', 'حذف', 'عمومی'],
+      criteria: ['کلید واقعی حذف می‌شود', 'دلیل امنیتی گفته می‌شود'],
+      solution: 'کلید واقعی را حذف می‌کنم و جایش یک جای‌نگهدار مثل YOUR_API_KEY می‌گذارم، چون اطلاعات محرمانه نباید عمومی شود.',
+      hints: ['این مقدار یک رمز است.', 'در نمونه فقط شکل کلید می‌ماند، نه خودش.'],
+    },
+    {
+      id: 'c',
+      kind: 'ordering',
+      prompt:
+        'سه بخش یک پیام خطا را از کلی به جزئی مرتب کن: Type (نوع خطا)، Message (توضیح خطا)، Location (فایل و شماره‌ی خط). واژه‌ها را با فاصله بنویس.',
+      tests: [],
+      order: ['Type', 'Message', 'Location'],
+      criteria: ['ترتیب Type، سپس Message، سپس Location'],
+      solution: 'Type Message Location',
+      hints: ['پیام با TypeError یا ReferenceError شروع می‌شود.', 'مسیر فایل در انتهای پیام است.'],
+    },
+  ],
+  allowed_concepts: [...C1L3],
+};
+
+const documentLab: LessonLab = {
+  lesson_id: 'programming-foundations-c3-l2',
+  intro: 'حالا خودت سند کامل و متن را می‌نویسی. آزمون‌ها ساختار را می‌سنجند، پس نام تگ‌ها و ویژگی‌های لازم را دقیق بنویس.',
+  worked_example: {
+    title: 'مثال حل‌شده: تأکید معنایی داخل پاراگراف',
+    body: 'مسئله: در جمله‌ی «قیمت فقط تا جمعه کاهش دارد» می‌خواهی روی «فقط تا جمعه» تأکید کنی. حل: کل جمله را در یک p بگذار و بخش مورد تأکید را با عنصر تأکید قوی احاطه کن (strong). برای تأکید ملایم‌تر از عنصر تأکید ملایم استفاده کن (em). هر دو باید داخل همان پاراگراف باز و بسته شوند، نه بعد از آن.',
+    code: { language: 'html', code: '<p>قیمت <strong>فقط تا جمعه</strong> کاهش دارد.</p>' },
+  },
+  main: htmlTask(
+    'main',
+    'یک سند کامل HTML بنویس: خط doctype، ریشه‌ی html با lang="fa" و dir="rtl"، سر با meta charset برابر UTF-8 و یک title، و بدنه با یک h1 و یک پاراگراف.',
+    [
+      { name: 'اعلام نوع سند', code: String.raw`assert.match(sol.html, /<!DOCTYPE html>/i);` },
+      {
+        name: 'ریشه با زبان و جهت فارسی',
+        code: String.raw`assert.ok(/<html[^>]*lang="fa"[^>]*dir="rtl"[^>]*>/.test(sol.html) || /<html[^>]*dir="rtl"[^>]*lang="fa"[^>]*>/.test(sol.html));`,
+      },
+      { name: 'کدگذاری UTF-8', code: String.raw`assert.match(sol.html, /<meta[^>]*charset="UTF-8"[^>]*>/i);` },
+      { name: 'عنوان صفحه', code: String.raw`assert.match(sol.html, /<title>[^<]+<\/title>/);` },
+      {
+        name: 'سرتیتر و پاراگراف در بدنه',
+        code: String.raw`assert.match(sol.html, /<body[^>]*>[\s\S]*<h1[^>]*>[^<]+<\/h1>[\s\S]*<p[^>]*>[^<]+<\/p>[\s\S]*<\/body>/);`,
+      },
+    ],
+    '<!DOCTYPE html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="UTF-8">\n  <title>کتاب‌فروشی</title>\n</head>\n<body>\n  <h1>کتاب‌فروشی</h1>\n  <p>فهرست کتاب‌ها به‌زودی می‌آید.</p>\n</body>\n</html>\n',
+    ['ترتیب را از اعلام نوع سند شروع کن.', 'کدگذاری و عنوان در سر می‌آیند و هر چیزی که دیده می‌شود در بدنه.', 'meta charset باید UTF-8 باشد و dir="rtl" کنار lang="fa" روی html بیاید.'],
+    ['doctype نوشته شده', 'html با lang="fa" و dir="rtl"', 'meta charset برابر UTF-8 و یک title در سر', 'h1 و پاراگراف داخل body'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'یک ساختار سرتیتر سطح‌بندی‌شده بنویس: یک h1، دست‌کم دو h2 و یک h3 که بعد از یکی از h2 ها بیاید. هیچ h4 یا پایین‌تری ننویس.',
+      [
+        { name: 'سرتیتر اصلی h1', code: String.raw`assert.match(sol.html, /<h1[^>]*>[^<]+<\/h1>/);` },
+        { name: 'دست‌کم دو h2', code: String.raw`assert.ok((sol.html.match(/<h2[^>]*>[^<]+<\/h2>/g) ?? []).length >= 2);` },
+        { name: 'h3 بعد از یک h2', code: String.raw`assert.match(sol.html, /<h2[^>]*>[^<]+<\/h2>[\s\S]*<h3[^>]*>[^<]+<\/h3>/);` },
+        { name: 'بدون پرش به h4 و پایین‌تر', code: String.raw`assert.ok(!/<h[4-6][\s>]/.test(sol.html));` },
+      ],
+      '<h1>راهنمای فروشگاه</h1>\n<h2>محصولات</h2>\n<p>سه دسته داریم.</p>\n<h2>پرداخت</h2>\n<h3>کارت بانکی</h3>\n<p>پرداخت آنلاین است.</p>\n',
+      ['سطح‌ها را بدون پرش پایین برو.', 'محصولات و پرداخت هم‌سطح‌اند، پس هر دو h2 هستند.', 'h3 باید زیرمجموعه‌ی یکی از h2 ها باشد.'],
+      ['یک h1', 'دست‌کم دو h2', 'h3 بعد از h2 و بدون h4'],
+    ),
+    htmlTask(
+      'b',
+      'یک پاراگراف بنویس که داخلش هم تأکید قوی (strong) و هم تأکید ملایم (em) باشد؛ هر دو باید داخل همان پاراگراف باشند.',
+      [
+        {
+          name: 'تأکید قوی و ملایم داخل یک پاراگراف',
+          code: String.raw`const p = sol.html.match(/<p[^>]*>([\s\S]*?)<\/p>/);
+assert.ok(p !== null);
+assert.match(p[1], /<strong>[^<]+<\/strong>/);
+assert.match(p[1], /<em>[^<]+<\/em>/);`,
+        },
+      ],
+      '<p>سفارش <strong>تا ساعت ۱۲</strong> ثبت می‌شود و <em>ارسال</em> فردا است.</p>\n',
+      ['هر دو عنصر را داخل p باز و بسته کن.', 'strong برای تأکید قوی و em برای تأکید ملایم است.'],
+      ['strong داخل p', 'em داخل p'],
+    ),
+    htmlTask(
+      'c',
+      'یک سند بنویس که عنوان تب آن «فروشگاه» باشد و در بدنه یک h2 با متن «محصولات» و یک پاراگراف زیر آن داشته باشد. doctype را هم بنویس.',
+      [
+        { name: 'اعلام نوع سند', code: String.raw`assert.match(sol.html, /<!DOCTYPE html>/i);` },
+        { name: 'عنوان داخل سر', code: String.raw`assert.match(sol.html, /<head[^>]*>[\s\S]*<title>\s*فروشگاه\s*<\/title>[\s\S]*<\/head>/);` },
+        {
+          name: 'h2 و پاراگراف داخل بدنه',
+          code: String.raw`assert.match(sol.html, /<body[^>]*>[\s\S]*<h2[^>]*>محصولات<\/h2>[\s\S]*<p[^>]*>[^<]+<\/p>[\s\S]*<\/body>/);`,
+        },
+      ],
+      '<!DOCTYPE html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="UTF-8">\n  <title>فروشگاه</title>\n</head>\n<body>\n  <h2>محصولات</h2>\n  <p>سه دسته محصول داریم.</p>\n</body>\n</html>\n',
+      ['عنوان تب در سر نوشته می‌شود، نه در بدنه.', 'بدنه هر چیزی را دارد که کاربر می‌بیند.'],
+      ['doctype نوشته شده', 'title داخل head', 'h2 و p داخل body'],
+    ),
+  ],
+  allowed_concepts: [...C3L2],
+};
+
+export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [webLab, mindsetLab, helpLab, htmlLab, documentLab, jsLab];
