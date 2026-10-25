@@ -1,14 +1,14 @@
-# Control file for the Freebuff course rebuild
+# Control file for the WorkBuddy course rebuild
 
-Freebuff writes the "Batch report" sections. Claude writes the "Review" sections. The owner changes `Status`.
+WorkBuddy writes the "Batch report" sections. Claude writes the "Review" sections. The owner changes `Status`.
 Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED`, `APPROVED`, `BLOCKED`.
 
 ## Course table
 
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
-| 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | freebuff/programming-foundations | c544e85 |
-| 1 | programming-foundations (rest) | 12/24 (+ c3-l3, c4-l1, c4-l2) | WAITING_FOR_CLAUDE | freebuff/programming-foundations | e5d4b79 |
+| 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
+| 1 | programming-foundations (rest) | 15/24 (+ c3-l3, c4-l1, c4-l2, c4-l3, c5-l1, c5-l2) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | c8865dc |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -44,9 +44,9 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 
 ## How a round works
 
-1. Freebuff does one batch (max 3 lessons), runs the gates, commits, sets the course row to `WAITING_FOR_CLAUDE`, fills a "Batch report" below, then stops.
+1. WorkBuddy does one batch (max 3 lessons), runs the gates, commits, sets the course row to `WAITING_FOR_CLAUDE`, fills a "Batch report" below, then stops.
 2. The owner brings Claude. Claude reads the batch against `01-INSTRUCTIONS.md` §6, runs the gates itself, then writes a "Review" under the batch: `APPROVED` or numbered fixes. Claude changes the status to `APPROVED` or `FIXES_NEEDED`. Claude does not write lesson content in this process; it only checks (and may reject).
-3. On `FIXES_NEEDED` Freebuff fixes the listed items only, re-runs the gates, appends a new batch report. On `APPROVED` Freebuff starts the next batch (or next course after the whole course is approved and the owner has merged).
+3. On `FIXES_NEEDED` WorkBuddy fixes the listed items only, re-runs the gates, appends a new batch report. On `APPROVED` WorkBuddy starts the next batch (or next course after the whole course is approved and the owner has merged).
 4. A question or blocker: set `BLOCKED`, write the question under the course. Do not continue that course.
 
 ## Batch report template (copy for each batch)
@@ -74,7 +74,7 @@ Fixes: 1. ... 2. ...
 
 ## Batch reports and reviews
 
-### Understanding check (freebuff/programming-foundations, 2026-10-25)
+### Understanding check (workbuddy/programming-foundations, 2026-10-25)
 یک درس نمونه همان درس قبلی است با فیلدهای تازه: دو مثال حل‌شده که هر کدام یک مسئله را قدم‌به‌قدم حل می‌کنند، سه تمرین کوچک با جواب پنهان، خلاصه‌ی دو جمله‌ای، یک جمله‌ی درست درباره‌ی درس بعد، و شناسه‌ی مفاهیمی که این درس برای اولین بار می‌آموزد.
 یک آزمایشگاه درس‌محور شامل مقدمه، یک مثال حل‌شده‌ی متفاوت با مثال درس، تمرین اصلی، دقیقاً سه تمرین هم‌سطح A/B/C، و برای هر تمرین معیارها، دو تا سه راهنمای فارسی از اشاره تا نزدیک جواب و یک حل مرجع؛ تمرین کدی `starter` دارد که رد می‌شود و `solution` دارد که قبول می‌شود.
 `allowed_concepts` فهرست تجمعی شناسه‌ی همه‌ی مفاهیم از اولین درس دوره تا همین درس است؛ `check-labs` اگر یکی کم باشد خطا می‌دهد و هیچ تمرینی نباید ایده‌ای بیرون از این فهرست بخواهد.
@@ -83,7 +83,7 @@ Fixes: 1. ... 2. ...
 
 ### programming-foundations batch 0 / PILOT (2026-10-25)
 Lessons: `programming-foundations-c1-l2`, `programming-foundations-c1-l3`, `programming-foundations-c3-l2`
-Commit: `893b58b` on `freebuff/programming-foundations`
+Commit: `893b58b` on `workbuddy/programming-foundations`
 check-labs (last line): `6 lab(s) checked, 0 problem(s)`
 check-model-lessons (last line): `check-model-lessons programming-foundations: 18 lesson(s) not in the new format` (the three pilot ids are no longer listed)
 verify: 129 files, 926 tests, tsc clean
@@ -119,7 +119,7 @@ Fixes done, nothing else:
 2. c1-l2 variant `c`: the arbitrary ordering (Date, Topic, Done) is replaced by a `short-answer` about comparing yourself with someone ahead and with your own past.
 3. Every `short-answer` keyword in the labs file is now a short stem with no ZWNJ and no space: `روز`, `مستند`, `جست` replaced `هر روز`, `مستندات`, `جست‌وجو`; the other keywords (`کلاینت`, `سرور`, `درخواست`, `پاسخ`, `404`, `500`, `فلات`, `پیشرفت`, `طبیعی`, `کلید`, `حذف`, `عمومی`) already were single stems.
 4. c3-l2 variant `c`: new surface — a document whose `title` contains «کتاب», and whose body has an `h1` plus a `p` containing both `strong` and `em`.
-Commit: `c544e85` on `freebuff/programming-foundations`
+Commit: `c544e85` on `workbuddy/programming-foundations`
 check-labs (last line): `6 lab(s) checked, 0 problem(s)` (6 because batch 1 is in the next commit)
 check-model-lessons: the three pilot ids are still absent; 18 lessons were left at that commit
 git diff --stat (names only):
@@ -131,7 +131,7 @@ Note: `npm run verify` was not run separately on `c544e85`; it was run on the ba
 
 ### programming-foundations batch 1 (2026-10-25)
 Lessons: `programming-foundations-c2-l1`, `programming-foundations-c2-l2`, `programming-foundations-c2-l3`
-Commit: `3eec1b6` on `freebuff/programming-foundations`
+Commit: `3eec1b6` on `workbuddy/programming-foundations`
 check-labs (last line): `9 lab(s) checked, 0 problem(s)`
 check-model-lessons (last line): `check-model-lessons programming-foundations: 15 lesson(s) not in the new format` (no c1 or c2 id in the list)
 verify: 129 files, 926 tests, tsc clean
@@ -177,7 +177,7 @@ VERIFY_EXIT=0
 (`npm run verify` again with `npm_config_cache` and `TMP/TEMP/TMPDIR` on `D:`, because `C:` is full.)
 
 **Part 2 — batch 2 lessons.** Lessons: `programming-foundations-c3-l3` (links, images, lists), `programming-foundations-c4-l1` (intro to CSS and selectors), `programming-foundations-c4-l2` (cascade, inheritance, specificity).
-Commit: `e5d4b79` on `freebuff/programming-foundations`
+Commit: `e5d4b79` on `workbuddy/programming-foundations`
 check-labs (last line): `12 lab(s) checked, 0 problem(s)`
 check-model-lessons (last line): `check-model-lessons programming-foundations: 12 lesson(s) not in the new format` (no c3-l3, c4-l1 or c4-l2 id in the list)
 verify: 129 files, 926 tests, tsc clean
@@ -220,5 +220,61 @@ Questions: none.
 #### Review of batch 1 fixes + batch 2 (c3-l3, c4-l1, c4-l2) (2026-10-25, Claude)
 Gates re-run by Claude: check-labs `12 lab(s) checked, 0 problem(s)`; check-model-lessons 12 left; no ZWNJ in any `order`; verify green (129 files, 926 tests; needs the D: temp-dir workaround because C: is full). Scope correct. All three ordering/ZWNJ/forced-chain fixes done. The CSS reader (parses the style block, tolerant of spaces and semicolons, specificity weights) and the negative tests are excellent work.
 Verdict: APPROVED (batch 1 fixes and batch 2)
-Claude correction (my own mistake, already committed): the reference lesson I called `c5-l1` (JS variables) was actually Flexbox; I had put the JS content on the wrong lesson. It is now on `c6-l1` (the real JS variables lesson) and `c5-l1` is back in the old format. The labs file now has `C6L1` where `C5L1` was. IMPORTANT for Freebuff: when you add `c4-l3` and `c5-l1..c5-l3`, rebuild the cumulative chain so `C6L1` starts from the last lesson before it (`C5L3`), not from `C4L2`. Always derive each lesson's `allowed_concepts` from the previous lesson in COURSE ORDER, and check the lesson TITLE of every id before you write (do not trust ids you did not open).
+Claude correction (my own mistake, already committed): the reference lesson I called `c5-l1` (JS variables) was actually Flexbox; I had put the JS content on the wrong lesson. It is now on `c6-l1` (the real JS variables lesson) and `c5-l1` is back in the old format. The labs file now has `C6L1` where `C5L1` was. IMPORTANT for WorkBuddy: when you add `c4-l3` and `c5-l1..c5-l3`, rebuild the cumulative chain so `C6L1` starts from the last lesson before it (`C5L3`), not from `C4L2`. Always derive each lesson's `allowed_concepts` from the previous lesson in COURSE ORDER, and check the lesson TITLE of every id before you write (do not trust ids you did not open).
 Notes (no action): `css-variable` and `reset-value` are taught but not exercised by any task: acceptable. Exact colour values such as `#b00` are demanded by the prompt, so a learner who writes `red` fails on purpose.
+
+### Understanding check (WorkBuddy)
+یک درس نمونه همان درس موجود است به‌اضافه‌ی `worked_examples` (دست‌کم دو مسئله که هر کدام قدم‌به‌قدم حل می‌شود و کدش اجراشدنی است)، `try_it` (دست‌کم سه پرسش با جواب پنهان و سختی صعودی)، `recap` دو جمله‌ای، `next` یک جمله‌ی درست درباره‌ی درس بعد، و `concepts` یعنی شناسه‌های انگلیسی kebab-case ایده‌هایی که این درس برای اولین بار می‌آموزد؛ بخش‌ها، نکته‌ها، دام‌ها، تیپ، کوییز و منابع دست‌نخورده می‌مانند.
+یک آزمایشگاه درس‌محور شامل `intro` دو جمله‌ای، یک `worked_example` متفاوت با مثال‌های درس، تمرین `main`، دقیقاً سه `variants` هم‌سطح A/B/C و برای هر تمرین `criteria` و دو تا سه `hints` فارسی از اشاره تا نزدیک جواب و یک `solution`؛ تمرین `code` هم `starter` دارد که باید رد شود و هم `solution` که باید قبول شود.
+قاعده‌ی ۱۳: متن یک `ordering` هرگز قدم‌ها را به ترتیب حل فهرست نمی‌کند، بلکه آن‌ها را آشفته یا در قالب یک موقعیت می‌آورد تا یادگیرنده خودش ترتیب را استدلال کند؛ قاعده‌ی ۱۴: هیچ توکنی در `order` فاصله و نویسه‌ی ZWNJ ندارد.
+قاعده‌ی ۱۱: کلیدواژه‌های `short-answer` ریشه‌های کوتاهی‌اند که با املا و صرف تغییر نمی‌کنند، بدون ZWNJ و بدون فاصله؛ قاعده‌ی ۹: هیچ تمرینی ایده‌ای را نمی‌خواهد که متن همان درس (بخش‌ها یا `worked_examples`) نامش را نبرده باشد، و `allowed_concepts` اتحاد تجمعی مفاهیم همه‌ی درس‌های قبلی به ترتیب دوره به‌علاوه‌ی مفاهیم همین درس است.
+هرگز دست نمی‌زنم به: `main`، فایل‌های commit‌نشده‌ی دیگران، موتور آزمایشگاه و داور، وب و API، migration‌ها، `tokens.css`، catalog، graph، `learning-path.ts`، `quiz`، audio، `.env` و کلیدها، و هیچ شبکه یا کلیدی.
+
+### programming-foundations batch 3 (2026-10-25)
+Lessons: `programming-foundations-c4-l3` (مدل جعبه), `programming-foundations-c5-l1` (محورهای Flexbox), `programming-foundations-c5-l2` (تراز و فاصله). I opened all three JSONs first and checked the `title` of each id before writing; `c5-l1` was still in the old format, as the brief said.
+Commit: `c8865dc` on `workbuddy/programming-foundations`
+check-labs (last line): `15 lab(s) checked, 0 problem(s)`
+check-model-lessons (last line): `check-model-lessons programming-foundations: 9 lesson(s) not in the new format` (no c4-l3, c5-l1 or c5-l2 id in the list; the 9 left are c5-l3, c6-l2, c6-l3, c7-l1..l3, c8-l1..l3)
+verify: 129 files, 926 tests, tsc clean
+```
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+```
+git diff --stat (names only, commit c8865dc):
+```
+ .../src/academy/courses/programming-foundations.ts | 166 ++++++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 469 ++++++++++++++++++++-
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next`, and new concept ids — c4-l3: `box-model`, `padding`, `border`, `margin`, `box-sizing`, `content-box`, `margin-collapse`, `block-and-inline`, `overflow`; c5-l1: `flex-container`, `flex-item`, `main-axis`, `cross-axis`, `flex-direction`, `flex-wrap`, `visual-order`; c5-l2: `justify-content`, `align-items`, `align-content`, `flex-gap`, `space-between`, `centering`. Every one of them is named in that lesson's own sections or worked examples (`content-box`, `border-box`, `padding`, `margin-bottom`, `flex-wrap`, `row-reverse`, `align-content` and `gap` are named in the worked examples that teach them).
+2. Three `html` labs (15 total) that read the `<style>` block through the shared CSS reader. Every property a task uses is named in the lesson text or a worked example: `display: flex`, `flex-direction` (`row`, `column`, `row-reverse`), `flex-wrap`, `justify-content`, `align-items`, `align-content`, `gap`, `width`, `height`, `padding`, `margin`, `margin-bottom`, `margin-top`, `border`, `border-width`, `border-style`, `border-color`, `box-sizing` (`content-box`, `border-box`). No task needs a browser: every assertion is on the CSS text.
+3. Reader: one addition, `borderFor(sel)`, which accepts the `border` shorthand or the three longhands, so `border: 2px solid #ccc` and `border-width/border-style/border-color` both count. A second small helper `htmlCheck` (snippet `HTML_CHILDREN`) counts the children of a container; the first version used a `/<tag>…<\/tag>/` backreference and the reference solutions of three tasks failed, because a container and its children can share a tag name (`<div class="grid"><div class="card">` closes at the child). `check-labs` is green on all 15 labs after the change.
+4. Concept chain: rebuilt as cumulative constants in course order (`C4L3`, `C5L1`, `C5L2`), so each `allowed_concepts` is exactly the concepts of all earlier lessons plus its own. `C6L1` now spreads `C5L2` instead of `C4L2` and keeps its four own ids, with the one-line comment above it.
+5. Negative tests (script `data/tools/pf-batch3-negatives.mts`, git-ignored) — each row checks that the reference solution passes AND the plausible wrong answer is rejected:
+```
+ok   box main: no box-sizing (the default content-box stays) -> solution passes=true, wrong fails 1/7
+ok   box main: padding and margin swapped -> solution passes=true, wrong fails 2/7
+ok   box main: border width without a style (invisible border) -> solution passes=true, wrong fails 1/7
+ok   box variant a: note gets padding instead of margin -> solution passes=true, wrong fails 1/4
+ok   box variant b: both elements border-box (no contrast) -> solution passes=true, wrong fails 1/4
+ok   box variant c: padding-bottom instead of margin-bottom -> solution passes=true, wrong fails 1/3
+ok   axes main: layout properties on the child, not the container -> solution passes=true, wrong fails 3/4
+ok   axes variant a: direction left to the default (row not written) -> solution passes=true, wrong fails 1/3
+ok   axes variant b: HTML reversed by hand instead of row-reverse -> solution passes=true, wrong fails 2/2
+ok   axes variant c: no flex-wrap, cards overflow in one line -> solution passes=true, wrong fails 1/2
+ok   align main: space-around instead of space-between -> solution passes=true, wrong fails 1/5
+ok   align main: align-items flex-start instead of center -> solution passes=true, wrong fails 1/5
+ok   align variant a: only the main axis is centred -> solution passes=true, wrong fails 1/4
+ok   align variant b: margin on the cards instead of gap -> solution passes=true, wrong fails 2/3
+ok   align variant c: align-items used where align-content belongs -> solution passes=true, wrong fails 1/3
+15 negative case(s) checked, 0 problem(s)
+```
+Unsure about:
+1. `C6L1`: the brief says leave it as it is, but `check-labs` demands the cumulative set, so leaving it on `C4L2` would report the nine new ids of this batch as missing. I changed only its spread base (`C4L2` → `C5L2`), kept its four own concepts, and wrote the comment «C6L1 must be re-based on C5L3 when c5-l3 gets its lab (c5-l3 has no concepts yet)» above it. Say the word if you want it literally untouched instead.
+2. The `TMP`/`TEMP`/`TMPDIR` workaround breaks the test gate: with those three variables on `D:` every one of the 129 test files fails with `Vitest failed to find the runner` (vitest 5.0.1, `apps/web/src/test-setup.ts:33`), which is not the code. With only `npm_config_cache` and `npm_config_logs_dir` on `D:` the gate is green (129/926) and npm did not hit `ENOSPC` — `C:` has 1.9 GB free now. So the pasted verify ran with the npm variables on `D:` and the temp variables left at the system default.
+3. `borderFor` and `htmlCheck` are additions to the shared test snippets. No existing lab changed behaviour (`check-labs` green on all 15), but the shared snippet is now longer, so the reviewer may want to read it once.
+4. `03-CONTROL.md` also carries the owner's uncommitted `freebuff` → `workbuddy` rename lines (13 deletions in the diff). I did not author them and did not revert them; they ride along in the docs commit because they are in the same file as the report.
+5. c4-l3 lab variant `c` asks for `margin-bottom` by name, so a `margin: 0 0 20px` shorthand fails on purpose; the prompt says which property to use and the lab's worked example names it.
+6. `overflow` and `block-and-inline` (c4-l3) are taught by the lesson text but not exercised by any task; the lab covers the four box layers and `box-sizing` instead.
+Questions: none.
