@@ -742,9 +742,6 @@ export function useDeepAnswerMutation(skillId: string) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Academy: courses → syllabus → lessons, grounded in each course's dataset.
-// ---------------------------------------------------------------------------
 
 export interface AcademyCourseSummary {
   readonly id: string;
