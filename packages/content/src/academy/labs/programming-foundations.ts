@@ -64,8 +64,30 @@ const C4L3 = [
 ];
 const C5L1 = [...C4L3, 'flex-container', 'flex-item', 'main-axis', 'cross-axis', 'flex-direction', 'flex-wrap', 'visual-order'];
 const C5L2 = [...C5L1, 'justify-content', 'align-items', 'align-content', 'flex-gap', 'space-between', 'centering'];
-// C6L1 must be re-based on C5L3 when c5-l3 gets its lab (c5-l3 has no concepts yet).
-const C6L1 = [...C5L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
+const C5L3 = [...C5L2, 'flex-basis', 'flex-grow', 'flex-shrink', 'flex-shorthand', 'min-width', 'page-layout'];
+const C6L1 = [...C5L3, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
+const C6L2 = [
+  ...C6L1,
+  'data-type',
+  'typeof-operator',
+  'truthiness',
+  'if-statement',
+  'comparison-operator',
+  'strict-equality',
+  'logical-operator',
+  'early-return',
+  'boundary-value',
+];
+const C6L3 = [
+  ...C6L2,
+  'function-declaration',
+  'parameter',
+  'argument',
+  'return-value',
+  'default-parameter',
+  'undefined-result',
+  'pure-function',
+];
 
 const htmlTask = (
   id: string,
@@ -121,6 +143,29 @@ const borderFor = (sel) => {
   const style = valueFor(sel, 'border-style') ?? parts.find((t) => /^(solid|dashed|dotted|double|none)$/.test(t)) ?? null;
   const color = valueFor(sel, 'border-color') ?? parts.find((t) => t !== width && t !== style) ?? null;
   return { width, style, color };
+};
+/** Flex of a rule: the flex shorthand or the three longhands; one/two-value shorthands follow the spec defaults. */
+const flexFor = (sel) => {
+  const shorthand = valueFor(sel, 'flex');
+  const parts = shorthand === null ? [] : shorthand.split(/\s+/).filter(Boolean);
+  const isNum = (t) => t !== undefined && /^[0-9.]+$/.test(t);
+  let grow = null;
+  let shrink = null;
+  let basis = null;
+  if (parts.length === 3) [grow, shrink, basis] = parts;
+  else if (parts.length === 2) {
+    grow = parts[0];
+    if (isNum(parts[1])) shrink = parts[1];
+    else basis = parts[1];
+  } else if (parts.length === 1) {
+    if (isNum(parts[0])) grow = parts[0];
+    else basis = parts[0];
+  }
+  return {
+    grow: valueFor(sel, 'flex-grow') ?? grow,
+    shrink: valueFor(sel, 'flex-shrink') ?? shrink ?? (grow === null ? null : '1'),
+    basis: valueFor(sel, 'flex-basis') ?? basis ?? (grow === null ? null : '0'),
+  };
 };
 `;
 
@@ -1434,6 +1479,370 @@ assert.ok((after('lines').match(/class="line"/g) ?? []).length >= 6, 'ظرف ب�
   allowed_concepts: [...C5L2],
 };
 
+const flexGrowLab: LessonLab = {
+  lesson_id: 'programming-foundations-c5-l3',
+  intro: 'اندازه‌ی پایه، ضریب رشد و ضریب کوچک شدن، سه عددی هستند که چیدمان کشسان را می‌سازند. اینجا ستون کنار و محتوای کشسان می‌سازی و آزمون‌ها همان سه عدد را در بلوک style می‌خوانند.',
+  worked_example: {
+    title: 'مثال حل‌شده: صفحه‌ای که بدنه‌اش فضای وسط را پر می‌کند',
+    body: 'مسئله: صفحه‌ای می‌خواهی با نوار بالا، بدنه و پانویس که بدنه فضای وسط را پر کند. حل: اول ظرف صفحه را ستونی کن: display: flex و flex-direction: column. دوم نوار بالا و پانویس را flex: 0 0 auto بده: نه رشد می‌کنند و نه کوچک می‌شوند و پایه‌شان اندازه‌ی محتوای خودشان است. سوم بدنه را flex: 1 1 0 بده تا فضای باقی‌مانده را بگیرد. چهارم یادت باشد بدنه فقط وقتی فضایی برای پر کردن دارد که ظرف صفحه ارتفاع داشته باشد؛ ارتفاع را روی ظرف بگذار.',
+    code: {
+      language: 'css',
+      code: '.page {\n  display: flex;\n  flex-direction: column;\n  height: 600px;\n}\n\n.page-header {\n  flex: 0 0 auto;\n}\n\n.page-main {\n  flex: 1 1 0;\n}',
+    },
+  },
+  main: htmlTask(
+    'main',
+    'یک چیدمان دو ستونی بساز: ظرفی با کلاس layout، یک ستون کنار با کلاس sidebar و یک ناحیه‌ی محتوا با کلاس content. ظرف را انعطاف کن، ستون کنار را با خلاصه‌نویسی flex برابر 0 0 240px و ناحیه‌ی محتوا را برابر 1 1 0 بگذار.',
+    [
+      htmlCheck(
+        'ستون کنار و محتوا داخل ظرف',
+        String.raw`assert.match(sol.html, /class="layout"/, 'عنصری با کلاس layout پیدا نشد');
+const afterLayout = after('layout');
+assert.match(afterLayout, /class="sidebar"/, 'ستون کناری با کلاس sidebar لازم است');
+assert.match(afterLayout, /class="content"/, 'ناحیه‌ای با کلاس content لازم است');`,
+      ),
+      cssCheck(
+        'ظرف انعطاف',
+        String.raw`assert.equal(valueFor('.layout', 'display'), 'flex', 'display باید flex باشد');`,
+      ),
+      cssCheck(
+        'ستون کنار بدون رشد و بدون کوچک شدن',
+        String.raw`const s = flexFor('.sidebar');
+assert.equal(s.grow, '0', 'ضریب رشد ستون کنار باید ۰ باشد تا از فضای اضافی سهم نگیرد');
+assert.equal(s.shrink, '0', 'ضریب کوچک شدن ستون کنار باید ۰ باشد تا باریک نشود');
+assert.equal(s.basis, '240px', 'اندازه‌ی پایه‌ی ستون کنار باید 240px باشد');`,
+      ),
+      cssCheck(
+        'محتوای کشسان',
+        String.raw`const c = flexFor('.content');
+assert.equal(c.grow, '1', 'ضریب رشد محتوا باید ۱ باشد');
+assert.equal(c.shrink, '1', 'ضریب کوچک شدن محتوا باید ۱ باشد');
+assert.ok(['0', '0px', '0%'].includes(c.basis), 'اندازه‌ی پایه‌ی محتوا باید صفر باشد');`,
+      ),
+    ],
+    '<style>\n  .layout {\n    display: flex;\n  }\n\n  .sidebar {\n    flex: 0 0 240px;\n  }\n\n  .content {\n    flex: 1 1 0;\n  }\n</style>\n<div class="layout">\n  <aside class="sidebar">منو</aside>\n  <main class="content">متن اصلی</main>\n</div>\n',
+    [
+      'خلاصه‌نویسی flex سه مقدار دارد: رشد، کوچک شدن، پایه.',
+      'ستون کنار نباید از فضای اضافی سهم بگیرد، پس ضریب رشدش صفر است.',
+      'ناحیه‌ی محتوا باید فضای باقی‌مانده را بگیرد: رشد ۱، کوچک شدن ۱ و پایه‌ی صفر.',
+    ],
+    ['display برابر flex روی .layout', 'flex برابر 0 0 240px روی .sidebar', 'flex برابر 1 1 0 روی .content', 'ستون کنار و محتوا داخل ظرف'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'دو ستون با نسبت یک به دو بساز: ظرفی با کلاس row و دو ستون با کلاس‌های narrow و wide. پایه‌ی هر دو ستون صفر باشد، ضریب رشد narrow برابر ۱ و wide برابر ۲، و هر دو اجازه‌ی کوچک شدن داشته باشند.',
+      [
+        cssCheck(
+          'ظرف ردیفی',
+          String.raw`assert.equal(valueFor('.row', 'display'), 'flex', 'display باید flex باشد');`,
+        ),
+        cssCheck(
+          'ستون یک‌سهم',
+          String.raw`const n = flexFor('.narrow');
+assert.equal(n.grow, '1', 'ضریب رشد narrow باید ۱ باشد');
+assert.equal(n.shrink, '1', 'ضریب کوچک شدن narrow باید ۱ باشد');
+assert.ok(['0', '0px', '0%'].includes(n.basis), 'پایه‌ی narrow باید صفر باشد تا نسبت رشد دقیق اثر کند');`,
+        ),
+        cssCheck(
+          'ستون دو‌سهم',
+          String.raw`const w = flexFor('.wide');
+assert.equal(w.grow, '2', 'ضریب رشد wide باید ۲ باشد');
+assert.equal(w.shrink, '1', 'ضریب کوچک شدن wide باید ۱ باشد');
+assert.ok(['0', '0px', '0%'].includes(w.basis), 'پایه‌ی wide باید صفر باشد');`,
+        ),
+      ],
+      '<style>\n  .row {\n    display: flex;\n  }\n\n  .narrow {\n    flex: 1 1 0;\n  }\n\n  .wide {\n    flex: 2 1 0;\n  }\n</style>\n<div class="row">\n  <div class="narrow">یک سهم</div>\n  <div class="wide">دو سهم</div>\n</div>\n',
+      [
+        'نسبت یک به دو از ضریب رشد می‌آید، نه از اندازه‌ی محتوا.',
+        'اگر پایه را auto بگذاری، محتوای بلندتر سهم بیشتری می‌گیرد.',
+        'هر دو ستون باید اجازه‌ی کوچک شدن داشته باشند: ضریب کوچک شدن ۱.',
+      ],
+      ['display برابر flex روی .row', 'narrow با رشد ۱ و پایه‌ی صفر', 'wide با رشد ۲ و پایه‌ی صفر', 'ضریب کوچک شدن ۱ در هر دو'],
+    ),
+    htmlTask(
+      'b',
+      'یک پوسته با کلاس shell بساز که ستون کناری با کلاس side و ناحیه‌ای با کلاس body دارد. ستون کنار 200px باشد و در عرض کم باریک نشود؛ ناحیه‌ی body فضای باقی‌مانده را بگیرد و حداقل عرض 320px داشته باشد تا متن له نشود.',
+      [
+        cssCheck(
+          'ستون کنار ثابت',
+          String.raw`const s = flexFor('.side');
+assert.equal(s.grow, '0', 'ستون کنار نباید رشد کند');
+assert.equal(s.shrink, '0', 'ستون کنار نباید باریک شود');
+assert.equal(s.basis, '200px', 'اندازه‌ی پایه‌ی ستون کنار باید 200px باشد');`,
+        ),
+        cssCheck(
+          'ناحیه‌ی محتوا با حداقل عرض',
+          String.raw`const b = flexFor('.body');
+assert.equal(b.grow, '1', 'ناحیه‌ی body باید فضای باقی‌مانده را بگیرد');
+assert.equal(valueFor('.body', 'min-width'), '320px', 'min-width باید 320px باشد تا متن در عرض کم له نشود');`,
+        ),
+      ],
+      '<style>\n  .shell {\n    display: flex;\n  }\n\n  .side {\n    flex: 0 0 200px;\n  }\n\n  .body {\n    flex: 1 1 0;\n    min-width: 320px;\n  }\n</style>\n<div class="shell">\n  <nav class="side">منو</nav>\n  <section class="body">متن</section>\n</div>\n',
+      [
+        'ستون کناری که نباید باریک شود، ضریب کوچک شدن صفر می‌گیرد.',
+        'حداقل عرض با min-width تعیین می‌شود.',
+        'ناحیه‌ی محتوا باید رشد ۱ داشته باشد تا فضای باقی‌مانده را بگیرد.',
+      ],
+      ['side با flex برابر 0 0 200px', 'body با رشد ۱', 'min-width برابر 320px روی body'],
+    ),
+    htmlTask(
+      'c',
+      'یک صفحه‌ی سه‌بخشی بساز: ظرفی با کلاس page که ستونی است و ارتفاع 600px دارد، نوار بالایی با کلاس page-header برابر 0 0 auto و بدنه‌ای با کلاس page-main برابر 1 1 0 که فضای وسط را پر می‌کند.',
+      [
+        cssCheck(
+          'ظرف صفحه',
+          String.raw`assert.equal(valueFor('.page', 'display'), 'flex', 'display باید flex باشد');
+assert.equal(valueFor('.page', 'flex-direction'), 'column', 'صفحه باید ستونی باشد');
+assert.equal(valueFor('.page', 'height'), '600px', 'ارتفاع صفحه باید 600px باشد تا بدنه فضایی برای پر کردن داشته باشد');`,
+        ),
+        cssCheck(
+          'نوار بالا با پایه‌ی خودکار',
+          String.raw`const h = flexFor('.page-header');
+assert.equal(h.grow, '0', 'نوار بالا نباید رشد کند');
+assert.equal(h.shrink, '0', 'نوار بالا نباید کوچک شود');
+assert.equal(h.basis, 'auto', 'پایه‌ی نوار بالا باید auto باشد');`,
+        ),
+        cssCheck(
+          'بدنه‌ی کشسان',
+          String.raw`const m = flexFor('.page-main');
+assert.equal(m.grow, '1', 'بدنه باید رشد کند و فضای وسط را بگیرد');
+assert.equal(m.shrink, '1', 'بدنه باید اجازه‌ی کوچک شدن داشته باشد');
+assert.ok(['0', '0px', '0%'].includes(m.basis), 'پایه‌ی بدنه باید صفر باشد');`,
+        ),
+      ],
+      '<style>\n  .page {\n    display: flex;\n    flex-direction: column;\n    height: 600px;\n  }\n\n  .page-header {\n    flex: 0 0 auto;\n  }\n\n  .page-main {\n    flex: 1 1 0;\n  }\n</style>\n<div class="page">\n  <header class="page-header">سرصفحه</header>\n  <main class="page-main">متن</main>\n</div>\n',
+      [
+        'صفحه ستونی است، پس بدنه فضای عمودی وسط را پر می‌کند.',
+        'نوار بالا اندازه‌ی محتوای خودش را می‌گیرد: پایه‌ی auto و رشد صفر.',
+        'بدنه باید رشد ۱ داشته باشد، وگرنه فضای وسط خالی می‌ماند.',
+      ],
+      ['page با display برابر flex و جهت column و ارتفاع 600px', 'page-header با flex برابر 0 0 auto', 'page-main با flex برابر 1 1 0'],
+    ),
+  ],
+  allowed_concepts: [...C5L3],
+};
+
+const typesLab: LessonLab = {
+  lesson_id: 'programming-foundations-c6-l2',
+  intro: 'نوع مقدار تعیین می‌کند چه کاری معنا دارد و شرط، تصمیم می‌سازد. اینجا دو تابع کوچک می‌نویسی که با typeof و شرط‌های مرزی جواب می‌دهند.',
+  worked_example: {
+    title: 'مثال حل‌شده: ورودی نامعتبر را اول رد کن',
+    body: 'مسئله: تابعی می‌خواهی که قیمت را با درصد تخفیف حساب کند و درصد بیرون بازه‌ی ۰ تا ۱۰۰ را قبول نکند. حل: اول نوع را بسنج: اگر typeof percent برابر number نبود، قیمت را دست‌نخورده برگردان. دوم بازه را با && بنویس: percent >= 0 && percent <= 100. سوم اگر شرط برقرار نبود برگردان و در انتها محاسبه را با یک return بده. با این ترتیب منطق اصلی در سطح کم‌عمق می‌ماند و مرزهای صفر و ۱۰۰ هم درست کار می‌کنند.',
+    code: {
+      language: 'typescript',
+      code: "export function discount(price: number, percent: number): number {\n  if (typeof percent !== 'number') return price;\n  if (percent < 0 || percent > 100) return price;\n  return price - (price * percent) / 100;\n}",
+    },
+  },
+  main: tsTask(
+    'main',
+    'دو تابع را export کن. ticketPrice(age, isStudent) قیمت بلیت را بدهد: زیر ۶ سال صفر، دانشجو 40000، ۶۵ سال و بالاتر 40000 و بقیه 80000. describeType(value) نوع مقدار را با typeof بسنجد و یکی از رشته‌های «number»، «string»، «boolean» یا «other» را برگرداند.',
+    "export function ticketPrice(age: number, isStudent: boolean): number {\n  return 80000;\n}\n\nexport function describeType(value: unknown): string {\n  return 'other';\n}\n",
+    [
+      {
+        name: 'مرزهای قیمت بلیت',
+        code: "assert.equal(sol.ticketPrice(5, false), 0);\nassert.equal(sol.ticketPrice(6, false), 80000);\nassert.equal(sol.ticketPrice(64, false), 80000);\nassert.equal(sol.ticketPrice(65, false), 40000);",
+      },
+      {
+        name: 'دانشجو و حالت پیش‌فرض',
+        code: 'assert.equal(sol.ticketPrice(30, true), 40000);\nassert.equal(sol.ticketPrice(30, false), 80000);',
+      },
+      {
+        name: 'نوع مقدار',
+        code: "assert.equal(sol.describeType(12), 'number');\nassert.equal(sol.describeType('12'), 'string');\nassert.equal(sol.describeType(true), 'boolean');",
+      },
+      {
+        name: 'مقدارهای بیرون از سه نوع',
+        code: "assert.equal(sol.describeType(null), 'other');\nassert.equal(sol.describeType(undefined), 'other');",
+      },
+    ],
+    "export function ticketPrice(age: number, isStudent: boolean): number {\n  if (age < 6) return 0;\n  if (isStudent) return 40000;\n  if (age >= 65) return 40000;\n  return 80000;\n}\n\nexport function describeType(value: unknown): string {\n  if (typeof value === 'number') return 'number';\n  if (typeof value === 'string') return 'string';\n  if (typeof value === 'boolean') return 'boolean';\n  return 'other';\n}\n",
+    [
+      'اول حالت‌های خاص را با if و return بنویس و آخرین خط را حالت پیش‌فرض بگذار.',
+      'برای سن ۶ و ۶۵ مرز را درست انتخاب کن: ۶ سال شامل قیمت کامل است و ۶۵ سال شامل تخفیف.',
+      'برای نوع از typeof استفاده کن؛ typeof null مقدار «object» می‌دهد، پس در شاخه‌ی other می‌افتد.',
+    ],
+    ['ticketPrice مرزهای ۶ و ۶۵ را درست می‌دهد', 'دانشجو 40000 می‌پردازد', 'describeType از typeof استفاده می‌کند', 'null و undefined مقدار other می‌گیرند'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع deliveryWindow(hour) را export کن که ساعت تحویل را دسته‌بندی کند: قبل از ۸ و بعد از ۲۱ «closed»، از ۸ تا قبل از ۱۲ «morning»، از ۱۲ تا قبل از ۱۷ «afternoon» و بقیه «evening».',
+      "export function deliveryWindow(hour: number): string {\n  return 'closed';\n}\n",
+      [
+        {
+          name: 'مرزهای پنجره',
+          code: "assert.equal(sol.deliveryWindow(7), 'closed');\nassert.equal(sol.deliveryWindow(8), 'morning');\nassert.equal(sol.deliveryWindow(12), 'afternoon');\nassert.equal(sol.deliveryWindow(17), 'evening');\nassert.equal(sol.deliveryWindow(21), 'evening');\nassert.equal(sol.deliveryWindow(22), 'closed');",
+        },
+        {
+          name: 'داخل بازه‌ها',
+          code: "assert.equal(sol.deliveryWindow(11), 'morning');\nassert.equal(sol.deliveryWindow(16), 'afternoon');",
+        },
+      ],
+      "export function deliveryWindow(hour: number): string {\n  if (hour < 8 || hour > 21) return 'closed';\n  if (hour < 12) return 'morning';\n  if (hour < 17) return 'afternoon';\n  return 'evening';\n}\n",
+      [
+        'دو حالت بسته را با || در یک شرط جمع کن.',
+        'ترتیب بررسی از کوچک به بزرگ است؛ اولین شرط درست بقیه را کنار می‌گذارد.',
+        'ساعت ۸ باید morning باشد و ساعت ۲۱ هنوز evening، پس مرزها را دقیق بنویس.',
+      ],
+      ['ساعت ۸ و ۲۱ در سمت باز هستند', 'ترتیب شرط‌ها از صبح به شب', 'خروجی یکی از چهار رشته است'],
+    ),
+    tsTask(
+      'b',
+      'دو تابع را export کن. canVote(age, isCitizen) فقط وقتی true بدهد که سن ۱۸ یا بیشتر باشد و شخص شهروند باشد. isTeen(age) برای سن ۱۳ تا ۱۹ (هر دو سر شامل) true بدهد.',
+      'export function canVote(age: number, isCitizen: boolean): boolean {\n  return false;\n}\n\nexport function isTeen(age: number): boolean {\n  return false;\n}\n',
+      [
+        {
+          name: 'رأی دادن',
+          code: 'assert.equal(sol.canVote(18, true), true);\nassert.equal(sol.canVote(17, true), false);\nassert.equal(sol.canVote(30, false), false);\nassert.equal(sol.canVote(18, false), false);',
+        },
+        {
+          name: 'مرزهای نوجوانی',
+          code: 'assert.equal(sol.isTeen(12), false);\nassert.equal(sol.isTeen(13), true);\nassert.equal(sol.isTeen(19), true);\nassert.equal(sol.isTeen(20), false);',
+        },
+      ],
+      'export function canVote(age: number, isCitizen: boolean): boolean {\n  return age >= 18 && isCitizen;\n}\n\nexport function isTeen(age: number): boolean {\n  return age >= 13 && age <= 19;\n}\n',
+      [
+        'دو شرط رأی دادن باید همزمان درست باشند، پس با && ترکیبشان کن.',
+        'با || هر کدام از دو شرط کافی می‌شود و نتیجه غلط است.',
+        'هر دو سر بازه‌ی نوجوانی شامل است: >= 13 و <= 19.',
+      ],
+      ['canVote از && استفاده می‌کند', 'canVote برای ۱۷ ساله false است', 'isTeen هر دو مرز ۱۳ و ۱۹ را شامل می‌شود'],
+    ),
+    tsTask(
+      'c',
+      'تابع describeNumber(value) را export کن: اگر نوع مقدار عدد نبود «not a number»، برای صفر «zero»، برای عدد منفی «negative» و برای بقیه «positive» برگرداند.',
+      "export function describeNumber(value: unknown): string {\n  return 'not a number';\n}\n",
+      [
+        {
+          name: 'عدد صفر با شرط درست',
+          code: "assert.equal(sol.describeNumber(0), 'zero');\nassert.equal(sol.describeNumber(-5), 'negative');\nassert.equal(sol.describeNumber(7), 'positive');",
+        },
+        {
+          name: 'ورودی غیرعددی',
+          code: "assert.equal(sol.describeNumber('7'), 'not a number');\nassert.equal(sol.describeNumber(true), 'not a number');",
+        },
+      ],
+      "export function describeNumber(value: unknown): string {\n  if (typeof value !== 'number') return 'not a number';\n  if (value === 0) return 'zero';\n  if (value < 0) return 'negative';\n  return 'positive';\n}\n",
+      [
+        'اول نوع را با typeof بسنج؛ وگرنه متن «7» هم عدد حساب می‌شود.',
+        'صفر را جدا بررسی کن؛ اگر به شرط‌های مثبت و منفی تکیه کنی، صفر از دست می‌رود.',
+        'بررسی صفر با === انجام می‌شود، نه با شرط سست.',
+      ],
+      ['typeof بررسی می‌شود', 'صفر جداگانه zero می‌گیرد', 'متن و بولین not a number می‌گیرند'],
+    ),
+  ],
+  allowed_concepts: [...C6L2],
+};
+
+const functionsLab: LessonLab = {
+  lesson_id: 'programming-foundations-c6-l3',
+  intro: 'تابع ورودی می‌گیرد و با return خروجی می‌دهد. اینجا دو تابع کوچک می‌نویسی و آزمون‌ها مقدار برگشتی را در حالت عادی و مرزی می‌سنجند.',
+  worked_example: {
+    title: 'مثال حل‌شده: تابعی که مقدار پیش‌فرض دارد',
+    body: 'مسئله: تابعی می‌خواهی که مساحت مستطیل را بدهد و اگر ارتفاع داده نشد آن را مربع حساب کند. حل: اول پارامتر دوم را با مقدار پیش‌فرض تعریف کن: function rectArea(width, height = width). دوم محاسبه را مستقیم return کن؛ تابع کوچک به متغیر اضافه نیاز ندارد. سوم دو فراخوانی را ببین: rectArea(4, 5) برابر ۲۰ و rectArea(4) برابر ۱۶. مقدار پیش‌فرض وقتی به کار می‌آید که آرگومان داده نشود، پس ترتیب پارامترها مهم است.',
+    code: {
+      language: 'typescript',
+      code: 'export function rectArea(width: number, height: number = width): number {\n  return width * height;\n}\n\nrectArea(4, 5); // 20\nrectArea(4);    // 16',
+    },
+  },
+  main: tsTask(
+    'main',
+    'دو تابع را export کن. area(width, height) مساحت مستطیل را برگرداند. greet(name) رشته‌ی «سلام NAME» را برگرداند و اگر نامی داده نشد، به‌جای آن «دوست» بگذارد.',
+    "export function area(width: number, height: number): number {\n  return 0;\n}\n\nexport function greet(name: string = 'دوست'): string {\n  return '';\n}\n",
+    [
+      {
+        name: 'مساحت',
+        code: 'assert.equal(sol.area(4, 5), 20);\nassert.equal(sol.area(1, 1), 1);\nassert.equal(sol.area(0, 7), 0);',
+      },
+      {
+        name: 'سلام با نام',
+        code: "assert.equal(sol.greet('آرش'), 'سلام آرش');",
+      },
+      {
+        name: 'سلام بدون آرگومان',
+        code: "assert.equal(sol.greet(), 'سلام دوست');",
+      },
+    ],
+    'export function area(width: number, height: number): number {\n  return width * height;\n}\n\nexport function greet(name: string = \'دوست\'): string {\n  return `سلام ${name}`;\n}\n',
+    [
+      'تابع باید مقدار را با return بدهد؛ بدون return نتیجه undefined است.',
+      'مساحت حاصل‌ضرب عرض و ارتفاع است.',
+      'برای مقدار پیش‌فرض، پارامتر را به‌شکل name = \'دوست\' بنویس و در متن از رشته‌ی قالب‌دار استفاده کن.',
+    ],
+    ['area مقدار را برمی‌گرداند', 'greet مقدار پیش‌فرض دارد', 'greet بدون آرگومان «سلام دوست» می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'دو تابع را export کن. perimeter(width, height) محیط مستطیل را برگرداند. fullName(first, last) نام و نام خانوادگی را با یک فاصله بین آن‌ها برگرداند.',
+      "export function perimeter(width: number, height: number): number {\n  return 0;\n}\n\nexport function fullName(first: string, last: string): string {\n  return '';\n}\n",
+      [
+        {
+          name: 'محیط',
+          code: 'assert.equal(sol.perimeter(4, 5), 18);\nassert.equal(sol.perimeter(0, 0), 0);\nassert.equal(sol.perimeter(2, 2), 8);',
+        },
+        {
+          name: 'نام کامل',
+          code: "assert.equal(sol.fullName('آرش', 'کریمی'), 'آرش کریمی');\nassert.equal(sol.fullName('سارا', 'احمدی'), 'سارا احمدی');",
+        },
+      ],
+      "export function perimeter(width: number, height: number): number {\n  return 2 * (width + height);\n}\n\nexport function fullName(first: string, last: string): string {\n  return `${first} ${last}`;\n}\n",
+      [
+        'محیط دو برابر مجموع عرض و ارتفاع است؛ پرانتز را فراموش نکن.',
+        'برای نام کامل، دو مقدار را به ترتیب پارامترها در رشته‌ی قالب‌دار بگذار.',
+        'اگر ترتیب آرگومان‌ها را جابه‌جا کنی، نتیجه برعکس می‌شود.',
+      ],
+      ['perimeter ضریب ۲ دارد', 'fullName نام و نام خانوادگی را به ترتیب می‌گذارد'],
+    ),
+    tsTask(
+      'b',
+      'تابع applyDiscount(price, percent) را export کن که قیمت را با درصد تخفیف برگرداند. درصد پیش‌فرض ۱۰ باشد، یعنی اگر آرگومان دوم داده نشد همان ۱۰ استفاده شود.',
+      "export function applyDiscount(price: number, percent: number = 10): number {\n  return price;\n}\n",
+      [
+        {
+          name: 'تخفیف پیش‌فرض',
+          code: 'assert.equal(sol.applyDiscount(200), 180);',
+        },
+        {
+          name: 'تخفیف داده‌شده',
+          code: 'assert.equal(sol.applyDiscount(200, 25), 150);\nassert.equal(sol.applyDiscount(100, 0), 100);',
+        },
+      ],
+      'export function applyDiscount(price: number, percent: number = 10): number {\n  return price - (price * percent) / 100;\n}\n',
+      [
+        'مقدار پیش‌فرض روی پارامتر دوم می‌نشیند: percent = 10.',
+        'خروجی قیمت نهایی است، نه مقدار تخفیف.',
+        'برای درصد صفر، قیمت باید بدون تغییر برگردد.',
+      ],
+      ['مقدار پیش‌فرض ۱۰ روی percent', 'خروجی قیمت نهایی است', 'درصد صفر قیمت را تغییر نمی‌دهد'],
+    ),
+    tsTask(
+      'c',
+      'تابع safeDivide(a, b) را export کن که تقسیم را انجام دهد و اگر مقسوم‌علیه صفر بود، به‌جای نتیجه‌ی بی‌معنا مقدار null برگرداند.',
+      'export function safeDivide(a: number, b: number): number | null {\n  return 0;\n}\n',
+      [
+        {
+          name: 'تقسیم عادی',
+          code: 'assert.equal(sol.safeDivide(10, 2), 5);\nassert.equal(sol.safeDivide(0, 5), 0);\nassert.equal(sol.safeDivide(-9, 3), -3);',
+        },
+        {
+          name: 'مقسوم‌علیه صفر',
+          code: 'assert.equal(sol.safeDivide(1, 0), null);\nassert.equal(sol.safeDivide(0, 0), null);',
+        },
+      ],
+      'export function safeDivide(a: number, b: number): number | null {\n  if (b === 0) return null;\n  return a / b;\n}\n',
+      [
+        'شرط صفر بودن مقسوم‌علیه را همان اول بررسی کن و زودتر برگردان.',
+        'برای مقایسه‌ی صفر از === استفاده کن.',
+        'صفر تقسیم بر عدد، خودش صفر است و نباید null بدهد.',
+      ],
+      ['مقسوم‌علیه صفر مقدار null می‌دهد', 'تقسیم عادی نتیجه‌ی درست دارد', 'صفر تقسیم بر عدد صفر است'],
+    ),
+  ],
+  allowed_concepts: [...C6L3],
+};
+
 export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   webLab,
   mindsetLab,
@@ -1449,5 +1858,8 @@ export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   boxLab,
   flexAxesLab,
   flexAlignLab,
+  flexGrowLab,
   jsLab,
+  typesLab,
+  functionsLab,
 ];
