@@ -104,7 +104,7 @@ export function advance(
 
 /** Find first unused variant index (0|1|2) else undefined */
 function findUnusedVariant(session: LabSession): 0 | 1 | 2 | undefined {
-  for (let i = 0 as const; i < 3; i++) {
+  for (let i = 0; i < 3; i++) {
     if (!session.used_variants.includes(i)) return i as 0 | 1 | 2;
   }
   return undefined;
@@ -125,29 +125,20 @@ export function pickVariant(
   session: LabSession,
   gaps: readonly string[],
 ): 0 | 1 | 2 | undefined {
-  // Filter unused variants
-  const unused = lab.variants.filter((_v, i) => !session.used_variants.includes(i)) as [LabTask, LabTask, LabTask];
-  if (unused.length === 0) return undefined;
-  // Score by shared words count
-  const score = (criteria: readonly string[]) => {
-    const critWords = new Set(criteria.join(' ').toLowerCase().split(/\s+/));
-    let cnt = 0;
-    for (const w of gaps) if (critWords.has(w.toLowerCase())) cnt++;
-    return cnt;
-  };
-  let bestIdx: number | undefined;
+  let bestIdx: 0 | 1 | 2 | undefined;
   let bestScore = -1;
-  unused.forEach((v, idx) => {
-    const s = score(v.criteria);
-    if (s > bestScore) {
-      bestScore = s;
-      bestIdx = idx;
+  for (let i = 0; i < 3; i++) {
+    if (session.used_variants.includes(i)) continue;
+    const criteria = lab.variants[i].criteria;
+    const critWords = new Set(criteria.join(' ').toLowerCase().split(/\s+/));
+    let score = 0;
+    for (const w of gaps) if (critWords.has(w.toLowerCase())) score++;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i as 0 | 1 | 2;
     }
-  });
-  if (bestIdx === undefined) return undefined;
-  // Map back to original index
-  const originalIdx = lab.variants.findIndex((v) => v.id === unused[bestIdx].id) as 0 | 1 | 2;
-  return originalIdx;
+  }
+  return bestIdx;
 }
 
 // ponytail: pure logic, no external deps; add tests for edge cases when needed.

@@ -1,6 +1,6 @@
 import { expect, describe, it } from 'vitest';
 import { newSession, advance, currentTask, pickVariant, type LabSession, type TaskRef } from './lab-session.js';
-import type { LessonLab, LabTask } from '@lpa/content';
+import type { LessonLab } from '@lpa/content';
 
 // Helper to deep-freeze objects
 function deepFreeze<T>(obj: T): T {
