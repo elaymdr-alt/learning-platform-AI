@@ -184,6 +184,46 @@ export function AcademyLessonPage(): React.JSX.Element {
         </Card>
       ) : null}
 
+      {lesson.worked_examples !== undefined && lesson.worked_examples.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-h2 text-foreground">{t('academy.workedExamples')}</h2>
+          {lesson.worked_examples.map((example) => (
+            <Card key={example.title} padding="md">
+              <h3 className="font-heading text-h3 text-foreground">{example.title}</h3>
+              <p className="mt-2 leading-loose text-foreground">{example.body}</p>
+              {example.code === undefined ? null : (
+                <pre dir="ltr" className="mt-2 overflow-x-auto rounded-xl bg-muted p-4 font-mono text-sm leading-relaxed text-foreground">
+                  {example.code.code}
+                </pre>
+              )}
+            </Card>
+          ))}
+        </section>
+      ) : null}
+      {lesson.try_it !== undefined && lesson.try_it.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-h2 text-foreground">{t('academy.tryIt')}</h2>
+          {lesson.try_it.map((task) => (
+            <Card key={task.prompt} padding="md">
+              <p className="leading-relaxed text-foreground">{task.prompt}</p>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm text-accent">{t('academy.showAnswer')}</summary>
+                <p className="mt-2 leading-relaxed text-foreground">{task.answer}</p>
+              </details>
+            </Card>
+          ))}
+        </section>
+      ) : null}
+      {lesson.recap !== undefined && lesson.recap !== '' ? (
+        <Card padding="md" variant="bordered">
+          <h2 className="font-heading text-h3 text-foreground">{t('academy.recap')}</h2>
+          <p className="mt-1 leading-relaxed text-foreground">{lesson.recap}</p>
+          {lesson.next_text === undefined || lesson.next_text === null || lesson.next_text === '' ? null : (
+            <p className="mt-2 text-sm text-muted-foreground">{lesson.next_text}</p>
+          )}
+        </Card>
+      ) : null}
+
       <VideoHelp topic={lesson.title} />
 
       <section className="flex flex-col gap-3">

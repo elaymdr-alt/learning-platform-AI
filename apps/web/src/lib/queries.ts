@@ -781,6 +781,11 @@ export interface AcademyLessonView {
   readonly key_points: readonly string[];
   readonly pitfalls: readonly string[];
   readonly pro_tip: string;
+  readonly worked_examples?: readonly { readonly title: string; readonly body: string; readonly code?: { readonly language: string; readonly code: string } }[];
+  readonly try_it?: readonly { readonly prompt: string; readonly answer: string }[];
+  readonly recap?: string;
+  /** The teaser for the next lesson (the lesson itself is `next`). */
+  readonly next_text?: string | null;
   readonly sources: readonly { readonly title: string; readonly url: string }[];
   readonly quiz: readonly { readonly prompt: string; readonly options: readonly string[] }[];
   /** This course's labs, so a lesson can point at the hands-on work it prepares you for. */

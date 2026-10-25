@@ -135,13 +135,14 @@ export async function academyRoutes(
   if (method === 'GET' && lessonMatch !== null) {
     const found = findLesson(decodeURIComponent(lessonMatch[1] as string));
     if (found === undefined) return notFound('lesson');
-    const { quiz, ...lesson } = found.lesson;
+    const { quiz, next: nextText, ...lesson } = found.lesson;
     return {
       status: 200,
       body: {
         ...lesson,
         course: found.course,
         completed: done.has(lesson.id),
+        next_text: nextText ?? null,
         quiz: quiz.map(({ prompt, options }) => ({ prompt, options })),
         labs: labsFor(coach, found.course),
         next: found.next === undefined ? null : { id: found.next.id, title: found.next.title },

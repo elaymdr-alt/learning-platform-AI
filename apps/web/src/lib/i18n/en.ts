@@ -417,6 +417,10 @@ export const en = {
   'academy.keyPoints': 'Key points',
   'academy.pitfalls': 'Common mistakes',
   'academy.proTip': 'Pro tip',
+  'academy.workedExamples': 'Worked examples',
+  'academy.tryIt': 'Try it yourself',
+  'academy.showAnswer': 'Show the answer',
+  'academy.recap': 'Recap',
   'academy.quiz': 'Check your understanding',
   // Reading a lesson aloud (components/LessonAudio.tsx).
   'audio.play': 'Read the lesson',

@@ -414,6 +414,10 @@ export const fa: Messages = {
   'academy.keyPoints': 'نکته‌های کلیدی',
   'academy.pitfalls': 'اشتباه‌های رایج',
   'academy.proTip': 'نکته‌ی حرفه‌ای',
+  'academy.workedExamples': 'مثالهای حل‌شده',
+  'academy.tryIt': 'خودت امتحان کن',
+  'academy.showAnswer': 'نشان دادن پاسخ',
+  'academy.recap': 'مرور کوتاه',
   'academy.quiz': 'سنجش فهم',
   // خواندن درس با صدا (components/LessonAudio.tsx)
   'audio.play': 'خواندن درس',
