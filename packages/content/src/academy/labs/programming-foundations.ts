@@ -88,6 +88,35 @@ const C6L3 = [
   'undefined-result',
   'pure-function',
 ];
+const C7L1 = [
+  ...C6L3,
+  'array',
+  'array-index',
+  'array-length',
+  'for-loop',
+  'for-of-loop',
+  'array-push',
+  'off-by-one',
+  'empty-array',
+];
+const C7L2 = [
+  ...C7L1,
+  'object-literal',
+  'property',
+  'dot-notation',
+  'bracket-notation',
+  'object-keys',
+  'add-property',
+];
+const C7L3 = [
+  ...C7L2,
+  'problem-decomposition',
+  'testable-step',
+  'syntax-error',
+  'runtime-error',
+  'logic-error',
+  'debug-print',
+];
 
 const htmlTask = (
   id: string,
@@ -1843,6 +1872,322 @@ const functionsLab: LessonLab = {
   allowed_concepts: [...C6L3],
 };
 
+const arraysLab: LessonLab = {
+  lesson_id: 'programming-foundations-c7-l1',
+  intro: 'آرایه فهرست را نگه می‌دارد و حلقه روی آن حرکت می‌کند. اینجا توابعی می‌نویسی که فهرست را با حلقه می‌پیمایند و فهرست خالی و تک‌عضوی را هم درست جواب می‌دهند.',
+  worked_example: {
+    title: 'مثال حل‌شده: میانگین با محافظ فهرست خالی',
+    body: 'مسئله: میانگین اعداد یک فهرست را می‌خواهی و فهرست ممکن است خالی باشد. حل: اول حالت خالی را جدا کن و صفر برگردان، چون تقسیم بر صفر نتیجه‌ی بی‌معنا می‌دهد. دوم جمع را با حلقه‌ی اندیس‌دار حساب کن و شرط را کوچک‌تر از طول بگذار. سوم جمع را بر length تقسیم کن. برای فهرست تک‌عضوی همان عنصر برمی‌گردد و حلقه یک بار اجرا می‌شود.',
+    code: {
+      language: 'typescript',
+      code: 'export function average(numbers: number[]): number {\n  if (numbers.length === 0) return 0;\n  let total = 0;\n  for (let i = 0; i < numbers.length; i++) {\n    total = total + numbers[i];\n  }\n  return total / numbers.length;\n}',
+    },
+  },
+  main: tsTask(
+    'main',
+    'دو تابع را export کن. sumPrices(prices) جمع قیمت‌ها را برگرداند و برای فهرست خالی صفر بدهد. lastPrice(prices) آخرین قیمت را برگرداند و برای فهرست خالی null بدهد.',
+    'export function sumPrices(prices: number[]): number {\n  return 0;\n}\n\nexport function lastPrice(prices: number[]): number | null {\n  return null;\n}\n',
+    [
+      {
+        name: 'جمع قیمت‌ها',
+        code: 'assert.equal(sol.sumPrices([120, 80, 250]), 450);\nassert.equal(sol.sumPrices([5]), 5);\nassert.equal(sol.sumPrices([1, 1, 1, 1]), 4);',
+      },
+      {
+        name: 'فهرست خالی',
+        code: 'assert.equal(sol.sumPrices([]), 0);\nassert.equal(sol.lastPrice([]), null);',
+      },
+      {
+        name: 'آخرین قیمت',
+        code: 'assert.equal(sol.lastPrice([120, 80, 250]), 250);\nassert.equal(sol.lastPrice([7]), 7);\nassert.equal(sol.lastPrice([9, 9]), 9);',
+      },
+    ],
+    'export function sumPrices(prices: number[]): number {\n  let total = 0;\n  for (let i = 0; i < prices.length; i++) {\n    total = total + prices[i];\n  }\n  return total;\n}\n\nexport function lastPrice(prices: number[]): number | null {\n  if (prices.length === 0) return null;\n  return prices[prices.length - 1];\n}\n',
+    [
+      'حلقه را با اندیس بنویس و شرط را کوچک‌تر از طول بگذار.',
+      'آخرین عضو اندیس length - 1 دارد، نه length.',
+      'حالت خالی را پیش از خواندن عضو بررسی کن.',
+    ],
+    ['sumPrices با حلقه جمع می‌زند', 'فهرست خالی صفر و null می‌دهد', 'آخرین قیمت با اندیس length - 1 خوانده می‌شود'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'دو تابع را export کن. totalScore(scores) جمع امتیازها را بدهد و برای فهرست خالی صفر. firstScore(scores) اولین امتیاز را بدهد و برای فهرست خالی null.',
+      'export function totalScore(scores: number[]): number {\n  return 0;\n}\n\nexport function firstScore(scores: number[]): number | null {\n  return null;\n}\n',
+      [
+        {
+          name: 'جمع امتیازها',
+          code: 'assert.equal(sol.totalScore([10, 20, 30]), 60);\nassert.equal(sol.totalScore([4]), 4);',
+        },
+        {
+          name: 'فهرست خالی',
+          code: 'assert.equal(sol.totalScore([]), 0);\nassert.equal(sol.firstScore([]), null);',
+        },
+        {
+          name: 'اولین امتیاز',
+          code: 'assert.equal(sol.firstScore([10, 20]), 10);\nassert.equal(sol.firstScore([3]), 3);\nassert.equal(sol.firstScore([8, 8]), 8);',
+        },
+      ],
+      'export function totalScore(scores: number[]): number {\n  let total = 0;\n  for (let i = 0; i < scores.length; i++) {\n    total = total + scores[i];\n  }\n  return total;\n}\n\nexport function firstScore(scores: number[]): number | null {\n  if (scores.length === 0) return null;\n  return scores[0];\n}\n',
+      [
+        'برای اولین عضو اندیس صفر است.',
+        'اگر حالت خالی را بررسی نکنی، خواندن عضو undefined می‌دهد و تست null می‌خواهد.',
+      ],
+      ['totalScore جمع می‌زند', 'firstScore اندیس صفر را می‌خواند', 'فهرست خالی null می‌دهد'],
+    ),
+    tsTask(
+      'b',
+      'دو تابع را export کن. averageRating(ratings) میانگین امتیازها را بدهد و برای فهرست خالی صفر. countPassing(ratings, min) تعداد امتیازهایی را بشمارد که بزرگ‌تر یا مساوی min هستند.',
+      'export function averageRating(ratings: number[]): number {\n  return 0;\n}\n\nexport function countPassing(ratings: number[], min: number): number {\n  return 0;\n}\n',
+      [
+        {
+          name: 'میانگین',
+          code: 'assert.equal(sol.averageRating([4, 6]), 5);\nassert.equal(sol.averageRating([3]), 3);',
+        },
+        {
+          name: 'میانگین فهرست خالی',
+          code: 'assert.equal(sol.averageRating([]), 0);',
+        },
+        {
+          name: 'شمارش با مرز شامل',
+          code: 'assert.equal(sol.countPassing([10, 5, 7], 7), 2);\nassert.equal(sol.countPassing([6], 7), 0);\nassert.equal(sol.countPassing([], 5), 0);',
+        },
+      ],
+      'export function averageRating(ratings: number[]): number {\n  if (ratings.length === 0) return 0;\n  let total = 0;\n  for (let i = 0; i < ratings.length; i++) {\n    total = total + ratings[i];\n  }\n  return total / ratings.length;\n}\n\nexport function countPassing(ratings: number[], min: number): number {\n  let count = 0;\n  for (let i = 0; i < ratings.length; i++) {\n    if (ratings[i] >= min) {\n      count = count + 1;\n    }\n  }\n  return count;\n}\n',
+      [
+        'برای میانگین اول جمع کن، بعد بر length تقسیم کن.',
+        'مرز «بزرگ‌تر یا مساوی» است، پس مقایسه با >= نوشته می‌شود.',
+        'فهرست خالی نه جمع دارد نه شمارش؛ هر دو باید صفر بدهند.',
+      ],
+      ['averageRating تقسیم بر length دارد', 'countPassing مرز min را شامل می‌شود', 'فهرست خالی صفر می‌دهد'],
+    ),
+    tsTask(
+      'c',
+      'دو تابع را export کن. joinNames(names) نام‌ها را با «, » به هم بچسباند و برای فهرست خالی رشته‌ی خالی بدهد. maxPrice(prices) بزرگ‌ترین قیمت را بدهد و برای فهرست خالی null.',
+      "export function joinNames(names: string[]): string {\n  return '';\n}\n\nexport function maxPrice(prices: number[]): number | null {\n  return null;\n}\n",
+      [
+        {
+          name: 'چسباندن نام‌ها',
+          code: "assert.equal(sol.joinNames(['آرش', 'سارا']), 'آرش, سارا');\nassert.equal(sol.joinNames(['یک']), 'یک');\nassert.equal(sol.joinNames([]), '');",
+        },
+        {
+          name: 'بزرگ‌ترین قیمت',
+          code: 'assert.equal(sol.maxPrice([120, 80, 250]), 250);\nassert.equal(sol.maxPrice([7]), 7);',
+        },
+        {
+          name: 'قیمت‌های منفی',
+          code: 'assert.equal(sol.maxPrice([-5, -2]), -2);\nassert.equal(sol.maxPrice([]), null);',
+        },
+      ],
+      "export function joinNames(names: string[]): string {\n  let line = '';\n  for (let i = 0; i < names.length; i++) {\n    if (i === 0) {\n      line = names[i];\n    } else {\n      line = line + ', ' + names[i];\n    }\n  }\n  return line;\n}\n\nexport function maxPrice(prices: number[]): number | null {\n  if (prices.length === 0) return null;\n  let max = prices[0];\n  for (let i = 1; i < prices.length; i++) {\n    if (prices[i] > max) max = prices[i];\n  }\n  return max;\n}\n",
+      [
+        'جداکننده بین نام‌ها «, » است و بعد از نام آخر نمی‌آید.',
+        'بزرگ‌ترین را با اولین عنصر شروع کن، نه با صفر؛ وگرنه فهرست منفی جواب غلط می‌دهد.',
+      ],
+      ['joinNames جداکننده را فقط بین نام‌ها می‌گذارد', 'فهرست خالی رشته‌ی خالی می‌دهد', 'maxPrice از عنصر اول شروع می‌کند'],
+    ),
+  ],
+  allowed_concepts: [...C7L1],
+};
+
+const objectsLab: LessonLab = {
+  lesson_id: 'programming-foundations-c7-l2',
+  intro: 'شیء داده را با نام نگه می‌دارد، نه با ترتیب. اینجا شیء می‌سازی، با نقطه و براکت ویژگی می‌خوانی و تعداد ویژگی‌ها را با Object.keys می‌شمری.',
+  worked_example: {
+    title: 'مثال حل‌شده: خواندن ویژگی با نامی که در متغیر است',
+    body: 'مسئله: تابعی می‌خواهی که یک ویژگی را با نامی که به آن می‌دهند بخواند. حل: اول نام ویژگی را از پارامتر بگیر و دسترسی را با براکت بنویس: obj[key]. نقطه اینجا کار نمی‌کند، چون نام ثابت نیست. دوم اگر ویژگی وجود نداشت، نتیجه undefined است؛ همان را برگردان، بدون خطا. سوم برای ویژگی‌های ثابت همان نقطه خواناتر است. چهارم همین تابع با Object.keys هم قابل ترکیب است: اول نام‌ها را بگیر، بعد هر نام را با براکت بخوان.',
+    code: {
+      language: 'typescript',
+      code: "export function readField(obj: Record<string, number>, key: string): number {\n  return obj[key];\n}\n\nreadField({ price: 1200 }, 'price'); // 1200\nreadField({ price: 1200 }, 'weight'); // undefined",
+    },
+  },
+  main: tsTask(
+    'main',
+    'دو تابع را export کن. makeUser(name, age) یک شیء با دو ویژگی name و age برگرداند. countKeys(obj) تعداد ویژگی‌های شیء را با Object.keys برگرداند.',
+    'export function makeUser(name: string, age: number) {\n  return {};\n}\n\nexport function countKeys(obj: Record<string, number>): number {\n  return 0;\n}\n',
+    [
+      {
+        name: 'ساخت شیء',
+        code: "const user = sol.makeUser('آرش', 30);\nassert.equal(user.name, 'آرش');\nassert.equal(user.age, 30);\nassert.equal(Object.keys(user).length, 2);",
+      },
+      {
+        name: 'مقدارهای مرزی در شیء',
+        code: "const empty = sol.makeUser('', 0);\nassert.equal(empty.name, '');\nassert.equal(empty.age, 0);\nassert.equal(Object.keys(empty).length, 2);",
+      },
+      {
+        name: 'شمردن ویژگی‌ها',
+        code: 'assert.equal(sol.countKeys({}), 0);\nassert.equal(sol.countKeys({ a: 1 }), 1);\nassert.equal(sol.countKeys({ a: 1, b: 2, c: 3 }), 3);',
+      },
+    ],
+    'export function makeUser(name: string, age: number) {\n  return { name: name, age: age };\n}\n\nexport function countKeys(obj: Record<string, number>): number {\n  return Object.keys(obj).length;\n}\n',
+    [
+      'شیء با آکولاد ساخته می‌شود و هر ویژگی یک جفت نام و مقدار است.',
+      'برای شمردن، اول فهرست نام‌ها را با Object.keys بگیر و بعد length را بخوان.',
+      'شیء خالی هم صفر ویژگی دارد؛ حالت خاصی لازم نیست.',
+    ],
+    ['makeUser شیء با دو ویژگی برمی‌گرداند', 'countKeys از Object.keys استفاده می‌کند', 'شیء خالی صفر می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'دو تابع را export کن. makeBook(title, pages) یک شیء با دو ویژگی title و pages برگرداند. readField(obj, key) مقدار ویژگی را با نامی که در key آمده برگرداند و اگر ویژگی نبود undefined بدهد.',
+      "export function makeBook(title: string, pages: number) {\n  return {};\n}\n\nexport function readField(obj: Record<string, number>, key: string): number {\n  return 0;\n}\n",
+      [
+        {
+          name: 'ساخت کتاب',
+          code: "const book = sol.makeBook('بوف کور', 120);\nassert.equal(book.title, 'بوف کور');\nassert.equal(book.pages, 120);\nassert.equal(Object.keys(book).length, 2);",
+        },
+        {
+          name: 'خواندن با براکت',
+          code: "assert.equal(sol.readField({ a: 7, b: 9 }, 'b'), 9);\nassert.equal(sol.readField({ a: 7 }, 'a'), 7);",
+        },
+        {
+          name: 'ویژگی ناموجود',
+          code: "assert.equal(sol.readField({ a: 7 }, 'z'), undefined);",
+        },
+      ],
+      "export function makeBook(title: string, pages: number) {\n  return { title: title, pages: pages };\n}\n\nexport function readField(obj: Record<string, number>, key: string): number {\n  return obj[key];\n}\n",
+      [
+        'نام ویژگی اینجا در متغیر key است، پس نقطه جواب نمی‌دهد.',
+        'برای ویژگی ناموجود همان undefined برمی‌گردد و خطا نمی‌دهد.',
+      ],
+      ['makeBook دو ویژگی دارد', 'readField از براکت با متغیر استفاده می‌کند', 'ویژگی ناموجود undefined می‌دهد'],
+    ),
+    tsTask(
+      'b',
+      'دو تابع را export کن. describeProduct(product) رشته‌ی «NAME: PRICE» را برگرداند، مثلاً «کیبورد: 1200». hasKey(obj, key) فقط وقتی true بدهد که آن ویژگی در شیء باشد.',
+      "export function describeProduct(product: { name: string; price: number }): string {\n  return '';\n}\n\nexport function hasKey(obj: Record<string, number>, key: string): boolean {\n  return false;\n}\n",
+      [
+        {
+          name: 'توصیف محصول',
+          code: "assert.equal(sol.describeProduct({ name: 'کیبورد', price: 1200 }), 'کیبورد: 1200');\nassert.equal(sol.describeProduct({ name: 'ماوس', price: 0 }), 'ماوس: 0');",
+        },
+        {
+          name: 'وجود ویژگی',
+          code: "assert.equal(sol.hasKey({ a: 1 }, 'a'), true);\nassert.equal(sol.hasKey({ a: 1, b: 2 }, 'b'), true);",
+        },
+        {
+          name: 'ویژگی غایب و شیء خالی',
+          code: "assert.equal(sol.hasKey({ a: 1 }, 'b'), false);\nassert.equal(sol.hasKey({}, 'a'), false);",
+        },
+      ],
+      "export function describeProduct(product: { name: string; price: number }): string {\n  return `${product.name}: ${product.price}`;\n}\n\nexport function hasKey(obj: Record<string, number>, key: string): boolean {\n  return obj[key] !== undefined;\n}\n",
+      [
+        'برای توصیف، هر دو ویژگی را با نقطه بخوان و در رشته‌ی قالب‌دار بگذار.',
+        'برای وجود ویژگی، مقدار آن را با undefined مقایسه کن.',
+      ],
+      ['describeProduct هر دو ویژگی را با نقطه می‌خواند', 'hasKey برای ویژگی غایب false می‌دهد', 'شیء خالی همیشه false می‌دهد'],
+    ),
+    tsTask(
+      'c',
+      'دو تابع را export کن. addStock(product, stock) ویژگی stock را به شیء اضافه کند و همان شیء را برگرداند. sumValues(obj) جمع مقدارهای عددی شیء را با Object.keys برگرداند و برای شیء خالی صفر بدهد.',
+      'export function addStock(product: Record<string, number>, stock: number) {\n  return product;\n}\n\nexport function sumValues(obj: Record<string, number>): number {\n  return 0;\n}\n',
+      [
+        {
+          name: 'افزودن ویژگی',
+          code: "const product = { a: 1 };\nconst result = sol.addStock(product, 5);\nassert.equal(result.stock, 5);\nassert.equal(result.a, 1);\nassert.equal(Object.keys(result).length, 2);",
+        },
+        {
+          name: 'افزودن به شیء خالی',
+          code: 'const empty = sol.addStock({}, 0);\nassert.equal(empty.stock, 0);\nassert.equal(Object.keys(empty).length, 1);',
+        },
+        {
+          name: 'جمع مقدارها',
+          code: 'assert.equal(sol.sumValues({}), 0);\nassert.equal(sol.sumValues({ a: 5 }), 5);\nassert.equal(sol.sumValues({ a: 1, b: 2, c: 3 }), 6);',
+        },
+      ],
+      'export function addStock(product: Record<string, number>, stock: number) {\n  product.stock = stock;\n  return product;\n}\n\nexport function sumValues(obj: Record<string, number>): number {\n  let total = 0;\n  const keys = Object.keys(obj);\n  for (let i = 0; i < keys.length; i++) {\n    total = total + obj[keys[i]];\n  }\n  return total;\n}\n',
+      [
+        'افزودن ویژگی با یک انتساب ساده انجام می‌شود: product.stock = stock.',
+        'برای جمع، اول نام‌ها را با Object.keys بگیر و بعد هر مقدار را با براکت بخوان.',
+        'شیء خالی هیچ کلیدی ندارد، پس حلقه اجرا نمی‌شود و صفر می‌ماند.',
+      ],
+      ['addStock ویژگی را اضافه می‌کند', 'sumValues از Object.keys استفاده می‌کند', 'شیء خالی صفر می‌دهد'],
+    ),
+  ],
+  allowed_concepts: [...C7L2],
+};
+
+const problemSolvingLab: LessonLab = {
+  lesson_id: 'programming-foundations-c7-l3',
+  intro: 'این درس درباره‌ی ساختن کد تازه نیست؛ درباره‌ی پیدا کردن خطاست. اول یک کد خراب را درست می‌کنی، بعد ترتیب گام‌های دیباگ و خواندن پیام خطا را می‌نویسی.',
+  worked_example: {
+    title: 'مثال حل‌شده: از تست ردشده به خطا برس',
+    body: 'مسئله: تابعی تست را رد می‌کند و پیام خطایی هم نیست. حل: اول تست را بخوان و ورودی و خروجی انتظاری را بنویس. دوم همان را با ورودی کوچک‌تر بازتولید کن: میانگین یک فهرست خالی. سوم مقدارهای میانی را چاپ کن: جمع صفر است اما تقسیم بر صفر NaN می‌دهد. چهارم جایی که با انتظار فرق می‌کند را به یک شرط محدود کن: حالت خالی بررسی نشده. پنجم شرط را اضافه کن و تست را دوباره اجرا کن تا مطمئن شوی چیز دیگری نشکسته.',
+    code: {
+      language: 'typescript',
+      code: 'function average(numbers: number[]): number {\n  let total = 0;\n  for (let i = 0; i < numbers.length; i++) {\n    total = total + numbers[i];\n  }\n  return total / numbers.length;\n}\n\naverage([]); // NaN؛ تست انتظار 0 دارد',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع sumAll در فایل starter یک باگ منطقی دارد: تست‌ها رد می‌شوند و هیچ پیام خطایی نمی‌گیری. با تست‌های ردشده شروع کن و باگ را پیدا و درست کن. تابع باید جمع همه‌ی عضوها را بدهد، برای فهرست خالی صفر و برای فهرست تک‌عضوی همان عضو.',
+    'export function sumAll(numbers: number[]): number {\n  let total = 0;\n  for (let i = 0; i < numbers.length - 1; i++) {\n    total = total + numbers[i];\n  }\n  return total;\n}\n',
+    [
+      {
+        name: 'جمع فهرست سه‌عضوی',
+        code: 'assert.equal(sol.sumAll([1, 2, 3]), 6);',
+      },
+      {
+        name: 'عضو آخر هم در جمع می‌آید',
+        code: 'assert.equal(sol.sumAll([10, 20]), 30);\nassert.equal(sol.sumAll([4, 5, 6, 7]), 22);',
+      },
+      {
+        name: 'فهرست تک‌عضوی',
+        code: 'assert.equal(sol.sumAll([5]), 5);',
+      },
+      {
+        name: 'فهرست خالی',
+        code: 'assert.equal(sol.sumAll([]), 0);',
+      },
+    ],
+    'export function sumAll(numbers: number[]): number {\n  let total = 0;\n  for (let i = 0; i < numbers.length; i++) {\n    total = total + numbers[i];\n  }\n  return total;\n}\n',
+    [
+      'پیام خطایی نداری، پس خطا منطقی است؛ خروجی را با انتظار مقایسه کن.',
+      'یک فهرست دو عضوی مثل [1, 2] را دستی حساب کن و ببین کدام عضو در جمع نیامده.',
+      'شرط حلقه را نگاه کن: باید کوچک‌تر از length باشد، نه کوچک‌تر از length - 1.',
+    ],
+    ['باگ شرط حلقه پیدا شده', 'عضو آخر در جمع می‌آید', 'فهرست خالی صفر و فهرست تک‌عضوی همان عضو را می‌دهد'],
+  ),
+  variants: [
+    {
+      id: 'a',
+      kind: 'ordering',
+      prompt:
+        'کدی خروجی غلط می‌دهد و هیچ پیامی هم نیست. چهار کاری که در این حالت انجام می‌دهی را به ترتیب بنویس: مقدارهای میانی را چاپ کن (چاپ)، خروجی درست را دقیق بنویس (انتظار)، تغییر را اعمال کن و تست‌ها را دوباره اجرا کن (اصلاح)، با کوچک‌ترین ورودی خطا را بازتولید کن (بازتولید). واژه‌ها را با فاصله بنویس.',
+      tests: [],
+      order: ['انتظار', 'بازتولید', 'چاپ', 'اصلاح'],
+      criteria: ['ترتیب انتظار، سپس بازتولید، سپس چاپ، سپس اصلاح'],
+      solution: 'انتظار بازتولید چاپ اصلاح',
+      hints: ['تا انتظار را ننوشته باشی، نمی‌دانی کدام خروجی غلط است.', 'چاپ میانی بعد از داشتن یک ورودی کوچک معنا دارد.'],
+    },
+    {
+      id: 'b',
+      kind: 'short-answer',
+      prompt:
+        'پیام خطا این است: TypeError: Cannot read properties of undefined (reading «name») در خط ۱۲. از این پیام چه می‌فهمی و اولین کاری که می‌کنی چیست؟',
+      tests: [],
+      keywords: ['نوع', 'ویژگی', 'بررسی'],
+      criteria: ['نوع خطا را از خط اول می‌خواند', 'می‌گوید شیء undefined بوده', 'بررسی وجود شیء پیش از دسترسی را می‌گوید'],
+      solution:
+        'نوع خطا TypeError است و می‌گوید چیزی که undefined بوده ویژگی name از آن خواسته شده؛ اول خط ۱۲ را می‌بینم و بررسی می‌کنم شیء ورودی وجود دارد یا نه و پیش از دسترسی به ویژگی، خود شیء را چک می‌کنم.',
+      hints: ['خط اول پیام نوع خطا و ویژگی خواسته‌شده را می‌گوید.', 'کدام خط از پیام به کد خودت اشاره دارد؟'],
+    },
+    {
+      id: 'c',
+      kind: 'short-answer',
+      prompt: 'برنامه‌ات اجرا می‌شود و خروجی هم می‌دهد، اما جواب غلط است. این کدام دسته از خطاست و برای پیدا کردنش چه می‌کنی؟',
+      tests: [],
+      keywords: ['منطقی', 'چاپ', 'انتظار'],
+      criteria: ['دسته‌ی خطا را منطقی می‌داند', 'کوچک کردن ورودی یا چاپ میانی را می‌گوید'],
+      solution:
+        'خطای منطقی است، چون پیامی ندارد و فقط خروجی غلط است؛ ورودی را کوچک می‌کنم، مقدارهای میانی را چاپ می‌کنم و با انتظار مقایسه می‌کنم تا جایی که فرق می‌کند پیدا شود.',
+      hints: ['اگر پیام خطا نداری، دسته را از روی خروجی تشخیص بده.', 'مقدارها را در نقطه‌های میانی ببین.'],
+    },
+  ],
+  allowed_concepts: [...C7L3],
+};
+
 export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   webLab,
   mindsetLab,
@@ -1862,4 +2207,7 @@ export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   jsLab,
   typesLab,
   functionsLab,
+  arraysLab,
+  objectsLab,
+  problemSolvingLab,
 ];
