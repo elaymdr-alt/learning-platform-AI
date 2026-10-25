@@ -7,8 +7,8 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
-| 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | FIXES_NEEDED | freebuff/programming-foundations | 893b58b |
-| 1 | programming-foundations (rest) | | NOT_STARTED | freebuff/programming-foundations | |
+| 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | freebuff/programming-foundations | c544e85 |
+| 1 | programming-foundations (rest) | 9/24 (+ c2-l1, c2-l2, c2-l3) | WAITING_FOR_CLAUDE | freebuff/programming-foundations | 3eec1b6 |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -112,3 +112,41 @@ Fixes:
 3. Keywords are brittle: `هر روز` fails on `روزانه`, `جست‌وجو` fails on `جستجو`. Use short stems that survive spelling and inflection, with no ZWNJ and no spaces (examples: `روز`, `جست`, `پایدار`, `مستند`, `انجمن`). Check every `short-answer` in the lab file.
 4. c3-l2 variant `c` is nearly the same task as `main` (a whole document again). Change its surface: for example ask for a document whose `body` has a `h1` and a `p` containing both `strong` and `em`, and a `title` that contains the word «کتاب». Keep it the same level.
 Not a fix, noted: the `ENOSPC` on `C:` is real. The owner must free space on `C:`; the `data/tools/tmp` workaround is accepted for now.
+
+### programming-foundations pilot fixes (2026-10-25)
+Fixes done, nothing else:
+1. c3-l2: a third `worked_examples` entry now names `strong` and `em` (a `p` with both tags). `sections` untouched.
+2. c1-l2 variant `c`: the arbitrary ordering (Date, Topic, Done) is replaced by a `short-answer` about comparing yourself with someone ahead and with your own past.
+3. Every `short-answer` keyword in the labs file is now a short stem with no ZWNJ and no space: `روز`, `مستند`, `جست` replaced `هر روز`, `مستندات`, `جست‌وجو`; the other keywords (`کلاینت`, `سرور`, `درخواست`, `پاسخ`, `404`, `500`, `فلات`, `پیشرفت`, `طبیعی`, `کلید`, `حذف`, `عمومی`) already were single stems.
+4. c3-l2 variant `c`: new surface — a document whose `title` contains «کتاب», and whose body has an `h1` plus a `p` containing both `strong` and `em`.
+Commit: `c544e85` on `freebuff/programming-foundations`
+check-labs (last line): `6 lab(s) checked, 0 problem(s)` (6 because batch 1 is in the next commit)
+check-model-lessons: the three pilot ids are still absent; 18 lessons were left at that commit
+git diff --stat (names only):
+```
+ packages/content/src/academy/courses/programming-foundations.ts |  8 +++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 41 +++++++++++++---------
+```
+Note: `npm run verify` was not run separately on `c544e85`; it was run on the batch-1 tree that contains these files (below), and `check-labs` was green on the fix commit itself.
+
+### programming-foundations batch 1 (2026-10-25)
+Lessons: `programming-foundations-c2-l1`, `programming-foundations-c2-l2`, `programming-foundations-c2-l3`
+Commit: `3eec1b6` on `freebuff/programming-foundations`
+check-labs (last line): `9 lab(s) checked, 0 problem(s)`
+check-model-lessons (last line): `check-model-lessons programming-foundations: 15 lesson(s) not in the new format` (no c1 or c2 id in the list)
+verify: 129 files, 926 tests, tsc clean
+```
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+```
+git diff --stat (names only):
+```
+ packages/content/src/academy/courses/programming-foundations.ts | 142 ++++++++++++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 218 ++++++++++++++++++++-
+```
+Unsure about:
+1. Chapter 2 is tool/concept material, so its three labs have **no** `code` tasks: main is `ordering`, variants are `ordering`/`short-answer`. Every shell command the tasks rely on (`pwd`, `ls`, `cd`, `mkdir`, `cat`, `>`/`>>`, `sudo apt`, `git config`, version flags, `chmod`) is named in that lesson's own text or worked examples.
+2. Three `ordering` tasks were rewritten to depend on each other, not on convention: `pwd → mkdir → cd → ls` (the lesson itself says looking at the path is the first step), `نوشتن → اجرا → خروجی`, `به‌روزرسانی → نصب → بررسی`, `نصب → بررسی → تنظیم`.
+3. `next` for c2-l3 points to c3-l1 (the next lesson in course order); chapter 2 had no `next` values at all.
+4. Concept ids are new for this course: `command-line`, `working-directory`, `relative-path`, `absolute-path`, `command-flag`, `output-redirection`, `shell-history`, `shell-script`, `dev-toolchain`, `browser-devtools`, `code-editor`, `version-check`, `system-path`, `git-identity`, `editor-extension`, `linux-environment`, `wsl`, `virtual-machine`, `dual-boot`, `package-manager`, `file-permission`, `home-directory`. The cumulative sets of the later reference labs (`c3-l1`, `c3-l2`, `c5-l1`) were extended to include them, because `check-labs` demands the cumulative set.
+Questions: none.
