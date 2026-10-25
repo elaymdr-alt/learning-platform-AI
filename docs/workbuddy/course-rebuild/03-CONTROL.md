@@ -339,3 +339,7 @@ Unsure about:
 4. `min-width` is taught only in the third c5-l3 worked example, and one task (variant `b`) needs it. If you want it in the lesson `sections` too, that is a section edit and needs your decision.
 5. `page-layout` (c5-l3) is the only new concept not exercised by a task by name: the three tasks build a layout, but no assertion looks for the id itself.
 Questions: none.
+
+#### Review of batch 4 (c5-l3, c6-l2, c6-l3) (2026-10-26, Claude)
+Gates re-run by Claude: check-labs `18 lab(s) checked, 0 problem(s)`; check-model-lessons 6 left (only c7 and c8); verify green (129 files, 926 tests). Scope correct. The JavaScript labs are good: boundary tests (5/6, 64/65, 7/8/11/12), `typeof null`, zero versus truthiness, default parameters, zero divisor; the flex labs check grow/shrink/basis through the shared reader. `C6L1` re-based correctly. Good finding on the leftover vitest runner directory.
+Verdict: APPROVED
