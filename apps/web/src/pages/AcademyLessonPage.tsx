@@ -12,7 +12,7 @@ import { useRecordedAudio, useUploadNarration } from '../lib/recorded-audio.js';
 import { Spinner } from '../components/Spinner.js';
 import { VideoHelp } from '../components/VideoHelp.js';
 import { useI18n } from '../lib/i18n/index.js';
-import { useAcademyLessonQuery, useCompleteLessonMutation, useLessonQuizMutation } from '../lib/queries.js';
+import { useAcademyLessonQuery, useCompleteLessonMutation, useLabQuery, useLessonQuizMutation } from '../lib/queries.js';
 import { lessonSpeechChunks, useSpeech } from '../lib/speech.js';
 import { useOpenTeacher, useTeacherDetail } from '../lib/teacher.js';
 
@@ -102,6 +102,7 @@ export function AcademyLessonPage(): React.JSX.Element {
   const deviceVoice = useSpeech(speechChunks);
   // A lesson with generated narration (ADR-0015) plays it; any other lesson falls back to the device voice.
   const recorded = useRecordedAudio(id);
+  const labQuery = useLabQuery(id);
   const speech = recorded ?? deviceVoice;
   // The owner's own recording (made in Google AI Studio from the copied text) replaces the narration of this lesson.
   const uploadNarration = useUploadNarration(id, speechChunks);
@@ -242,6 +243,12 @@ export function AcademyLessonPage(): React.JSX.Element {
           </a>
         ))}
       </section>
+
+      {labQuery.data === undefined ? null : (
+        <Link to={`/app/practice/lesson/${encodeURIComponent(lesson.id)}`} className={buttonClasses('primary')}>
+          {t('lab.link')}
+        </Link>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         {lesson.prev === null ? <span /> : (

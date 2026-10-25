@@ -1314,3 +1314,67 @@ export function useMemoryReviewMutation() {
     // move on to the next card.
   });
 }
+
+export interface LabVerdict {
+  readonly understood: boolean;
+  readonly score: number;
+  readonly strengths: readonly string[];
+  readonly gaps: readonly string[];
+  readonly feedback: string;
+  readonly hint: string;
+  readonly source: 'model' | 'deterministic';
+  readonly notice: string | null;
+}
+
+export interface LabView {
+  readonly lesson_id: string;
+  readonly status: 'active' | 'done' | 'review_lesson';
+  readonly intro: string;
+  readonly worked_example: { readonly title: string; readonly body: string; readonly code?: { readonly language: string; readonly code: string } };
+  readonly task: {
+    readonly id: string;
+    readonly kind: 'code' | 'ordering' | 'short-answer';
+    readonly prompt: string;
+    readonly language: string | null;
+    readonly starter: string | null;
+    readonly items: readonly string[] | null;
+    readonly hints: readonly string[];
+  };
+  readonly attempt: number;
+  readonly max_attempts: number;
+  readonly failed_tasks: number;
+  readonly last_verdict: LabVerdict | null;
+  readonly solution: string | null;
+  readonly review_hint: string | null;
+}
+
+const labPath = (lessonId: string, tail = ''): string => `/v1/learners/${currentLearnerId()}/labs/${encodeURIComponent(lessonId)}${tail}`;
+
+/** The lab of one lesson; a lesson without a lab answers 404, which the page shows as "no lab yet". */
+export function useLabQuery(lessonId: string | undefined) {
+  return useQuery({
+    queryKey: ['lab', lessonId],
+    queryFn: () => apiFetch<LabView>(labPath(lessonId ?? '')),
+    enabled: currentLearnerId() !== undefined && lessonId !== undefined,
+    retry: false,
+  });
+}
+
+function useLabMutation<T>(lessonId: string, tail: string, body: (input: T) => unknown) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: T) => apiFetch<LabView>(labPath(lessonId, tail), { method: 'POST', body: JSON.stringify(body(input)) }),
+    onSuccess: (view) => {
+      queryClient.setQueryData(['lab', lessonId], view);
+      void queryClient.invalidateQueries({ queryKey: ['learner-state', currentLearnerId()] });
+    },
+  });
+}
+
+export function useSubmitLabMutation(lessonId: string) {
+  return useLabMutation<string>(lessonId, '/submit', (answer) => ({ answer }));
+}
+
+export function useRestartLabMutation(lessonId: string) {
+  return useLabMutation<void>(lessonId, '/restart', () => ({}));
+}
