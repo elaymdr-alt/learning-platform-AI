@@ -50,7 +50,22 @@ const C4L1 = [
   'style-attachment',
 ];
 const C4L2 = [...C4L1, 'css-cascade', 'specificity', 'selector-weight', 'inheritance', 'important-flag', 'reset-value'];
-const C6L1 = [...C4L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
+const C4L3 = [
+  ...C4L2,
+  'box-model',
+  'padding',
+  'border',
+  'margin',
+  'box-sizing',
+  'content-box',
+  'margin-collapse',
+  'block-and-inline',
+  'overflow',
+];
+const C5L1 = [...C4L3, 'flex-container', 'flex-item', 'main-axis', 'cross-axis', 'flex-direction', 'flex-wrap', 'visual-order'];
+const C5L2 = [...C5L1, 'justify-content', 'align-items', 'align-content', 'flex-gap', 'space-between', 'centering'];
+// C6L1 must be re-based on C5L3 when c5-l3 gets its lab (c5-l3 has no concepts yet).
+const C6L1 = [...C5L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
 
 const htmlTask = (
   id: string,
@@ -98,10 +113,30 @@ const weight = (sel) => {
 };
 const cmpWeight = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 const colorValues = rules.flatMap((r) => r.decls.filter((d) => d.prop === 'color').map((d) => d.value));
+/** Border of a rule: the shorthand and the three longhands are both accepted. */
+const borderFor = (sel) => {
+  const shorthand = valueFor(sel, 'border');
+  const parts = shorthand === null ? [] : shorthand.split(/\s+/).filter(Boolean);
+  const width = valueFor(sel, 'border-width') ?? parts.find((t) => /^[0-9.]+(px|rem|em|%)?$/.test(t)) ?? null;
+  const style = valueFor(sel, 'border-style') ?? parts.find((t) => /^(solid|dashed|dotted|double|none)$/.test(t)) ?? null;
+  const color = valueFor(sel, 'border-color') ?? parts.find((t) => t !== width && t !== style) ?? null;
+  return { width, style, color };
+};
 `;
 
 /** A CSS lab test: shared reader first, then the assertions of this one test. */
 const cssCheck = (name: string, body: string): LabTask['tests'][number] => ({ name, code: CSS_READER + body });
+
+/** Shared reader for HTML tests that count the children of a container: the container's class marks the start. */
+const HTML_CHILDREN = String.raw`
+const after = (cls) => {
+  const at = sol.html.indexOf('class="' + cls + '"');
+  return at === -1 ? '' : sol.html.slice(at);
+};
+`;
+
+/** An HTML lab test that needs the children reader. */
+const htmlCheck = (name: string, body: string): LabTask['tests'][number] => ({ name, code: HTML_CHILDREN + body });
 
 const webLab: LessonLab = {
   lesson_id: 'programming-foundations-c1-l1',
@@ -970,6 +1005,435 @@ assert.ok(!/!important/i.test(style), 'پرچم اهمیت مجاز نیست');`
   allowed_concepts: [...C4L2],
 };
 
+const boxLab: LessonLab = {
+  lesson_id: 'programming-foundations-c4-l3',
+  intro: 'مدل جعبه چهار لایه دارد و اندازه‌ی نهایی از جمع آن‌ها می‌آید. اینجا با margin، border، padding و box-sizing همان اندازه را می‌سازی و آزمون‌ها مقدار هر ویژگی را در بلوک style می‌خوانند.',
+  worked_example: {
+    title: 'مثال حل‌شده: فاصله داخل کادر یا بیرون آن؟',
+    body: 'مسئله: دو کادر داری؛ در یکی می‌خواهی رنگ پس‌زمینه تا داخل کادر ادامه داشته باشد و در دیگری فقط فاصله‌ی بیرونی می‌خواهی. حل: اول مشخص کن فاصله داخل کادر است یا بیرون آن. فاصله‌ی داخلی (padding) داخل کادر است و بخشی از پس‌زمینه را می‌گیرد، پس برای فاصله‌ی داخلی از padding استفاده کن. حاشیه (margin) بیرون کادر و همیشه شفاف است، پس فاصله‌ی بین دو کادر را با margin-bottom بده. دوم اندازه را قابل پیش‌بینی کن: با box-sizing: border-box عرض اعلام‌شده شامل padding و border می‌شود.',
+    code: {
+      language: 'html',
+      code: '<style>\n  .inside { padding: 16px; }\n  .outside { margin-bottom: 24px; }\n</style>\n<p class="inside">فاصله داخل کادر است.</p>\n<p class="outside">فاصله بیرون کادر است.</p>',
+    },
+  },
+  main: htmlTask(
+    'main',
+    'یک کارت بساز: عنصری با کلاس card که داخلش یک پاراگراف است. در بلوک style قاعده‌ی .card را طوری بنویس که عرض 300px، فاصله‌ی داخلی 16px، کادری 2px خطدار به رنگ #ccc، حاشیه‌ی 24px و box-sizing برابر border-box باشد.',
+    [
+      { name: 'بلوک style در سند', code: String.raw`assert.match(sol.html, /<style[^>]*>[\s\S]+?<\/style>/, 'بلوک style پیدا نشد');` },
+      cssCheck(
+        'عرض کارت',
+        String.raw`assert.ok(ruleFor('.card') !== null, 'قاعده‌ای با انتخابگر .card پیدا نشد');
+assert.equal(valueFor('.card', 'width'), '300px', 'عرض باید 300px باشد');`,
+      ),
+      cssCheck(
+        'فاصله‌ی داخلی',
+        String.raw`assert.equal(valueFor('.card', 'padding'), '16px', 'فاصله‌ی داخلی باید 16px باشد');`,
+      ),
+      cssCheck(
+        'کادر با ضخامت، سبک و رنگ',
+        String.raw`const b = borderFor('.card');
+assert.equal(b.width, '2px', 'ضخامت کادر باید 2px باشد');
+assert.equal(b.style, 'solid', 'سبک کادر باید solid باشد وگرنه کادر دیده نمی‌شود');
+assert.equal(b.color, '#ccc', 'رنگ کادر باید #ccc باشد');`,
+      ),
+      cssCheck(
+        'حاشیه‌ی بیرونی',
+        String.raw`assert.equal(valueFor('.card', 'margin'), '24px', 'حاشیه باید 24px باشد');`,
+      ),
+      cssCheck(
+        'مدل جعبه‌ی کادری',
+        String.raw`assert.equal(valueFor('.card', 'box-sizing'), 'border-box', 'box-sizing باید border-box باشد');`,
+      ),
+      {
+        name: 'کارت با پاراگراف داخلش',
+        code: String.raw`assert.match(sol.html, /class="card"/, 'عنصری با کلاس card پیدا نشد');
+const card = sol.html.match(/<([a-z]+)[^>]*class="card"[^>]*>([\s\S]*?)<\/\1>/);
+assert.ok(card !== null, 'تگ کارت بسته نشده است');
+assert.match(card[2], /<p[^>]*>[^<]+<\/p>/, 'کارت باید یک پاراگراف داشته باشد');`,
+      },
+    ],
+    '<!DOCTYPE html>\n<html lang="fa" dir="rtl">\n<head>\n  <meta charset="UTF-8">\n  <title>کارت</title>\n  <style>\n    .card {\n      width: 300px;\n      padding: 16px;\n      border: 2px solid #ccc;\n      margin: 24px;\n      box-sizing: border-box;\n    }\n  </style>\n</head>\n<body>\n  <div class="card">\n    <p>متن کارت</p>\n  </div>\n</body>\n</html>\n',
+    [
+      'همه‌ی ویژگی‌ها را در یک قاعده‌ی .card بنویس.',
+      'کادر بدون سبک دیده نمی‌شود؛ هر سه مقدار ضخامت، سبک و رنگ لازم است.',
+      'برای اینکه عرض 300px همان عرض کل باشد، box-sizing را border-box کن.',
+    ],
+    ['قاعده‌ی .card با عرض 300px', 'padding برابر 16px و margin برابر 24px', 'کادر 2px با سبک solid و رنگ #ccc', 'box-sizing برابر border-box'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'دو کادر بنویس: یکی با کلاس panel که فقط فاصله‌ی داخلی 12px دارد و یکی با کلاس note که فقط حاشیه‌ی بیرونی 20px دارد. روی هیچ‌کدام ویژگی دیگری از مدل جعبه ننویس و برای هر دو box-sizing برابر border-box باشد.',
+      [
+        cssCheck(
+          'فاصله‌ی داخلی panel',
+          String.raw`assert.equal(valueFor('.panel', 'padding'), '12px', 'panel باید padding برابر 12px داشته باشد');
+const m = valueFor('.panel', 'margin');
+assert.ok(m === null || /^0(px)?$/.test(m), 'panel باید بدون حاشیه باشد؛ فاصله‌ی داخلی جای حاشیه نیست');`,
+        ),
+        cssCheck(
+          'حاشیه‌ی بیرونی note',
+          String.raw`assert.equal(valueFor('.note', 'margin'), '20px', 'note باید margin برابر 20px داشته باشد');
+const p = valueFor('.note', 'padding');
+assert.ok(p === null || /^0(px)?$/.test(p), 'note باید بدون فاصله‌ی داخلی باشد؛ حاشیه جای فاصله‌ی داخلی نیست');`,
+        ),
+        cssCheck(
+          'مدل جعبه‌ی کادری روی هر دو',
+          String.raw`assert.equal(valueFor('.panel', 'box-sizing'), 'border-box', 'box-sizing در panel باید border-box باشد');
+assert.equal(valueFor('.note', 'box-sizing'), 'border-box', 'box-sizing در note باید border-box باشد');`,
+        ),
+        {
+          name: 'هر دو کادر در سند',
+          code: String.raw`assert.match(sol.html, /class="panel"/, 'عنصری با کلاس panel پیدا نشد');
+assert.match(sol.html, /class="note"/, 'عنصری با کلاس note پیدا نشد');`,
+        },
+      ],
+      '<style>\n  .panel {\n    padding: 12px;\n    box-sizing: border-box;\n  }\n\n  .note {\n    margin: 20px;\n    box-sizing: border-box;\n  }\n</style>\n<div class="panel">فاصله‌ی داخلی</div>\n<p class="note">حاشیه‌ی بیرونی</p>\n',
+      [
+        'فاصله‌ی داخلی داخل کادر است و حاشیه بیرون آن.',
+        'هیچ ویژگی‌ای را بین دو قاعده جابه‌جا نکن؛ هر کادر فقط ویژگی خودش را دارد.',
+        'box-sizing را در هر دو قاعده جدا بنویس.',
+      ],
+      ['panel با padding برابر 12px و بدون margin', 'note با margin برابر 20px و بدون padding', 'box-sizing برابر border-box روی هر دو'],
+    ),
+    htmlTask(
+      'b',
+      'دو عنصر با کلاس‌های content و tight بنویس. هر دو عرض 300px، فاصله‌ی داخلی 20px و کادر 5px خطدار به رنگ #999 دارند؛ روی content مدل content-box و روی tight مدل border-box باشد.',
+      [
+        cssCheck(
+          'مدل جعبه در content',
+          String.raw`assert.equal(valueFor('.content', 'box-sizing'), 'content-box', 'box-sizing در content باید content-box باشد');`,
+        ),
+        cssCheck(
+          'مدل جعبه در tight',
+          String.raw`assert.equal(valueFor('.tight', 'box-sizing'), 'border-box', 'box-sizing در tight باید border-box باشد');`,
+        ),
+        cssCheck(
+          'اندازه و کادر یکسان',
+          String.raw`assert.equal(valueFor('.content', 'width'), '300px', 'عرض content باید 300px باشد');
+assert.equal(valueFor('.tight', 'width'), '300px', 'عرض tight باید 300px باشد');
+assert.equal(valueFor('.content', 'padding'), '20px', 'padding در content باید 20px باشد');
+assert.equal(valueFor('.tight', 'padding'), '20px', 'padding در tight باید 20px باشد');
+const b = borderFor('.content');
+assert.equal(b.width, '5px', 'ضخامت کادر باید 5px باشد');
+assert.equal(b.style, 'solid', 'سبک کادر باید solid باشد');
+assert.equal(b.color, '#999', 'رنگ کادر باید #999 باشد');`,
+        ),
+        {
+          name: 'هر دو عنصر در سند',
+          code: String.raw`assert.match(sol.html, /class="content"/, 'عنصری با کلاس content پیدا نشد');
+assert.match(sol.html, /class="tight"/, 'عنصری با کلاس tight پیدا نشد');`,
+        },
+      ],
+      '<style>\n  .content {\n    width: 300px;\n    padding: 20px;\n    border: 5px solid #999;\n    box-sizing: content-box;\n  }\n\n  .tight {\n    width: 300px;\n    padding: 20px;\n    border: 5px solid #999;\n    box-sizing: border-box;\n  }\n</style>\n<div class="content">عرض کل بیشتر از ۳۰۰</div>\n<div class="tight">عرض کل ۳۰۰</div>\n',
+      [
+        'یکی از دو مدل باید صریحاً content-box باشد؛ پیش‌فرض را ننویس و به آن تکیه نکن.',
+        'هر دو عنصر اندازه و کادر یکسان دارند و فقط مدل جعبه فرق می‌کند.',
+        'box-sizing را در قاعده‌ی هر کلاس جدا بنویس.',
+      ],
+      ['content با box-sizing برابر content-box', 'tight با box-sizing برابر border-box', 'عرض 300px و padding 20px و کادر 5px در هر دو'],
+    ),
+    htmlTask(
+      'c',
+      'دو پاراگراف پشت سر هم با کلاس para بنویس و فاصله‌ی بینشان را با margin-bottom برابر 20px بده. این فاصله باید بیرون جعبه باشد، پس padding نگذار، و فقط یک طرف را تعیین کن چون حاشیه‌های عمودی مجاور با هم جمع نمی‌شوند.',
+      [
+        cssCheck(
+          'حاشیه‌ی پایین پاراگراف',
+          String.raw`assert.equal(valueFor('.para', 'margin-bottom'), '20px', 'margin-bottom باید 20px باشد');
+const t = valueFor('.para', 'margin-top');
+assert.ok(t === null || /^0(px)?$/.test(t), 'فاصله را فقط از یک طرف بده؛ حاشیه‌های عمودی جمع نمی‌شوند');`,
+        ),
+        cssCheck(
+          'بدون فاصله‌ی داخلی',
+          String.raw`const p = valueFor('.para', 'padding');
+assert.ok(p === null || /^0(px)?$/.test(p), 'فاصله‌ی بیرون جعبه با padding ساخته نمی‌شود');`,
+        ),
+        {
+          name: 'دو پاراگراف با کلاس para',
+          code: String.raw`assert.ok((sol.html.match(/<p[^>]*class="para"[^>]*>/g) ?? []).length >= 2, 'دست‌کم دو پاراگراف با کلاس para لازم است');`,
+        },
+      ],
+      '<style>\n  .para {\n    margin-bottom: 20px;\n  }\n</style>\n<p class="para">پاراگراف اول</p>\n<p class="para">پاراگراف دوم</p>\n',
+      [
+        'این فاصله بیرون جعبه است، پس ابزارش حاشیه است نه فاصله‌ی داخلی.',
+        'حاشیه‌ی عمودی دو عنصر مجاور با هم جمع نمی‌شوند؛ نوشتن هر دو طرف فاصله‌ی بیشتری نمی‌سازد.',
+        'ویژگی را در قاعده‌ی .para و با نام کامل margin-bottom بنویس.',
+      ],
+      ['margin-bottom برابر 20px روی .para', 'بدون padding و بدون margin-top', 'دست‌کم دو پاراگراف با کلاس para'],
+    ),
+  ],
+  allowed_concepts: [...C4L3],
+};
+
+const flexAxesLab: LessonLab = {
+  lesson_id: 'programming-foundations-c5-l1',
+  intro: 'در چیدمان انعطاف ویژگی‌های چیدمان روی ظرف نوشته می‌شوند و جهت، محور اصلی را تعیین می‌کند. اینجا ظرف و فرزند را می‌سازی و آزمون‌ها بررسی می‌کنند که هر ویژگی روی ظرف نشسته باشد.',
+  worked_example: {
+    title: 'مثال حل‌شده: صفحه‌ی دو سطحی',
+    body: 'مسئله: صفحه‌ای می‌خواهی که سرتیتر و بدنه زیر هم بیایند و داخل بدنه سه کارت کنار هم. حل: اول ظرف بیرونی را پیدا کن و آن را ستونی کن: display: flex و flex-direction: column. دوم بدنه که خودش فرزند ظرف بیرونی است، دوباره ظرف کن و این بار ردیفی: display: flex و flex-direction: row. سوم یادت باشد هر ظرف محورهای خودش را دارد؛ ستونی بودن صفحه به ردیفی بودن بدنه کاری ندارد. برای همین ویژگی هر ظرف را فقط در قاعده‌ی خودش بنویس.',
+    code: {
+      language: 'css',
+      code: '.page {\n  display: flex;\n  flex-direction: column;\n}\n\n.page-body {\n  display: flex;\n  flex-direction: row;\n}',
+    },
+  },
+  main: htmlTask(
+    'main',
+    'یک منو با کلاس menu و سه لینک با کلاس item بساز. در بلوک style فقط ظرف را ظرف انعطاف کن و جهت را ستونی کن؛ روی قاعده‌ی .item هیچ ویژگی چیدمانی ننویس.',
+    [
+      htmlCheck(
+        'منو با سه فرزند',
+        String.raw`assert.match(sol.html, /class="menu"/, 'عنصری با کلاس menu پیدا نشد');
+assert.ok((after('menu').match(/class="item"/g) ?? []).length >= 3, 'منو باید دست‌کم سه فرزند با کلاس item داشته باشد');`,
+      ),
+      cssCheck(
+        'ظرف انعطاف',
+        String.raw`assert.ok(ruleFor('.menu') !== null, 'قاعده‌ای با انتخابگر .menu پیدا نشد');
+assert.equal(valueFor('.menu', 'display'), 'flex', 'display باید flex باشد و روی ظرف نوشته شود');`,
+      ),
+      cssCheck(
+        'جهت ستونی',
+        String.raw`assert.equal(valueFor('.menu', 'flex-direction'), 'column', 'flex-direction باید column باشد');`,
+      ),
+      cssCheck(
+        'بدون ویژگی چیدمان روی فرزند',
+        String.raw`assert.notEqual(valueFor('.item', 'display'), 'flex', 'ویژگی چیدمان باید روی ظرف باشد، نه فرزند');
+assert.equal(valueFor('.item', 'flex-direction'), null, 'flex-direction روی فرزند اثری ندارد');`,
+      ),
+    ],
+    '<style>\n  .menu {\n    display: flex;\n    flex-direction: column;\n  }\n</style>\n<nav class="menu">\n  <a class="item" href="/">خانه</a>\n  <a class="item" href="/courses">دوره‌ها</a>\n  <a class="item" href="/about">درباره</a>\n</nav>\n',
+    [
+      'ظرف همان والدی است که لینک‌ها فرزند مستقیم آن‌اند.',
+      'display: flex را روی قاعده‌ی .menu بگذار، نه .item.',
+      'با flex-direction: column محور اصلی عمودی می‌شود و لینک‌ها از بالا به پایین می‌آیند.',
+    ],
+    ['منو با دست‌کم سه فرزند item', 'display برابر flex روی .menu', 'flex-direction برابر column', 'هیچ ویژگی چیدمانی روی .item'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'یک گالری با کلاس gallery و چهار تصویر با کلاس photo بساز. ظرف را انعطاف کن و جهت را صریحاً ردیفی بگذار (flex-direction: row) تا به مقدار پیش‌فرض تکیه نکنی.',
+      [
+        cssCheck(
+          'ظرف گالری',
+          String.raw`assert.equal(valueFor('.gallery', 'display'), 'flex', 'display باید flex باشد');`,
+        ),
+        cssCheck(
+          'جهت ردیفی صریح',
+          String.raw`assert.equal(valueFor('.gallery', 'flex-direction'), 'row', 'flex-direction باید صریحاً row باشد');`,
+        ),
+        htmlCheck(
+          'چهار تصویر در گالری',
+          String.raw`assert.match(sol.html, /class="gallery"/, 'عنصری با کلاس gallery پیدا نشد');
+assert.ok((after('gallery').match(/class="photo"/g) ?? []).length >= 4, 'گالری باید دست‌کم چهار فرزند با کلاس photo داشته باشد');`,
+        ),
+      ],
+      '<style>\n  .gallery {\n    display: flex;\n    flex-direction: row;\n  }\n</style>\n<div class="gallery">\n  <img class="photo" src="a.png" alt="">\n  <img class="photo" src="b.png" alt="">\n  <img class="photo" src="c.png" alt="">\n  <img class="photo" src="d.png" alt="">\n</div>\n',
+      [
+        'جهت ردیفی یعنی محور اصلی افقی و فرزندان کنار هم.',
+        'هر دو ویژگی را روی قاعده‌ی .gallery بنویس.',
+        'مقدار row را بنویس حتی اگر پیش‌فرض باشد.',
+      ],
+      ['display برابر flex روی .gallery', 'flex-direction برابر row', 'دست‌کم چهار فرزند با کلاس photo'],
+    ),
+    htmlTask(
+      'b',
+      'سه مرحله با کلاس step در ظرفی با کلاس steps بنویس که در HTML به ترتیب «اول»، «دوم» و «سوم» باشند اما بصری از آخر به اول دیده شوند. برای این کار از flex-direction: row-reverse استفاده کن و ترتیب HTML را عوض نکن.',
+      [
+        cssCheck(
+          'ظرف با جهت معکوس',
+          String.raw`assert.equal(valueFor('.steps', 'display'), 'flex', 'display باید flex باشد');
+assert.equal(valueFor('.steps', 'flex-direction'), 'row-reverse', 'flex-direction باید row-reverse باشد');`,
+        ),
+        htmlCheck(
+          'ترتیب ساختار دست‌نخورده',
+          String.raw`assert.match(sol.html, /class="steps"/, 'عنصری با کلاس steps پیدا نشد');
+const steps = after('steps');
+assert.ok((steps.match(/class="step"/g) ?? []).length >= 3, 'ظرف باید دست‌کم سه فرزند با کلاس step داشته باشد');
+const first = steps.indexOf('اول');
+const second = steps.indexOf('دوم');
+const third = steps.indexOf('سوم');
+assert.ok(first !== -1 && second !== -1 && third !== -1, 'متن سه مرحله باید اول، دوم و سوم باشد');
+assert.ok(first < second && second < third, 'ترتیب HTML باید همان اول، دوم، سوم بماند؛ معکوس کردن کار CSS است');`,
+        ),
+      ],
+      '<style>\n  .steps {\n    display: flex;\n    flex-direction: row-reverse;\n  }\n</style>\n<ol class="steps">\n  <li class="step">اول</li>\n  <li class="step">دوم</li>\n  <li class="step">سوم</li>\n</ol>\n',
+      [
+        'معکوس کردن ترتیب نمایش کار ظرف است، نه جابه‌جا کردن عنصرها در HTML.',
+        'مقدار row-reverse همان محور ردیفی را برعکس می‌کند.',
+        'ترتیب متن‌ها در HTML باید همان اول، دوم، سوم بماند.',
+      ],
+      ['display برابر flex روی .steps', 'flex-direction برابر row-reverse', 'ترتیب HTML همان اول، دوم، سوم'],
+    ),
+    htmlTask(
+      'c',
+      'چهار کارت با کلاس card در ظرفی با کلاس grid بساز که وقتی جا کم شد به خط بعد بروند: ظرف را انعطاف کن، جهت را ردیفی بگذار و شکستن خط را با flex-wrap: wrap فعال کن.',
+      [
+        cssCheck(
+          'ظرف ردیفی با شکستن خط',
+          String.raw`assert.equal(valueFor('.grid', 'display'), 'flex', 'display باید flex باشد');
+assert.equal(valueFor('.grid', 'flex-direction'), 'row', 'flex-direction باید row باشد');
+assert.equal(valueFor('.grid', 'flex-wrap'), 'wrap', 'flex-wrap باید wrap باشد وگرنه کارت‌ها از ظرف بیرون می‌زنند');`,
+        ),
+        htmlCheck(
+          'چهار کارت در ظرف',
+          String.raw`assert.match(sol.html, /class="grid"/, 'عنصری با کلاس grid پیدا نشد');
+assert.ok((after('grid').match(/class="card"/g) ?? []).length >= 4, 'ظرف باید دست‌کم چهار فرزند با کلاس card داشته باشد');`,
+        ),
+      ],
+      '<style>\n  .grid {\n    display: flex;\n    flex-direction: row;\n    flex-wrap: wrap;\n  }\n</style>\n<div class="grid">\n  <div class="card">یک</div>\n  <div class="card">دو</div>\n  <div class="card">سه</div>\n  <div class="card">چهار</div>\n</div>\n',
+      [
+        'بدون شکستن خط، همه‌ی فرزندان در یک خط می‌مانند.',
+        'هر سه ویژگی روی قاعده‌ی .grid نوشته می‌شوند.',
+        'نام ویژگی شکستن خط flex-wrap است و مقدارش wrap.',
+      ],
+      ['display برابر flex روی .grid', 'flex-direction برابر row', 'flex-wrap برابر wrap', 'دست‌کم چهار فرزند با کلاس card'],
+    ),
+  ],
+  allowed_concepts: [...C5L1],
+};
+
+const flexAlignLab: LessonLab = {
+  lesson_id: 'programming-foundations-c5-l2',
+  intro: 'تراز در دو محور و فاصله‌ی یکنواخت، بیشتر چیدمان‌های روزمره را می‌سازد. اینجا فضای خالی محور اصلی را تقسیم می‌کنی، آیتم‌ها را در محور متقاطع می‌نشانی و فاصله را با gap می‌دهی.',
+  worked_example: {
+    title: 'مثال حل‌شده: کارت‌های ناهماندازه، هم‌ارتفاع',
+    body: 'مسئله: سه کارت با متن کوتاه و بلند در یک ردیف داری و ارتفاعشان با هم فرق می‌کند. حل: اول ببین مقدار align-items چیست؛ مقدار پیش‌فرض stretch است و کارت‌ها را به ارتفاع ظرف می‌کشد. دوم اگر جایی align-items: flex-start گذاشته باشی، همان را بردار تا کارت‌ها دوباره کشیده شوند. سوم اگر باز هم هم‌ارتفاع نشدند، ظرف باید ارتفاع داشته باشد یا کارت‌ها در یک خط باشند؛ در چیدمان چندخطی خطوط را align-content توزیع می‌کند و آیتم‌های هر خط را align-items.',
+    code: {
+      language: 'css',
+      code: '.row {\n  display: flex;\n  align-items: stretch; /* پیش‌فرض: کارت‌ها هم‌ارتفاع */\n}',
+    },
+  },
+  main: htmlTask(
+    'main',
+    'نوار بالای صفحه را بساز: ظرفی با کلاس navbar و دو فرزند با کلاس‌های logo و menu. در قاعده‌ی .navbar ظرف را انعطاف کن، فضای خالی محور اصلی را بین دو سر تقسیم کن (justify-content: space-between)، آیتم‌ها را در محور متقاطع وسط بگذار (align-items: center) و ارتفاع را 64px کن.',
+    [
+      htmlCheck(
+        'نوار با لوگو و منو',
+        String.raw`assert.match(sol.html, /class="navbar"/, 'عنصری با کلاس navbar پیدا نشد');
+const bar = after('navbar');
+assert.match(bar, /class="logo"/, 'فرزندی با کلاس logo لازم است');
+assert.match(bar, /class="menu"/, 'فرزندی با کلاس menu لازم است');`,
+      ),
+      cssCheck(
+        'ظرف انعطاف',
+        String.raw`assert.equal(valueFor('.navbar', 'display'), 'flex', 'display باید flex باشد');`,
+      ),
+      cssCheck(
+        'تقسیم فضای محور اصلی',
+        String.raw`assert.equal(valueFor('.navbar', 'justify-content'), 'space-between', 'justify-content باید space-between باشد تا دو سر خالی بماند');`,
+      ),
+      cssCheck(
+        'تراز در محور متقاطع',
+        String.raw`assert.equal(valueFor('.navbar', 'align-items'), 'center', 'align-items باید center باشد');`,
+      ),
+      cssCheck(
+        'ارتفاع نوار',
+        String.raw`assert.equal(valueFor('.navbar', 'height'), '64px', 'ارتفاع نوار باید 64px باشد');`,
+      ),
+    ],
+    '<style>\n  .navbar {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    height: 64px;\n  }\n</style>\n<header class="navbar">\n  <a class="logo" href="/">آکادمی</a>\n  <nav class="menu">خانه و دوره‌ها</nav>\n</header>\n',
+    [
+      'justify-content فضای خالی محور اصلی را تقسیم می‌کند و align-items جای هر آیتم در محور متقاطع را می‌دهد.',
+      'space-between لبه‌ها را خالی می‌گذارد؛ space-around نیمی از فاصله را به لبه‌ها می‌برد.',
+      'برای اینکه وسط بودن در محور متقاطع معنا داشته باشد، ارتفاع نوار را تعیین کن.',
+    ],
+    ['display برابر flex روی .navbar', 'justify-content برابر space-between', 'align-items برابر center', 'height برابر 64px', 'لوگو و منو داخل نوار'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'یک ناحیه با کلاس stage بساز که یک کارت با کلاس box را کامل وسط بیندازد: هم در محور اصلی و هم در محور متقاطع. ارتفاع stage را 240px بگذار.',
+      [
+        cssCheck(
+          'مرکز کردن در محور اصلی',
+          String.raw`assert.equal(valueFor('.stage', 'display'), 'flex', 'display باید flex باشد');
+assert.equal(valueFor('.stage', 'justify-content'), 'center', 'justify-content باید center باشد');`,
+        ),
+        cssCheck(
+          'مرکز کردن در محور متقاطع',
+          String.raw`assert.equal(valueFor('.stage', 'align-items'), 'center', 'align-items باید center باشد وگرنه فقط یک محور وسط می‌آید');`,
+        ),
+        cssCheck(
+          'ارتفاع ناحیه',
+          String.raw`assert.equal(valueFor('.stage', 'height'), '240px', 'ارتفاع stage باید 240px باشد');`,
+        ),
+        htmlCheck(
+          'کارت داخل ناحیه',
+          String.raw`assert.match(sol.html, /class="stage"/, 'عنصری با کلاس stage پیدا نشد');
+assert.match(after('stage'), /class="box"/, 'کارتی با کلاس box داخل stage لازم است');`,
+        ),
+      ],
+      '<style>\n  .stage {\n    display: flex;\n    justify-content: center;\n    align-items: center;\n    height: 240px;\n  }\n</style>\n<div class="stage">\n  <div class="box">کارت</div>\n</div>\n',
+      [
+        'مرکز کردن کامل دو ویژگی می‌خواهد: یکی برای محور اصلی و یکی برای محور متقاطع.',
+        'اگر فقط justify-content را بگذاری، کارت در یک محور وسط می‌آید.',
+        'بدون ارتفاع، محور متقاطع فضای خالی ندارد.',
+      ],
+      ['display برابر flex روی .stage', 'justify-content برابر center', 'align-items برابر center', 'height برابر 240px'],
+    ),
+    htmlTask(
+      'b',
+      'ردیفی از کارت‌ها بساز: ظرف با کلاس cards و سه فرزند با کلاس card. فاصله را فقط با gap برابر 16px بده و روی .card هیچ margin نگذار؛ اجازه بده کارت‌ها به خط بعد بروند (flex-wrap: wrap).',
+      [
+        cssCheck(
+          'فاصله با gap',
+          String.raw`assert.equal(valueFor('.cards', 'display'), 'flex', 'display باید flex باشد');
+assert.equal(valueFor('.cards', 'gap'), '16px', 'فاصله باید با gap برابر 16px ساخته شود');
+assert.equal(valueFor('.cards', 'flex-wrap'), 'wrap', 'flex-wrap باید wrap باشد');`,
+        ),
+        cssCheck(
+          'بدون حاشیه روی کارت‌ها',
+          String.raw`const m = valueFor('.card', 'margin');
+assert.ok(m === null || /^0(px)?$/.test(m), 'فاصله را با gap بده؛ margin لبه‌های بیرونی را هم درگیر می‌کند');`,
+        ),
+        htmlCheck(
+          'سه کارت در ظرف',
+          String.raw`assert.match(sol.html, /class="cards"/, 'عنصری با کلاس cards پیدا نشد');
+assert.ok((after('cards').match(/class="card"/g) ?? []).length >= 3, 'ظرف باید دست‌کم سه فرزند با کلاس card داشته باشد');`,
+        ),
+      ],
+      '<style>\n  .cards {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 16px;\n  }\n</style>\n<div class="cards">\n  <div class="card">یک</div>\n  <div class="card">دو</div>\n  <div class="card">سه</div>\n</div>\n',
+      [
+        'gap روی ظرف نوشته می‌شود، نه روی کارت‌ها.',
+        'gap لبه‌های بیرونی ظرف را درگیر نمی‌کند؛ margin درگیر می‌کند.',
+        'برای رفتن به خط بعد flex-wrap: wrap لازم است.',
+      ],
+      ['display برابر flex و flex-wrap برابر wrap روی .cards', 'gap برابر 16px', 'بدون margin روی .card', 'دست‌کم سه کارت'],
+    ),
+    htmlTask(
+      'c',
+      'شش کارت با کلاس line در ظرفی با کلاس lines بگذار که ارتفاعش 200px است و کارت‌ها به خط بعد می‌روند. خطوط را در محور متقاطع وسط بگذار و برای این کار از align-content استفاده کن، نه align-items.',
+      [
+        cssCheck(
+          'ظرف چندخطی',
+          String.raw`assert.equal(valueFor('.lines', 'display'), 'flex', 'display باید flex باشد');
+assert.equal(valueFor('.lines', 'flex-wrap'), 'wrap', 'flex-wrap باید wrap باشد وگرنه خطی ساخته نمی‌شود');
+assert.equal(valueFor('.lines', 'height'), '200px', 'ارتفاع ظرف باید 200px باشد');`,
+        ),
+        cssCheck(
+          'توزیع خطوط',
+          String.raw`assert.equal(valueFor('.lines', 'align-content'), 'center', 'خطوط با align-content وسط می‌آیند، نه با align-items');
+assert.notEqual(valueFor('.lines', 'align-items'), 'center', 'align-items آیتم‌های هر خط را تراز می‌کند و جای align-content را نمی‌گیرد');`,
+        ),
+        htmlCheck(
+          'شش کارت در ظرف',
+          String.raw`assert.match(sol.html, /class="lines"/, 'عنصری با کلاس lines پیدا نشد');
+assert.ok((after('lines').match(/class="line"/g) ?? []).length >= 6, 'ظرف باید دست‌کم شش فرزند با کلاس line داشته باشد');`,
+        ),
+      ],
+      '<style>\n  .lines {\n    display: flex;\n    flex-wrap: wrap;\n    align-content: center;\n    height: 200px;\n  }\n</style>\n<div class="lines">\n  <div class="line">یک</div>\n  <div class="line">دو</div>\n  <div class="line">سه</div>\n  <div class="line">چهار</div>\n  <div class="line">پنج</div>\n  <div class="line">شش</div>\n</div>\n',
+      [
+        'خطوط فقط وقتی ساخته می‌شوند که شکستن خط فعال باشد.',
+        'align-content خطوط را توزیع می‌کند و align-items آیتم‌های داخل هر خط را.',
+        'برای اینکه وسط آمدن خطوط دیده شود، ظرف باید ارتفاع داشته باشد.',
+      ],
+      ['display برابر flex و flex-wrap برابر wrap', 'align-content برابر center', 'height برابر 200px', 'دست‌کم شش کارت', 'align-items برابر center نیست'],
+    ),
+  ],
+  allowed_concepts: [...C5L2],
+};
+
 export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   webLab,
   mindsetLab,
@@ -982,5 +1446,8 @@ export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   linksLab,
   selectorLab,
   cascadeLab,
+  boxLab,
+  flexAxesLab,
+  flexAlignLab,
   jsLab,
 ];
