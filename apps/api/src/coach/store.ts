@@ -5,6 +5,8 @@
  */
 import type { LearnerProfile, MemoryCard, SkillMastery } from '@lpa/content';
 
+import type { StoredLab } from './lab-service.js';
+
 export interface StudySession {
   readonly date: string;
   readonly minutes: number;
@@ -100,6 +102,8 @@ export class PersonalStore {
     placed: [] as { skill_id: string; verdict: 'known' | 'inferred_known' | 'unknown'; at: string }[],
     /** The learner profile (at most one entry; an array because the file snapshot persists arrays). */
     profile: [] as LearnerProfile[],
+    /** One lab session per lesson (lesson-scoped labs with the judge). */
+    labs: [] as StoredLab[],
   };
 }
 

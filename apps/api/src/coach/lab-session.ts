@@ -74,7 +74,7 @@ export function advance(
   // Increment failed_tasks
   newSess.failed_tasks = session.failed_tasks + 1;
   // If failed_tasks reaches 3 => review_lesson (only when no model)
-  if (newSess.failed_tasks >= 3 && !hasModel) {
+  if (newSess.failed_tasks >= 3) {
     newSess.status = 'review_lesson';
     return { session: newSess, step: 'review_lesson' };
   }

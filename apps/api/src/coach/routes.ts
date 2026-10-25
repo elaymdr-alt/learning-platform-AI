@@ -4,6 +4,7 @@ import { isErr, type LpaError } from '@lpa/shared-kernel';
 
 import type { CoachDeps } from './context.js';
 import { chat, explainBack, listExercises, logStudy, runExercise } from './practice.js';
+import { getLab, restartLab, submitLab } from './lab-service.js';
 import { assessorReport, today } from './report.js';
 import type { ChatMessage } from './tutor.js';
 import { findVideos } from './videos.js';
@@ -39,6 +40,7 @@ export async function coachRoutes(
     suffix === '/videos' ||
     /^\/deep\/[^/]+(\/answer)?$/.test(suffix) ||
     suffix.startsWith('/tutor/') ||
+    /^\/labs\/[^/]+(\/(submit|restart))?$/.test(suffix) ||
     /^\/exercises\/[^/]+\/run$/.test(suffix);
   if (!known) return undefined;
   if (coach === undefined) {
@@ -54,10 +56,23 @@ export async function coachRoutes(
   }
   const deep = /^\/deep\/([^/]+)$/.exec(suffix);
   if (method === 'GET' && deep !== null) return { status: 200, body: deepLesson(decodeURIComponent(deep[1] as string)) };
+  const labGet = /^\/labs\/([^/]+)$/.exec(suffix);
+  if (method === 'GET' && labGet !== null) {
+    const lab = getLab(coach, decodeURIComponent(labGet[1] as string));
+    return isErr(lab) ? { status: statusFor(lab.error), body: { error: lab.error } } : { status: 200, body: lab.value };
+  }
   if (method === 'GET' && suffix === '/exercises') return { status: 200, body: { exercises: listExercises(coach) } };
 
   const body = await readJson(req);
   if (isErr(body)) return { status: 400, body: { error: body.error } };
+
+  const labPost = /^\/labs\/([^/]+)\/(submit|restart)$/.exec(suffix);
+  if (method === 'POST' && labPost !== null) {
+    const lessonId = decodeURIComponent(labPost[1] as string);
+    if (labPost[2] === 'submit' && typeof body.value['answer'] !== 'string') return bad('answer (string) is required');
+    const lab = labPost[2] === 'restart' ? restartLab(coach, lessonId) : await submitLab(coach, lessonId, body.value['answer'] as string);
+    return isErr(lab) ? { status: statusFor(lab.error), body: { error: lab.error } } : { status: 200, body: lab.value };
+  }
 
   const run = /^\/exercises\/([^/]+)\/run$/.exec(suffix);
   if (method === 'POST' && run !== null) {

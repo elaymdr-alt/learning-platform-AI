@@ -4,6 +4,7 @@ import type { LearnerStateService } from '@lpa/learner-state';
 import type { Clock, IdPrefix } from '@lpa/shared-kernel';
 
 import type { CodeRunner } from './runner.js';
+import type { LabJudge } from './lab-judge.js';
 import type { PersonalStore } from './store.js';
 import type { Tutor, TutorMaterial } from './tutor.js';
 
@@ -13,6 +14,8 @@ export interface CoachDeps {
   readonly stateService: LearnerStateService;
   readonly flow: LearningFlowService;
   readonly tutor: Tutor;
+  /** Judge of the lesson labs; without one the labs run with deterministic verdicts only. */
+  readonly judge?: LabJudge;
   readonly runner: CodeRunner;
   readonly clock: Clock;
   readonly idGenerator: (prefix: IdPrefix) => string;

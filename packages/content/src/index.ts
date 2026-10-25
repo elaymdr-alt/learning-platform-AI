@@ -27,6 +27,7 @@ export * from './depth/types.js';
 export * from './depth/lookup.js';
 export * from './academy/catalog.js';
 export * from './academy/types.js';
+export * from './academy/concepts.js';
 export * from './academy/lab.js';
 export * from './academy/labs/index.js';
 export * from './academy/courses/index.js';

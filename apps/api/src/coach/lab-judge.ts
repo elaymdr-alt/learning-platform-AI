@@ -1,4 +1,5 @@
 import type { ProviderRegistry } from '@lpa/agent-runtime';
+import { isMostlyPersian } from './persian.js';
 import type { RunResult } from './runner.js';
 import type { LessonLab, LabTask } from '@lpa/content';
 
@@ -118,6 +119,7 @@ export class LabJudge {
       if (!det.understood && (input.task.kind === 'code' || input.task.kind === 'ordering')) {
         return det; // keep deterministic source
       }
+      if (parsed.feedback !== '' && !isMostlyPersian(parsed.feedback)) return det;
       return { ...parsed, source: 'model', notice: null };
     } catch {
       return det;

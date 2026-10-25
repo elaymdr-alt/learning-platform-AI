@@ -1,6 +1,7 @@
 import type { CoachDeps } from './coach/context.js';
 import { codeRunner } from './coach/node-runner.js';
 import { PersonalStore } from './coach/store.js';
+import { LabJudge } from './coach/lab-judge.js';
 import { Tutor } from './coach/tutor.js';
 import { MentorService } from './mentor.js';
 import { readFile } from 'node:fs/promises';
@@ -234,6 +235,7 @@ export async function compose(env: RawEnvironment): Promise<Result<Composition>>
       stateService,
       flow: flowService,
       tutor: new Tutor(modelsResult.value),
+      judge: new LabJudge(modelsResult.value),
       runner: codeRunner(),
       clock,
       idGenerator,
