@@ -15,7 +15,7 @@ export interface CoachDeps {
   readonly flow: LearningFlowService;
   readonly tutor: Tutor;
   /** Judge of the lesson labs; without one the labs run with deterministic verdicts only. */
-  readonly judge?: LabJudge;
+  readonly judge: LabJudge;
   readonly runner: CodeRunner;
   readonly clock: Clock;
   readonly idGenerator: (prefix: IdPrefix) => string;
