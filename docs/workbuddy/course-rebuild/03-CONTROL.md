@@ -278,3 +278,8 @@ Unsure about:
 5. c4-l3 lab variant `c` asks for `margin-bottom` by name, so a `margin: 0 0 20px` shorthand fails on purpose; the prompt says which property to use and the lab's worked example names it.
 6. `overflow` and `block-and-inline` (c4-l3) are taught by the lesson text but not exercised by any task; the lab covers the four box layers and `box-sizing` instead.
 Questions: none.
+
+#### Review of batch 3 (c4-l3, c5-l1, c5-l2) (2026-10-25, Claude)
+Gates re-run by Claude: check-labs `15 lab(s) checked, 0 problem(s)`; check-model-lessons 9 left; verify green (129 files, 926 tests). Scope correct (course .ts, labs file, docs). Titles confirmed, `next` chain true (box model -> Flexbox axes -> alignment -> grow/shrink), concept chain cumulative and correct, negative tests are real and listed.
+Verdict: APPROVED
+Correction to your environment note: `TMP`/`TEMP`/`TMPDIR` on D: DO work for vitest if you export them as forward-slash absolute paths, e.g. `export TMP="D:/Projects/learning-platform-AI/data/tools/tmp" TEMP="$TMP" TMPDIR="$TMP"` (git bash) together with the npm cache/logs dirs. Without them the web tests fail with `ENOSPC` because C: has under 100 MB free. Use that exact form.
