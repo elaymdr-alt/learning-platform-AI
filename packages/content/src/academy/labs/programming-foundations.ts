@@ -50,7 +50,7 @@ const C4L1 = [
   'style-attachment',
 ];
 const C4L2 = [...C4L1, 'css-cascade', 'specificity', 'selector-weight', 'inheritance', 'important-flag', 'reset-value'];
-const C5L1 = [...C4L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
+const C6L1 = [...C4L2, 'variable', 'const-let', 'arithmetic-operators', 'template-string'];
 
 const htmlTask = (
   id: string,
@@ -219,7 +219,7 @@ assert.ok((sol.html.match(/<li[^>]*>[^<]+<\/li>/g) ?? []).length >= 2);` },
 };
 
 const jsLab: LessonLab = {
-  lesson_id: 'programming-foundations-c5-l1',
+  lesson_id: 'programming-foundations-c6-l1',
   intro: 'حالا با متغیر و عملگر یک تابع کوچک می‌نویسی. تابع را export کن تا آزمون‌ها بتوانند آن را صدا بزنند.',
   worked_example: {
     title: 'مثال حل‌شده: جمع با const',
@@ -267,7 +267,7 @@ const jsLab: LessonLab = {
       ['از رشته‌ی قالب‌دار استفاده شده'],
     ),
   ],
-  allowed_concepts: [...C5L1],
+  allowed_concepts: [...C6L1],
 };
 
 const mindsetLab: LessonLab = {
