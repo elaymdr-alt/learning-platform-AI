@@ -63,6 +63,10 @@ A `LessonLab` has `lesson_id`, `intro` (2 sentences), `worked_example` (a differ
 6. Hints do not contain the full answer until the last one.
 7. Persian reads naturally; no machine-translation smell; no mixed-direction mess in a sentence (put English words in the middle of Persian text only when needed).
 8. Nothing else changed: your diff touches only the course `.ts`, its labs file, `labs/index.ts`, and docs/control files.
+9. A lab may use only ideas that the lesson TEXT (sections or worked_examples) names. If a task needs a term the lesson never shows, add it to a worked example, never to the lab only.
+10. An `ordering` task has exactly one defensible order, forced by the content (steps that depend on each other). Never order things that are interchangeable.
+11. `short-answer` keywords are short stems that survive spelling and inflection: no ZWNJ, no spaces, no full inflected words (use `روز` not `هر روز`; `جست` not `جست‌وجو`). The judge needs 60% of them.
+12. Variants A/B/C must differ in surface (different elements, different data, different wording), not repeat the main task.
 
 ## 7. Procedure per lesson (repeat; one lesson at a time)
 

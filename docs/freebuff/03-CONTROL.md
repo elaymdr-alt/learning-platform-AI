@@ -7,7 +7,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
-| 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE | freebuff/programming-foundations | 893b58b |
+| 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | FIXES_NEEDED | freebuff/programming-foundations | 893b58b |
 | 1 | programming-foundations (rest) | | NOT_STARTED | freebuff/programming-foundations | |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
@@ -103,4 +103,12 @@ Unsure about:
 4. The lab for c1-l2 uses English ordering tokens (`Notice`, `Ask`, `Shrink`, `Test`) because the ordering judge matches tokens exactly; each token is glossed in Persian in the prompt. Same for `Goal/Action/Expected/Actual` and `Type/Message/Location`.
 Questions: none.
 
-(none yet)
+#### Review of programming-foundations batch 0 / PILOT (2026-10-25, Claude)
+Gates re-run by Claude: check-labs `6 lab(s) checked, 0 problem(s)`; check-model-lessons 18 left. Commit scope correct (only the course .ts and the labs file; 116 pure additions in the course file). Honest report, good Persian, good worked examples.
+Verdict: FIXES_NEEDED (small; do them, then continue with batch 1 in the same session)
+Fixes:
+1. c3-l2: the lab asks for `strong` and `em`, but the lesson never names these tags (only the lab's worked example does). A lab may not use an idea the lesson did not teach. Add `strong` and `em` to one `worked_examples` entry of the lesson (a short example with both tags inside a `p`). Do not edit `sections`.
+2. c1-l2 variant `c` (Date, Topic, Done) is an arbitrary order: any order is a fine log. An ordering task must have ONE defensible order. Replace it with an ordering whose order is forced by the content (for example the steps of shrinking a problem: Copy, Remove, Run, Ask) or with a `short-answer`.
+3. Keywords are brittle: `هر روز` fails on `روزانه`, `جست‌وجو` fails on `جستجو`. Use short stems that survive spelling and inflection, with no ZWNJ and no spaces (examples: `روز`, `جست`, `پایدار`, `مستند`, `انجمن`). Check every `short-answer` in the lab file.
+4. c3-l2 variant `c` is nearly the same task as `main` (a whole document again). Change its surface: for example ask for a document whose `body` has a `h1` and a `p` containing both `strong` and `em`, and a `title` that contains the word «کتاب». Keep it the same level.
+Not a fix, noted: the `ENOSPC` on `C:` is real. The owner must free space on `C:`; the `data/tools/tmp` workaround is accepted for now.
