@@ -21,6 +21,8 @@
     "dev:worker": "tsx apps/worker/src/main.ts",
     "start:api": "tsx apps/api/src/main.ts",
     "jobs:once": "tsx apps/worker/src/main.ts",
+    "academy:check-labs": "tsx scripts/academy/check-labs.mts",
+    "academy:check-model-lessons": "tsx scripts/academy/check-model-lessons.mts",
     "verify": "npm run typecheck && npm run test",
     "translate:fa": "tsx scripts/translate-content.mts",
     "choices:fa": "tsx scripts/generate-choices.mts",

@@ -274,3 +274,7 @@ lifecycle (§16–§17).
 6. **Experiment traffic.** A/B assignment and shadow comparison are implemented and
    tested, but no experiment is registered against live decisions yet — that waits on
    an approved model provider (ADR-0010).
+
+## Lesson labs (stage 1: foundation) — 2026-10-25
+
+Built on branch `lesson-labs-foundation`: lab content types and validator (`packages/content/src/academy/lab.ts`), concepts per lesson, a pure session engine (`coach/lab-session.ts`), the lab judge with an honest deterministic fallback (`coach/lab-judge.ts`), the lab service and routes (`GET /labs/{lesson}`, `POST /labs/{lesson}/submit|restart`) and the lab page (`/app/practice/lesson/:lessonId`). No lab content exists yet (`LESSON_LABS` is empty): stage 2 builds chapter 1 and one HTML lesson of `programming-foundations`. Gates: `npm run academy:check-labs` (solutions pass, starters fail, scope) and `npm run academy:check-model-lessons -- <course>` (new lesson format). Judge model choice: `docs/superpowers/specs/2026-10-25-judge-speed-measurement.md`. Design: `docs/superpowers/specs/2026-10-24-model-course-and-lesson-labs-design.md`; plan: `docs/superpowers/plans/2026-10-25-lesson-labs-foundation.md`.
