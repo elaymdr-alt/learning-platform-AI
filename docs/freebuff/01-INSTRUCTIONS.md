@@ -67,6 +67,8 @@ A `LessonLab` has `lesson_id`, `intro` (2 sentences), `worked_example` (a differ
 10. An `ordering` task has exactly one defensible order, forced by the content (steps that depend on each other). Never order things that are interchangeable.
 11. `short-answer` keywords are short stems that survive spelling and inflection: no ZWNJ, no spaces, no full inflected words (use `روز` not `هر روز`; `جست` not `جست‌وجو`). The judge needs 60% of them.
 12. Variants A/B/C must differ in surface (different elements, different data, different wording), not repeat the main task.
+13. An `ordering` prompt must never list the steps in the solution order. Describe them scrambled or as a situation, so the learner reasons the order out.
+14. `order` tokens contain no ZWNJ (U+200C) and no spaces. Use English words or plain Persian words without ZWNJ.
 
 ## 7. Procedure per lesson (repeat; one lesson at a time)
 

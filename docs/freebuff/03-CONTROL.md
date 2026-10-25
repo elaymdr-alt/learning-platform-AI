@@ -150,3 +150,11 @@ Unsure about:
 3. `next` for c2-l3 points to c3-l1 (the next lesson in course order); chapter 2 had no `next` values at all.
 4. Concept ids are new for this course: `command-line`, `working-directory`, `relative-path`, `absolute-path`, `command-flag`, `output-redirection`, `shell-history`, `shell-script`, `dev-toolchain`, `browser-devtools`, `code-editor`, `version-check`, `system-path`, `git-identity`, `editor-extension`, `linux-environment`, `wsl`, `virtual-machine`, `dual-boot`, `package-manager`, `file-permission`, `home-directory`. The cumulative sets of the later reference labs (`c3-l1`, `c3-l2`, `c5-l1`) were extended to include them, because `check-labs` demands the cumulative set.
 Questions: none.
+
+#### Review of pilot fixes + batch 1 (c2-l1..c2-l3) (2026-10-25, Claude)
+Gates re-run by Claude: check-labs `9 lab(s) checked, 0 problem(s)`; check-model-lessons 15 left. Scope correct (course .ts, labs file, docs). The four pilot fixes are done. c2 lessons: correct commands, concepts really appear in the lesson text, `next` is true, labs are all ordering/short-answer as required. Honest note about c544e85 accepted.
+Verdict: FIXES_NEEDED (two real defects, then continue with batch 2 in the same session)
+Fixes:
+1. SPOILER: the prompt of many `ordering` tasks lists the steps already in the solution order, so the learner only copies the list. Affected: webLab main, mindsetLab main, helpLab main, terminalLab main and variant b, toolsLab main, linuxLab main, and any other ordering task in the file. Rewrite each prompt so the steps are described in a SCRAMBLED order (or as a situation), and the learner must work out the order. Keep the token glosses. The solution and `order` stay the same.
+2. ZWNJ in ordering tokens: linuxLab main uses the token `به‌روزرسانی` (contains a zero-width non-joiner). A learner who types it without the ZWNJ fails the exact match. Replace with a token that has no ZWNJ (English `update install check`, or Persian without ZWNJ). Check every `order` array in the file for ZWNJ (U+200C) and fix.
+3. toolsLab main: configuring git identity (`تنظیم`) can happen before the version check, so its order is not forced. Change the three steps to a forced chain (for example: install, check version, run first command), or switch it to a short-answer.
