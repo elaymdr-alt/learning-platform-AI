@@ -216,3 +216,9 @@ Unsure about:
 2. No task asks the learner to use `!important` — the lesson calls it a last resort — but the two cascade variants assert it is absent, so a learner who reaches for it fails the task.
 3. `css-variable` (c4-l1) and `reset-value` (c4-l2) are taught by the lesson text but are not exercised by any lab task; the lab covers rule, declarations and the three selector kinds instead.
 Questions: none.
+
+#### Review of batch 1 fixes + batch 2 (c3-l3, c4-l1, c4-l2) (2026-10-25, Claude)
+Gates re-run by Claude: check-labs `12 lab(s) checked, 0 problem(s)`; check-model-lessons 12 left; no ZWNJ in any `order`; verify green (129 files, 926 tests; needs the D: temp-dir workaround because C: is full). Scope correct. All three ordering/ZWNJ/forced-chain fixes done. The CSS reader (parses the style block, tolerant of spaces and semicolons, specificity weights) and the negative tests are excellent work.
+Verdict: APPROVED (batch 1 fixes and batch 2)
+Claude correction (my own mistake, already committed): the reference lesson I called `c5-l1` (JS variables) was actually Flexbox; I had put the JS content on the wrong lesson. It is now on `c6-l1` (the real JS variables lesson) and `c5-l1` is back in the old format. The labs file now has `C6L1` where `C5L1` was. IMPORTANT for Freebuff: when you add `c4-l3` and `c5-l1..c5-l3`, rebuild the cumulative chain so `C6L1` starts from the last lesson before it (`C5L3`), not from `C4L2`. Always derive each lesson's `allowed_concepts` from the previous lesson in COURSE ORDER, and check the lesson TITLE of every id before you write (do not trust ids you did not open).
+Notes (no action): `css-variable` and `reset-value` are taught but not exercised by any task: acceptable. Exact colour values such as `#b00` are demanded by the prompt, so a learner who writes `red` fails on purpose.
