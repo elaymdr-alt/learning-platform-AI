@@ -8,7 +8,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
-| 1 | programming-foundations (rest) | 15/24 (+ c3-l3, c4-l1, c4-l2, c4-l3, c5-l1, c5-l2) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | c8865dc |
+| 1 | programming-foundations (rest) | 18/24 (+ c3-l3, c4-l1, c4-l2, c4-l3, c5-l1, c5-l2, c5-l3, c6-l2, c6-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | ab8fa44 |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -283,3 +283,59 @@ Questions: none.
 Gates re-run by Claude: check-labs `15 lab(s) checked, 0 problem(s)`; check-model-lessons 9 left; verify green (129 files, 926 tests). Scope correct (course .ts, labs file, docs). Titles confirmed, `next` chain true (box model -> Flexbox axes -> alignment -> grow/shrink), concept chain cumulative and correct, negative tests are real and listed.
 Verdict: APPROVED
 Correction to your environment note: `TMP`/`TEMP`/`TMPDIR` on D: DO work for vitest if you export them as forward-slash absolute paths, e.g. `export TMP="D:/Projects/learning-platform-AI/data/tools/tmp" TEMP="$TMP" TMPDIR="$TMP"` (git bash) together with the npm cache/logs dirs. Without them the web tests fail with `ENOSPC` because C: has under 100 MB free. Use that exact form.
+
+### programming-foundations batch 4 (2026-10-25)
+Lessons: `programming-foundations-c5-l3` (رشد و کوچک شدن و پروژه‌ی صفحه), `programming-foundations-c6-l2` (انواع داده و شرط‌ها), `programming-foundations-c6-l3` (توابع). Titles checked by opening each JSON before writing; `c6-l1` was left untouched and used as the reference for the JavaScript labs.
+Commit: `ab8fa44` on `workbuddy/programming-foundations`
+check-labs (last line): `18 lab(s) checked, 0 problem(s)`
+check-model-lessons (last line): `check-model-lessons programming-foundations: 6 lesson(s) not in the new format` (no c5-l3, c6-l2 or c6-l3 id in the list; the 6 left are c7-l1..l3 and c8-l1..l3)
+verify: 129 files, 926 tests, tsc clean
+```
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+```
+git diff --stat (names only, commit ab8fa44):
+```
+ .../src/academy/courses/programming-foundations.ts | 166 ++++++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 416 ++++++++++++++++++++-
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next` (c5-l3 → c6-l1 variables, c6-l2 → c6-l3 functions, c6-l3 → c7-l1 arrays and loops). New concept ids — c5-l3: `flex-basis`, `flex-grow`, `flex-shrink`, `flex-shorthand`, `min-width`, `page-layout`; c6-l2: `data-type`, `typeof-operator`, `truthiness`, `if-statement`, `comparison-operator`, `strict-equality`, `logical-operator`, `early-return`, `boundary-value`; c6-l3: `function-declaration`, `parameter`, `argument`, `return-value`, `default-parameter`, `undefined-result`, `pure-function`. None of them repeats an earlier id (checked against the whole cumulative list). Every id is named in its own lesson text or worked examples: `flex-grow`/`flex-shrink`/`flex-basis` are in the lesson objective and the examples, `min-width` and `page-layout` in a c5-l3 worked example, `typeof`, `===`, `&&`, `||`, `if`, `else`-free early returns and `null`/`undefined` in the c6-l2 examples, `function`, parameter/argument, default value and `return` in the c6-l3 examples.
+2. Three labs (18 total). c5-l3 is an `html` lab on the shared CSS reader: a sidebar/content layout (`flex: 0 0 240px` and `flex: 1 1 0`), a 1:2 column split, a fixed sidebar with `min-width` on the content, and a three-part page with `0 0 auto` / `1 1 0` plus a height. c6-l2 and c6-l3 are `typescript` labs with `export function` (edge cases on the 6 and 65 boundaries, `typeof` for `null`/`undefined`, `&&` vs `||`, `>` vs `>=`, a missing default parameter, a missing `return`, and a zero divisor).
+3. Reader: one addition, `flexFor(sel)`, which reads the `flex` shorthand or the three longhands and applies the one- and two-value defaults (`flex: 1` → shrink 1, basis 0). Nothing else in the shared snippets changed; all 15 older labs still pass.
+4. Concept chain in course order: `C5L3` added, `C6L1` re-based on `C5L3` (the TODO comment is gone), and `C6L2`/`C6L3` are cumulative from it. `check-labs` is green with the rebuilt course, so the gate's own `allowedConceptsUpTo` agrees with the constants.
+5. Negative tests (script `data/tools/pf-batch4-negatives.mts`, git-ignored) — each row checks that the reference solution passes AND the plausible wrong answer is rejected:
+```
+ok   grow main: sidebar with flex 1 1 240px (it grows) -> solution passes=true, wrong fails 1/4
+ok   grow main: content with flex 0 0 auto (it never fills) -> solution passes=true, wrong fails 1/4
+ok   grow variant a: equal grows instead of 1 to 2 -> solution passes=true, wrong fails 1/3
+ok   grow variant a: basis auto instead of 0 -> solution passes=true, wrong fails 2/3
+ok   grow variant b: sidebar allowed to shrink -> solution passes=true, wrong fails 1/2
+ok   grow variant b: no min-width on the content -> solution passes=true, wrong fails 1/2
+ok   grow variant c: header grows too -> solution passes=true, wrong fails 1/3
+ok   grow variant c: page without a height (nothing to fill) -> solution passes=true, wrong fails 1/3
+ok   types main: age <= 6 boundary (6 becomes free) -> solution passes=true, wrong fails 1/4
+ok   types main: age <= 65 boundary (64 pays the senior price) -> solution passes=true, wrong fails 2/4
+ok   types main: describeType falls back to string for null -> solution passes=true, wrong fails 1/4
+ok   types variant a: hour <= 8 boundary (8 becomes closed) -> solution passes=true, wrong fails 1/2
+ok   types variant b: || instead of && in canVote -> solution passes=true, wrong fails 1/2
+ok   types variant b: isTeen with strict > and < (13 excluded) -> solution passes=true, wrong fails 1/2
+ok   types variant c: truthiness instead of a zero check -> solution passes=true, wrong fails 1/2
+ok   types variant c: no typeof check (the string "7" counts) -> solution passes=true, wrong fails 1/2
+ok   funcs main: greet without a default value -> solution passes=true, wrong fails 1/3
+ok   funcs main: area without return (undefined) -> solution passes=true, wrong fails 1/3
+ok   funcs variant a: perimeter without the factor 2 -> solution passes=true, wrong fails 1/2
+ok   funcs variant b: returns the discount amount, not the final price -> solution passes=true, wrong fails 2/2
+ok   funcs variant b: no default value (NaN without the second argument) -> solution passes=true, wrong fails 1/2
+ok   funcs variant c: no zero check (Infinity instead of null) -> solution passes=true, wrong fails 1/2
+ok   funcs variant c: returns 0 for a zero divisor -> solution passes=true, wrong fails 1/2
+23 negative case(s) checked, 0 problem(s)
+```
+Unsure about:
+1. The environment correction is right, and I found the actual cause of my earlier `Vitest failed to find the runner`: a **leftover vitest 5 runner directory inside the temp dir** (`data/tools/tmp/a41OvPPenn4RVNo-0gP7t/ssr`, left by the run that died on `ENOSPC`) breaks every later run, even though the path is correct. After moving that directory out of the temp dir, your exact form works: `npm run verify` with `TMP`/`TEMP`/`TMPDIR` on `D:` → 129 files, 926 tests, exit 0. A fresh temp dir on the same drive also works, so the path was never the problem. Worth knowing if the same error comes back: empty `data/tools/tmp` of `*/ssr` leftovers before blaming the code.
+2. `describeType(value: unknown)` and `safeDivide(...): number | null` use TypeScript types the course has not taught (`unknown`, union with `null`). They are only in the starter signature, which the learner does not have to write, and the body only needs `typeof`, `===` and `if`. If you prefer no `unknown` at all, the signature can become a plain untyped parameter.
+3. c6-l2 lab variant `a` (`deliveryWindow`) and c6-l3 variant `c` (`safeDivide`) are close in shape to the exercises in `packages/content/src/exercises/labs-gap-a.ts` (grade classification, price with discount). The surfaces and the boundaries differ, but the family is the same; say the word if you want a different domain.
+4. `min-width` is taught only in the third c5-l3 worked example, and one task (variant `b`) needs it. If you want it in the lesson `sections` too, that is a section edit and needs your decision.
+5. `page-layout` (c5-l3) is the only new concept not exercised by a task by name: the three tasks build a layout, but no assertion looks for the id itself.
+Questions: none.
