@@ -8,7 +8,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | freebuff/programming-foundations | c544e85 |
-| 1 | programming-foundations (rest) | 9/24 (+ c2-l1, c2-l2, c2-l3) | WAITING_FOR_CLAUDE | freebuff/programming-foundations | 3eec1b6 |
+| 1 | programming-foundations (rest) | 12/24 (+ c3-l3, c4-l1, c4-l2) | WAITING_FOR_CLAUDE | freebuff/programming-foundations | e5d4b79 |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -158,3 +158,61 @@ Fixes:
 1. SPOILER: the prompt of many `ordering` tasks lists the steps already in the solution order, so the learner only copies the list. Affected: webLab main, mindsetLab main, helpLab main, terminalLab main and variant b, toolsLab main, linuxLab main, and any other ordering task in the file. Rewrite each prompt so the steps are described in a SCRAMBLED order (or as a situation), and the learner must work out the order. Keep the token glosses. The solution and `order` stay the same.
 2. ZWNJ in ordering tokens: linuxLab main uses the token `به‌روزرسانی` (contains a zero-width non-joiner). A learner who types it without the ZWNJ fails the exact match. Replace with a token that has no ZWNJ (English `update install check`, or Persian without ZWNJ). Check every `order` array in the file for ZWNJ (U+200C) and fix.
 3. toolsLab main: configuring git identity (`تنظیم`) can happen before the version check, so its order is not forced. Change the three steps to a forced chain (for example: install, check version, run first command), or switch it to a short-answer.
+
+### programming-foundations batch 1 review fixes + batch 2 (c3-l3, c4-l1, c4-l2) (2026-10-25)
+Two commits in this round, one per part of the brief.
+
+**Part 1 — the three review fixes.** Commit `9ce26a8` (`fix(programming-foundations): batch 1 review fixes`):
+1. Every `ordering` prompt in the labs file now describes the steps in scrambled order or as a situation, never in solution order: webLab main and variant c, mindsetLab main, helpLab main and variant c, terminalLab main and variant b, toolsLab main, linuxLab main. The Persian token glosses and the `order`/`solution` values are unchanged.
+2. Every `order` array was checked for U+200C; the only offender (linuxLab main, `به‌روزرسانی`) was replaced by the English tokens `update install check`, and its `solution` string now reads `update install check`.
+3. toolsLab main is a forced chain now: `نصب → بررسی → اجرا` (install, check version, run first command); the version check cannot precede the install and the first real command cannot precede both.
+Gates on exactly that tree (the two files were checked out at `9ce26a8` and the gates re-run today):
+```
+--- check-labs at 9ce26a8 ---
+9 lab(s) checked, 0 problem(s)
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+VERIFY_EXIT=0
+```
+(`npm run verify` again with `npm_config_cache` and `TMP/TEMP/TMPDIR` on `D:`, because `C:` is full.)
+
+**Part 2 — batch 2 lessons.** Lessons: `programming-foundations-c3-l3` (links, images, lists), `programming-foundations-c4-l1` (intro to CSS and selectors), `programming-foundations-c4-l2` (cascade, inheritance, specificity).
+Commit: `e5d4b79` on `freebuff/programming-foundations`
+check-labs (last line): `12 lab(s) checked, 0 problem(s)`
+check-model-lessons (last line): `check-model-lessons programming-foundations: 12 lesson(s) not in the new format` (no c3-l3, c4-l1 or c4-l2 id in the list)
+verify: 129 files, 926 tests, tsc clean
+```
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+```
+git diff --stat at commit time (names only):
+```
+ packages/content/src/academy/courses/programming-foundations.ts | 146 ++++++++++++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 383 +++++++++++++++++++++++++++-
+```
+2 files changed, 528 insertions(+), 1 deletion(-)
+
+What was built:
+1. All three lessons got `worked_examples` (3/2/2), `try_it` (4/4/4), `recap`, a true `next`, and new concept ids (`html-link`, `relative-url`, `absolute-url`, `anchor-link`, `html-image`, `alt-text`, `html-list`, `ordered-list`; `css-rule`, `css-declaration`, `css-selector`, `type-selector`, `class-selector`, `id-selector`, `css-variable`, `style-attachment`; `css-cascade`, `specificity`, `selector-weight`, `inheritance`, `important-flag`, `reset-value`). Every one of these is named in that lesson's own sections or worked examples.
+2. Three new `html` labs (12 labs total). c3-l3 main builds an internal link, an external link, an image with `alt` and an `ol`; variants are an anchor link, an `ul` with all `li` inside it, and a decorative image with empty `alt` plus a descriptive link.
+3. The two CSS labs read the `<style>` block of `sol.html`: selectors are matched exactly per comma-separated selector, declarations are split on `;` so whitespace, letter case and comments are free, and each test asserts one property value. A missing semicolon between two declarations is caught as a wrong value (verified below), which is the lesson's own pitfall.
+4. c4-l2 tests compute selector weight (ids, classes, elements, compared left to right) so the cascade winner is checked as behaviour: main needs `#main` to out-weight `.note` and `.note` to out-weight `p`; variant c needs a `featured` rule that beats `p` without `!important` and without relying on order; variant b needs a descendant `section .card` that beats `.card`.
+5. Rule 7 check: beyond the `starter`-fails/solution-passes pair that `check-labs` enforces, I ran 10 plausible wrong answers through each task's tests (script `data/tools/pf-batch2-negatives.mts`, git-ignored). Every one was rejected:
+```
+ok   links main: link text "اینجا" and alt "تصویر" only -> solution passes=true, wrong fails 2/4
+ok   links variant b: one li outside the list -> solution passes=true, wrong fails 1/1
+ok   links variant c: descriptive alt instead of empty -> solution passes=true, wrong fails 1/2
+ok   selector main: inline style attribute instead of a style block -> solution passes=true, wrong fails 3/4
+ok   selector variant a: class selector instead of id selector -> solution passes=true, wrong fails 2/2
+ok   selector variant c: missing semicolon between two declarations -> solution passes=true, wrong fails 2/5
+ok   cascade main: id selector replaced by a class selector -> solution passes=true, wrong fails 1/4
+ok   cascade variant a: an extra colour rule for p -> solution passes=true, wrong fails 1/3
+ok   cascade variant b: same-weight second rule, no descendant selector -> solution passes=true, wrong fails 1/3
+ok   cascade variant c: equal-weight second rule relying on order -> solution passes=true, wrong fails 1/3
+10 negative case(s) checked, 0 problem(s)
+```
+Unsure about:
+1. The first version of the c3-l3 image test accepted `alt="تصویر"` (5 characters), which is exactly the bad example the lesson warns about; I raised the required length to ten characters and updated the prompt and criteria to match before committing.
+2. No task asks the learner to use `!important` — the lesson calls it a last resort — but the two cascade variants assert it is absent, so a learner who reaches for it fails the task.
+3. `css-variable` (c4-l1) and `reset-value` (c4-l2) are taught by the lesson text but are not exercised by any lab task; the lab covers rule, declarations and the three selector kinds instead.
+Questions: none.
