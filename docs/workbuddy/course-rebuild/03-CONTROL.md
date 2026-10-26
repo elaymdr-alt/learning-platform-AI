@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | | NOT_STARTED | | |
+| 2 | missing-semester | 3/19 (c1-l1, c1-l2, c2-l1) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 12e6c0d |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -480,3 +480,83 @@ Course row set back to WAITING_FOR_CLAUDE; nothing else touched.
 ## Claude review of the c8-l3 ordering fix — APPROVED
 
 Order is now انتخاب ← ساخت ← آزمون ← ثبت (forced by "healthy version" wording; prompt lists steps scrambled). `check-labs` 24 lab(s), 0 problem(s). Course 1 (`programming-foundations`) is 24/24 and APPROVED. Next course and merge to `main` are the owner's decision.
+
+## missing-semester batch 1 (c1-l1, c1-l2, c2-l1)
+
+Branch `workbuddy/missing-semester` (created from `workbuddy/programming-foundations`, which stays untouched). Lessons: `missing-semester-c1-l1` (شل چیست و چرا باید آن را جدی گرفت), `missing-semester-c1-l2` (زبان شل: لوله‌ها، تغییر مسیر و اسکریپت‌های bash), `missing-semester-c2-l1` (آرگومان‌ها، الگوهای glob و جریان‌های استاندارد). Titles checked by opening each JSON before writing.
+
+Commit: `12e6c0d` — `feat(missing-semester): lessons c1-l1, c1-l2, c2-l1 in the model format with labs`
+
+```
+$ npm run academy:check-labs
+27 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+check-model-lessons missing-semester: 16 lesson(s) not in the new format
+
+$ npm run verify
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+(exit 0, no `error TS` in the log)
+```
+
+`git show --stat --oneline HEAD`:
+```
+ .../src/academy/courses/missing-semester.ts        | 427 ++++++++++++-----
+ packages/content/src/academy/labs/index.ts         |   3 +-
+ .../content/src/academy/labs/missing-semester.ts   | 530 +++++++++++++++++++++
+ 3 files changed, 834 insertions(+), 126 deletions(-)
+```
+
+What was built:
+1. Setup: new file `packages/content/src/academy/labs/missing-semester.ts` exporting `MISSING_SEMESTER_LABS`, registered in `labs/index.ts` as `[...PROGRAMMING_FOUNDATIONS_LABS, ...MISSING_SEMESTER_LABS]`. The concept chain starts fresh for this course: `C1L1` (12 ids) → `C1L2` (+13) → `C2L1` (+8), cumulative, matching the `concepts` arrays written into the three lesson JSONs. No id is reused from course 1 except where the concept is literally the same idea; I avoided the overlap entirely and used course-2 wording instead (`current-directory` rather than `working-directory`, `file-redirection` rather than `output-redirection`), so no id from course 1 appears in this course's list.
+2. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next` (c1-l1 → pipes and scripts, c1-l2 → arguments and globs, c2-l1 → env vars, exit codes, signals, permissions). Every command and every output shown in a worked example was run in bash before it was written (redirect vs append, `echo *.md` with no match, `cat My Notes.txt` splitting into two arguments, `set -e` stopping after `false`, `$1` unbound under `set -u`, `grep | wc -l`, `sort | uniq -c`, `ls foobar > out.txt` leaving a 0-byte file while the error stays on screen, brace expansion).
+3. Three labs (27 total), all judgeable without a terminal:
+   - `c1-l1`: main `ordering` (تجزیه → جستجو → اجرا → چاپ, prompt lists them اجرا، چاپ، تجزیه، جستجو), variant a `typescript splitArgs` (quotes keep one argument, empty line gives no arguments), variant b `short-answer` (`which cd` prints nothing because `cd` is a builtin), variant c `typescript joinPath` (`.` and `..` resolution, no climbing above `/`).
+   - `c1-l2`: main `typescript countMatches` (= `grep word | wc -l`, case-sensitive, one per line), variant a `writeLines` (`>` vs `>>`), variant b `teeFilter` (`tee log | grep` — the file keeps everything, the screen is filtered), variant c `ordering` (grep → sed → sort → uniq, forced by data flow: `uniq -c` only counts adjacent duplicates).
+   - `c2-l1`: main `typescript expandGlob` (`*` and `?` only, anchored, literal dots escaped, empty list when nothing matches), variant a `parseArgs` (flags vs operands, `-la` stays one flag), variant b `mergeStreams` (`>`, `2>`, `&>`), variant c `short-answer` (why the error escapes the pipe, and `2>&1`).
+4. No task asks the learner to type a shell command for string matching. Where a command matters (the `uniq`/`sort` order, `which cd`, `2>&1`), the task is `ordering` or `short-answer` with stem keywords. All `short-answer` keyword lists have no ZWNJ and no spaces; all `order` tokens are single words without ZWNJ (`تجزیه`, `جستجو`, `اجرا`, `چاپ`, `grep`, `sed`, `sort`, `uniq`).
+5. Negative tests (script `data/tools/ms-batch1-negatives.mts`, git-ignored) — each row checks that the reference solution passes AND the plausible wrong answer is rejected; the ordering and keyword rows reproduce the judge's own rules:
+```
+ok   shell variant a: naive split on a space (quotes ignored) -> solution passes=true, wrong fails 3/4
+ok   shell variant a: quotes kept inside the argument -> solution passes=true, wrong fails 1/4
+ok   shell variant a: whitespace regex without quote handling -> solution passes=true, wrong fails 2/4
+ok   shell variant a: quotes handled, empty line returns one empty argument -> solution passes=true, wrong fails 2/4
+ok   shell variant c: dot-dot left in the path -> solution passes=true, wrong fails 3/4
+ok   shell variant c: dot-dot above the root is kept as a segment -> solution passes=true, wrong fails 1/4
+ok   shell variant c: dot is kept as a path segment -> solution passes=true, wrong fails 1/4
+ok   pipes main: counts occurrences instead of lines -> solution passes=true, wrong fails 1/4
+ok   pipes main: case-insensitive match -> solution passes=true, wrong fails 1/4
+ok   pipes main: every line counted -> solution passes=true, wrong fails 2/4
+ok   pipes variant a: always appends -> solution passes=true, wrong fails 1/3
+ok   pipes variant a: append puts the new lines first -> solution passes=true, wrong fails 1/3
+ok   pipes variant b: log filtered like the screen (tee after grep) -> solution passes=true, wrong fails 2/3
+ok   pipes variant b: screen keeps every line -> solution passes=true, wrong fails 2/3
+ok   args main: question mark means zero or more characters -> solution passes=true, wrong fails 2/7
+ok   args main: dots in the pattern are not escaped -> solution passes=true, wrong fails 1/7
+ok   args main: the regex is not anchored -> solution passes=true, wrong fails 2/7
+ok   args main: no match returns the pattern itself (bash literal behaviour) -> solution passes=true, wrong fails 2/7
+ok   args variant a: only double-dash arguments count as flags -> solution passes=true, wrong fails 2/3
+ok   args variant a: grouped flags are split into single letters -> solution passes=true, wrong fails 1/3
+ok   args variant b: stderr target returns stdout -> solution passes=true, wrong fails 2/4
+ok   args variant b: both returns stderr first -> solution passes=true, wrong fails 1/4
+ok   shell main ordering: the intended order is accepted -> accepted=true (expected true)
+ok   shell main ordering: lookup before splitting is rejected -> accepted=false (expected false)
+ok   shell main ordering: print before run is rejected -> accepted=false (expected false)
+ok   pipes variant c ordering: the intended order is accepted -> accepted=true (expected true)
+ok   pipes variant c ordering: uniq before sort is rejected -> accepted=false (expected false)
+ok   pipes variant c ordering: sed before grep is rejected -> accepted=false (expected false)
+ok   shell variant b: an answer without the builtin idea is rejected -> accepted=false (expected false)
+ok   shell variant b: the reference answer is accepted -> accepted=true (expected true)
+ok   args variant c: only the pipe is mentioned, stderr is missing -> accepted=false (expected false)
+31 negative case(s) checked, 0 problem(s)
+```
+Two of those rows failed on the first run and changed the labs: the `joinPath` wrong answer I had written was not actually wrong (popping an empty array is a no-op, so it behaved like the reference), and `expandGlob` with unescaped dots passed every test until I added the `report.txt` / `reportXtxt` test.
+
+Unsure about:
+1. `npm run verify` is green with the same 926 tests as before, because vitest does not load the labs; the labs are covered only by `check-labs` and my negatives script. That is how course 1 works too, but say if you want the labs under vitest.
+2. The `typescript` labs teach shell ideas in a language this course never teaches. The functions are small (loops, `indexOf`, `push`), and every task ships a starter with the signature and a TODO-free body, but a learner who has never written TypeScript sees new syntax. This is the trade-off the brief asked for; the alternative is `ordering`/`short-answer` only, which would make three of the nine tasks non-coding.
+3. `expandGlob` returns `[]` when nothing matches, while real bash passes the pattern through unchanged (the lesson says so, and the worked example shows it). The task prompt states the function's rule explicitly, and one negative test covers an answer that returns `[pattern]`.
+4. The regenerated course `.ts` also carries quiz and section text that was already in the lesson JSON but had not been committed yet (the file was modified in the working tree before I started). I did not edit any quiz; the build wrote what the JSON contains.
+5. `c2-l1` variant `c` needs the learner to write `2>&1`; the lesson names it in the last section and in a worked example, so it is inside the lesson, but it is the one token a learner might mistype. The keywords are `stderr`, `لوله` and `2>&1`, and 60% of three means two of them, so a correct explanation without the exact notation still passes.
+Questions: none.
