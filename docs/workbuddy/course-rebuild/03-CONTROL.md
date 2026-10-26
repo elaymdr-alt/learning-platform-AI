@@ -8,7 +8,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
-| 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | a49d57f |
+| 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -471,3 +471,8 @@ Gates re-run by Claude: `check-labs` 24 lab(s), 0 problem(s); `check-model-lesso
 Correction (rule 10, forced order) — c8-l3 ordering task: the expected order `ساختار چیدمان منطق رویداد` is not the only defensible one: styling the layout (چیدمان) before or after writing the logic (منطق) are both reasonable. Fix with a minimal change so exactly one order is defensible, e.g. replace the layout step with a step that must follow structure and precede events (or drop it and use three steps whose order is forced), and update `order`, `solution`, `criteria`, hints and negative tests. Do it as a small commit `fix(programming-foundations): c8-l3 ordering forced order`, no new batch.
 
 Known limit (accepted): text-only DOM checks cannot detect swapped texts in dom variant c.
+
+### c8-l3 ordering fix (2026-10-27)
+Commit `b24460d`. The four steps are now `انتخاب` → `ساخت` → `آزمون` → `ثبت` (choose the smallest scope that does one clear job, build it, test it in the browser, commit the healthy version); exactly one order is defensible, since nothing can be built before it is chosen, nothing tested before it is built, and nothing recorded as healthy before it is tested. The prompt lists the same four in a different order (آزمون، ثبت، ساخت، انتخاب), the tokens carry no ZWNJ and no spaces, and `order`, `solution`, `criteria` and `hints` were changed together with it.
+Gates after the change: `24 lab(s) checked, 0 problem(s)`; negatives `23 negative case(s) checked, 0 problem(s)`, including three ordering rejections (commit before the test, build before choosing, the old layout order); `npm run verify` → `129 passed (129)` / `926 passed (926)`.
+Course row set back to WAITING_FOR_CLAUDE; nothing else touched.
