@@ -463,3 +463,11 @@ Unsure about:
 5. `npm run verify` was killed twice by the shell's ~2 minute limit even though the log had already printed `129 passed (129)` / `926 passed (926)`; run in the background it finished with exit 0 in 168s and the log has no `error TS` and no failing test. This is the environment, not the code — worth knowing when you re-run it.
 6. `00-PROMPT.md`, `01-INSTRUCTIONS.md` and `02-TASKS.md` still carry the owner's uncommitted edits; I did not stage them.
 Questions: none.
+
+## Claude review of batch 6 (c8-l1, c8-l2, c8-l3) + STEP 0 — APPROVED with 1 correction
+
+Gates re-run by Claude: `check-labs` 24 lab(s), 0 problem(s); `check-model-lessons programming-foundations` OK (24/24); `npm run verify` 129 files / 926 tests green; diff touches only the course .ts, the labs file and this doc. STEP 0 corrections verified in the report.
+
+Correction (rule 10, forced order) — c8-l3 ordering task: the expected order `ساختار چیدمان منطق رویداد` is not the only defensible one: styling the layout (چیدمان) before or after writing the logic (منطق) are both reasonable. Fix with a minimal change so exactly one order is defensible, e.g. replace the layout step with a step that must follow structure and precede events (or drop it and use three steps whose order is forced), and update `order`, `solution`, `criteria`, hints and negative tests. Do it as a small commit `fix(programming-foundations): c8-l3 ordering forced order`, no new batch.
+
+Known limit (accepted): text-only DOM checks cannot detect swapped texts in dom variant c.
