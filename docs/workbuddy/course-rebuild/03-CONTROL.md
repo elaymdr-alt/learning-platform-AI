@@ -8,7 +8,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 | # | Course | Lessons in new format | Status | Branch | Last commit |
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
-| 1 | programming-foundations (rest) | 21/24 (+ c3-l3, c4-l1, c4-l2, c4-l3, c5-l1, c5-l2, c5-l3, c6-l2, c6-l3, c7-l1, c7-l2, c7-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | d7865d6 |
+| 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | a49d57f |
 | 2 | missing-semester | | NOT_STARTED | | |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
@@ -406,3 +406,60 @@ Gates re-run by Claude: `check-labs` 21 lab(s), 0 problem(s); `check-model-lesso
 Corrections (do them at the start of batch 6, in their own small commit):
 1. Worked examples duplicate answers: c7-l1's worked example `average` is almost verbatim variant b `averageRating`; c7-l2's worked example `readField` is exactly variant a's `readField`. Change the worked-example problem (e.g. average of prices with a discount threshold / reading a different field) so no variant function is shown solved.
 2. Objects lab signatures use `Record<string, number>` and inline object types that the lesson does not teach. Either drop the types from signatures (use plain parameters as in earlier labs) or add one sentence to the lesson text that names the type annotation.
+
+### programming-foundations batch 6 (2026-10-26)
+Step 0 (corrections from the batch-5 review), own commit `20acc22` (`fix(programming-foundations): c7 worked examples and lab signatures`):
+1. c7-l1 lab worked example is now `withDiscount` (build a new array with `push`), not `average`; c7-l2 lab worked example is now `pick` (build a new object with bracket assignment), not `readField`. Also the c7-l1 lesson's third worked example was `maxPrice`, which is variant `c`'s function verbatim, so it is now `firstCheap` (first price below 100, `null` when not found). No task's function is shown solved anywhere now.
+2. The c7-l2 lab signatures lost every object type: `countKeys(obj)`, `readField(obj, key: string)`, `describeProduct(product)`, `hasKey(obj, key: string)`, `addStock(product, stock: number)`, `sumValues(obj)`. Scalar annotations stayed. `grep -c 'Record<string, number>'` → 0. `check-labs` after the change: `21 lab(s) checked, 0 problem(s)`; the 19 batch-5 negative cases still all pass; verify green (129/926).
+Lessons: `programming-foundations-c8-l1` (DOM و رویدادها), `programming-foundations-c8-l2` (کد تمیز), `programming-foundations-c8-l3` (پروژه و گام بعدی). Titles checked by opening each JSON before writing.
+Commit: `a49d57f` on `workbuddy/programming-foundations`
+check-labs (last line): `24 lab(s) checked, 0 problem(s)`
+check-model-lessons (last line): `check-model-lessons programming-foundations: OK`
+verify (log `data/tools/tmp/verify-batch6b.log`, exit 0):
+```
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+```
+git diff --stat (commit a49d57f):
+```
+ .../src/academy/courses/programming-foundations.ts | 162 ++++++++
+ packages/content/src/academy/labs/programming-foundations.ts    | 412 +++++++++++++++++++++
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next` (c8-l1 → clean code, c8-l2 → the project lesson, c8-l3 → the step after the course, since it is the last lesson). c8-l1 names `document.querySelector`, `textContent` (and why not `innerHTML`), `addEventListener('click', …)`, `classList.add`/`classList.toggle`, `document.createElement` + `append`; c8-l2 shows a rename, an extracted helper and early returns; c8-l3 shows the build plan, the boundary checks and the one-week experiment for choosing a path.
+2. New concept ids (checked against the whole cumulative list, no duplicates): c8-l1 `dom-tree`, `element-selection`, `query-selector`, `text-content`, `class-list`, `event-listener`, `element-creation`, `event-bubbling`; c8-l2 `meaningful-name`, `single-responsibility`, `extract-function`, `duplication`, `nesting-depth`, `naming-convention`; c8-l3 `project-scope`, `build-plan`, `incremental-build`, `next-step`.
+3. Three labs (24 total). c8-l1 is an `html` lab; because there is no browser in the judge, a new shared reader (`SCRIPT_READER` + `scriptCheck`) extracts the `<script>` block and the tests assert on the script text: main = counter (`querySelector('#output')`, `addEventListener('click')`, `textContent`, listener on `#add`), a = `classList.add('active')` on click, b = text + `classList.add('done')`, c = two separate click listeners writing two different texts. c8-l2 is `typescript`: main is a working but duplicated starter (`subtotal`/`totalWithTax` each loop) and the learner exports a `sum` helper used by both; a = rename `p(x, y)` to `priceAfterDiscount(price, percent)`; b and c are `short-answer` (when removing duplication is wrong; names versus comments and one responsibility). c8-l3 is the mix: main `ordering` (build plan: ساختار → چیدمان → منطق → رویداد, scrambled in the prompt), a and b `short-answer` (small finished project; choosing the next path), c one small `typescript` task (`applyOperation` with a zero-divisor guard and an unknown-operator branch).
+4. Every form a task uses is named in the lesson text or a worked example: `querySelector`, `textContent`, `addEventListener`, `classList.add`, `classList.toggle`, `createElement`, `append`. No task needs an API the lesson never shows.
+5. Concept chain: `C8L1`, `C8L2`, `C8L3` cumulative after `C7L3`. `check-labs` green with the rebuilt course.
+6. Negative tests (script `data/tools/pf-batch6-negatives.mts`, git-ignored) — each row checks that the reference solution passes AND the plausible wrong answer is rejected:
+```
+ok   dom main: listener on mouseover instead of click -> solution passes=true, wrong fails 1/4
+ok   dom main: innerHTML instead of textContent -> solution passes=true, wrong fails 1/4
+ok   dom main: listener attached to the output, not the button -> solution passes=true, wrong fails 1/4
+ok   dom main: no listener at all (text set once) -> solution passes=true, wrong fails 2/4
+ok   dom main: selects #result instead of #output -> solution passes=true, wrong fails 1/4
+ok   dom variant a: classList.toggle instead of add -> solution passes=true, wrong fails 1/3
+ok   dom variant a: wrong class name (highlight instead of active) -> solution passes=true, wrong fails 1/3
+ok   dom variant b: class added but text never changed -> solution passes=true, wrong fails 1/4
+ok   dom variant b: wrong class name (active instead of done) -> solution passes=true, wrong fails 1/4
+ok   dom variant c: both buttons call the same handler (one text missing) -> solution passes=true, wrong fails 1/4
+ok   dom variant c: second listener missing (finish does nothing) -> solution passes=true, wrong fails 2/4
+ok   clean main: no helper exported (only renamed variables) -> solution passes=true, wrong fails 2/4
+ok   clean main: helper exists but totalWithTax forgets the tax -> solution passes=true, wrong fails 1/4
+ok   clean main: helper counts items instead of summing them -> solution passes=true, wrong fails 3/4
+ok   clean variant a: renamed the function but not the formula -> solution passes=true, wrong fails 2/3
+ok   clean variant a: parameters renamed, function name kept -> solution passes=true, wrong fails 3/3
+ok   project variant c: divide without the zero check -> solution passes=true, wrong fails 1/4
+ok   project variant c: unknown op falls through to division -> solution passes=true, wrong fails 1/4
+ok   project variant c: multiplication missing (null for *) -> solution passes=true, wrong fails 2/4
+19 negative case(s) checked, 0 problem(s)
+```
+Unsure about:
+1. The DOM tests read the script text, so they cannot tell *which* handler sets which text: an answer that swaps the two texts of variant `c` (start sets «تمام شد», finish sets «در حال اجرا») still contains both strings and passes. Every other wrong answer I tried is rejected. Closing that gap needs a real DOM or a named-function requirement in the prompt; say which you prefer.
+2. The c8-l2 structural check can only be behavioural: module exports are read-only, so a test cannot prove `subtotal` calls `sum`. The tests check that `sum` exists and sums, and that both public functions keep their old behaviour; the "no duplicated loop" part is in `criteria`, judged by the model, not by a test.
+3. c8-l1's lesson example 1 (click → `textContent`) and the main task share the same API; the main adds the counter state and its own ids, and the lab's own worked example is about script placement instead, so no task is shown solved — but the shape is close by necessity (the lesson has to name the API).
+4. c8-l3 is the last lesson, so its `next` points past the course instead of at another lesson.
+5. `npm run verify` was killed twice by the shell's ~2 minute limit even though the log had already printed `129 passed (129)` / `926 passed (926)`; run in the background it finished with exit 0 in 168s and the log has no `error TS` and no failing test. This is the environment, not the code — worth knowing when you re-run it.
+6. `00-PROMPT.md`, `01-INSTRUCTIONS.md` and `02-TASKS.md` still carry the owner's uncommitted edits; I did not stage them.
+Questions: none.
