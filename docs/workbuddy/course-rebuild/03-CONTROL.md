@@ -476,3 +476,7 @@ Known limit (accepted): text-only DOM checks cannot detect swapped texts in dom 
 Commit `b24460d`. The four steps are now `انتخاب` → `ساخت` → `آزمون` → `ثبت` (choose the smallest scope that does one clear job, build it, test it in the browser, commit the healthy version); exactly one order is defensible, since nothing can be built before it is chosen, nothing tested before it is built, and nothing recorded as healthy before it is tested. The prompt lists the same four in a different order (آزمون، ثبت، ساخت، انتخاب), the tokens carry no ZWNJ and no spaces, and `order`, `solution`, `criteria` and `hints` were changed together with it.
 Gates after the change: `24 lab(s) checked, 0 problem(s)`; negatives `23 negative case(s) checked, 0 problem(s)`, including three ordering rejections (commit before the test, build before choosing, the old layout order); `npm run verify` → `129 passed (129)` / `926 passed (926)`.
 Course row set back to WAITING_FOR_CLAUDE; nothing else touched.
+
+## Claude review of the c8-l3 ordering fix — APPROVED
+
+Order is now انتخاب ← ساخت ← آزمون ← ثبت (forced by "healthy version" wording; prompt lists steps scrambled). `check-labs` 24 lab(s), 0 problem(s). Course 1 (`programming-foundations`) is 24/24 and APPROVED. Next course and merge to `main` are the owner's decision.
