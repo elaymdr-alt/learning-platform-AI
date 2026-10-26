@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | 3/19 (c1-l1, c1-l2, c2-l1) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 12e6c0d |
+| 2 | missing-semester | 6/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | b515a4e |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -566,3 +566,84 @@ Questions: none.
 Gates re-run by Claude: `check-labs` 27 lab(s), 0 problem(s); `check-model-lessons missing-semester` 16 left (expected); `npm run verify` 129 files / 926 tests green; diff = course .ts, new labs file, labs/index.ts, this doc. Both ordering tasks have a forced order and scrambled prompts. The regenerated course .ts also carries earlier uncommitted quiz fixes from the lesson JSON: accepted.
 
 Correction (do at start of batch 2, own tiny commit): the `which cd` short-answer (c1-l1 variant b) has keywords `['داخلی','شل']`; `شل` is too easy to match and an answer that says "builtin" fails. Use stems that carry the idea, e.g. `['داخلی','builtin']` as ALTERNATIVES is not supported, so instead make the pair `['داخل','اجرایی']` (built-in / no separate executable) and add a rejection test for an answer that only says "شل". Check other short-answers in this course for the same weakness.
+
+## missing-semester batch 2 (c2-l2, c2-l3, c3-l1)
+
+STEP 0 commit: `b149194` — `fix(missing-semester): keywords of the which-cd short answer`. The `which cd` keywords are now `['داخل','اجرایی']`; a new negative row rejects an answer that only says «شل», and another row proves the pair still accepts the reference answer. I checked the only other short-answer in the course (`c2-l1` variant `c`): `['stderr','لوله','2>&1']` had the same defect in the other direction — `2>&1` rejected a correct answer that writes `2> err.txt`. It is now `['stderr','2>']`, and two rows check that `2>` (without `&1`) is accepted while an answer that only mentions the pipe is rejected. `check-labs` after STEP 0: `27 lab(s) checked, 0 problem(s)`; `ms-batch1-negatives.mts`: `33 negative case(s) checked, 0 problem(s)`.
+
+Batch commit: `b515a4e` — `feat(missing-semester): lessons c2-l2, c2-l3, c3-l1 in the model format with labs`. Lessons: `missing-semester-c2-l2` (متغیرهای محیطی، کد بازگشت، سیگنال‌ها و مجوز فایل), `missing-semester-c2-l3` (چندسازه‌ی ترمینال، alias و کار با ماشین راه دور), `missing-semester-c3-l1` (ویرایش متن با Vim). Titles checked by opening each JSON first.
+
+```
+$ npm run academy:check-labs
+30 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+check-model-lessons missing-semester: 13 lesson(s) not in the new format
+
+$ npm run verify
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+(exit 0, no `error TS` in the log)
+
+$ git show --stat --oneline HEAD
+ .../src/academy/courses/missing-semester.ts        | 173 ++++++++
+ .../content/src/academy/labs/missing-semester.ts   | 467 ++++++++++++++++++++-
+ 2 files changed, 639 insertions(+), 1 deletion(-)
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next` (c2-l2 → tmux/alias/SSH, c2-l3 → Vim, c3-l1 → language servers and coding agents). The commands I could run here were run before they were written: `DEBUG=1 bash -c 'echo $DEBUG'` → `1` and `echo "[$DEBUG]"` → `[]`, then `export DEBUG=1` → child prints `1`; `grep -q pattern app.log && … || …` → `not found`, `true; echo $?` → `0`, `false; echo $?` → `1`; `ls -l` file lines; `ssh-keygen -a 100 -t ed25519` output; `alias ll="ls -lh"; alias ll` → `alias ll='ls -lh'`.
+2. Two commands in the lessons could not be verified on this machine and are shown as the standard transcript, not as "I ran it": `chmod` does nothing on this Windows filesystem (every file stays `644`, checked with `stat -c %a`), so the permissions worked example decodes the mode string instead of showing a `chmod` transcript; `tmux` is not installed here, so the tmux example is the command sequence the lesson already describes.
+3. Three labs (30 total):
+   - `c2-l2`: main `readVar` (read `KEY=VALUE` text like `printenv`, full-name match, an empty value stays empty), variant a `runChain` (`&&`/`||` short-circuit over a list of exit codes), variant b `modeToOctal` (`rwxr-x---` → `750`), variant c `short-answer` (why `TZ=… date` leaves `$TZ` empty).
+   - `c2-l3`: main `ordering` (new → detach → attach, prompt lists them attach، detach، new), variant a `expandAlias` (only the first word, arguments kept), variant b `hostField` (read a key inside one `Host` block of an ssh config, empty when the host or key is absent), variant c `short-answer` (why alias cannot take a mid-command argument).
+   - `c3-l1`: main `applyKeys` (a tiny Normal-mode buffer: `x`, `3x`, `dw`, `d$`, `u`), variant a `short-answer` (`x` in Normal vs Insert), variant b `countOf` (`7dw` → 7, `dw` → 1), variant c `short-answer` (`di(` vs `da(`).
+4. Concept chain: `C2L2` (+12: `shell-variable`, `variable-expansion`, `environment-variable`, `export-scope`, `exit-code`, `and-or-chain`, `signal`, `job-control`, `permission-bits`, `chmod-mode`, `file-ownership`, `superuser`), `C2L3` (+9: `ssh-connection`, `key-authentication`, `ssh-config`, `file-transfer`, `terminal-multiplexer`, `tmux-session`, `dotfile`, `shell-alias`, `system-package-manager`), `C3L1` (+8: `modal-editing`, `normal-mode`, `insert-mode`, `vim-motion`, `vim-operator`, `vim-count`, `text-object`, `vim-undo`). All cumulative after `C2L1` and identical to the `concepts` arrays in the JSONs (`check-labs` enforces this). No id repeats one from course 1 or from an earlier lesson of this course.
+5. Every key a task uses is named in its lesson: `x`, `3x`, `dw`, `d$`, `u` in the Vim lesson text and examples; `Host`, `User`, `HostName`, `Port`, `IdentityFile` in the c2-l3 sections; `export`, `$?`, `&&`, `||`, `chmod` and the `rwx` values in c2-l2.
+6. Negative tests (script `data/tools/ms-batch2-negatives.mts`, git-ignored). The last six rows are a new generic check: every short-answer in the course must accept its own reference answer.
+```
+ok   env main: prefix match (DEB finds DEBUG) -> solution passes=true, wrong fails 1/4
+ok   env main: empty value falls back to the default -> solution passes=true, wrong fails 1/4
+ok   env main: returns the whole line, not the value -> solution passes=true, wrong fails 2/4
+ok   env variant a: no short-circuit, the last status always wins -> solution passes=true, wrong fails 2/5
+ok   env variant a: && behaves like || -> solution passes=true, wrong fails 3/5
+ok   env variant a: stops at the first failure and ignores a later || -> solution passes=true, wrong fails 2/5
+ok   env variant b: counts letters instead of adding their values -> solution passes=true, wrong fails 3/4
+ok   env variant b: a dash counts as a permission -> solution passes=true, wrong fails 3/4
+ok   env variant b: the first group is copied to all three -> solution passes=true, wrong fails 2/4
+ok   remote variant a: replaces the alias anywhere in the line -> solution passes=true, wrong fails 1/4
+ok   remote variant a: only an alias without arguments expands -> solution passes=true, wrong fails 1/4
+ok   remote variant a: the arguments are dropped -> solution passes=true, wrong fails 1/4
+ok   remote variant b: returns the first matching key in any block -> solution passes=true, wrong fails 2/4
+ok   remote variant b: keeps reading and returns the last block -> solution passes=true, wrong fails 3/4
+ok   vim main: undo is ignored -> solution passes=true, wrong fails 1/6
+ok   vim main: dw leaves the following space -> solution passes=true, wrong fails 1/6
+ok   vim main: d$ eats the newline too -> solution passes=true, wrong fails 1/6
+ok   vim main: the count is ignored (3x deletes one character) -> solution passes=true, wrong fails 1/6
+ok   vim variant b: only the first digit is read -> solution passes=true, wrong fails 1/4
+ok   vim variant b: the number of keys is returned -> solution passes=true, wrong fails 3/4
+ok   remote main ordering: the intended order is accepted -> accepted=true (expected true)
+ok   remote main ordering: attach before detach is rejected -> accepted=false (expected false)
+ok   remote main ordering: detach before new is rejected -> accepted=false (expected false)
+ok   env variant c: only the environment is mentioned, the child is missing -> accepted=false (expected false)
+ok   env variant c: the reference answer is accepted -> accepted=true (expected true)
+ok   remote variant c: only the function is mentioned -> accepted=false (expected false)
+ok   remote variant c: the reference answer is accepted -> accepted=true (expected true)
+ok   vim variant a: only deletion is mentioned -> accepted=false (expected false)
+ok   vim variant c: only the inside is mentioned -> accepted=false (expected false)
+ok   missing-semester-c1-l1/b: the reference answer matches its own keywords -> accepted=true
+ok   missing-semester-c2-l1/c: the reference answer matches its own keywords -> accepted=true
+ok   missing-semester-c2-l2/c: the reference answer matches its own keywords -> accepted=true
+ok   missing-semester-c2-l3/c: the reference answer matches its own keywords -> accepted=true
+ok   missing-semester-c3-l1/a: the reference answer matches its own keywords -> accepted=true
+ok   missing-semester-c3-l1/c: the reference answer matches its own keywords -> accepted=true
+35 negative case(s) checked, 0 problem(s)
+```
+
+Unsure about:
+1. The Vim simulator keeps the cursor at the first character and models `u` as one level of undo; both are stated in the task prompt. Real Vim has a cursor and an undo tree, so the lab is a model of the effect, not of the editor. I left `p` out on purpose: in real Vim `p` pastes *after* the cursor, and a lab that pasted at the start would teach the wrong thing.
+2. `readVar` takes the text of `printenv` rather than an object, and `hostField` takes the config text, because object literals and index signatures are TypeScript the course never teaches. Every task signature now uses only `string`, `number` and `string[]`.
+3. Two lesson commands are not verifiable on Windows (see point 2 of "what was built"): `chmod` is a no-op on this filesystem and `tmux` is not installed. The lesson text for both is the upstream behaviour and matches the existing sections; if you want a transcript instead, it has to be captured on Linux.
+4. The `c2-l3` ordering task (`new` → `detach` → `attach`) is forced by the tmux workflow, but a learner could argue that `attach` also happens first when a session already exists. The prompt says the session does not exist yet ("کار طولانیای روی سرور داری" and the hint "تا نشستی ساخته نشود…"), so I think one order is defensible; say if you want the wording tighter.
+5. `npm run verify` still shows 926 tests: the labs are covered by `check-labs` and the two negatives scripts, not by vitest (same as course 1).
+Questions: none.
