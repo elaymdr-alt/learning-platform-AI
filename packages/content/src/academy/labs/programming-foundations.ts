@@ -1876,11 +1876,11 @@ const arraysLab: LessonLab = {
   lesson_id: 'programming-foundations-c7-l1',
   intro: 'آرایه فهرست را نگه می‌دارد و حلقه روی آن حرکت می‌کند. اینجا توابعی می‌نویسی که فهرست را با حلقه می‌پیمایند و فهرست خالی و تک‌عضوی را هم درست جواب می‌دهند.',
   worked_example: {
-    title: 'مثال حل‌شده: میانگین با محافظ فهرست خالی',
-    body: 'مسئله: میانگین اعداد یک فهرست را می‌خواهی و فهرست ممکن است خالی باشد. حل: اول حالت خالی را جدا کن و صفر برگردان، چون تقسیم بر صفر نتیجه‌ی بی‌معنا می‌دهد. دوم جمع را با حلقه‌ی اندیس‌دار حساب کن و شرط را کوچک‌تر از طول بگذار. سوم جمع را بر length تقسیم کن. برای فهرست تک‌عضوی همان عنصر برمی‌گردد و حلقه یک بار اجرا می‌شود.',
+    title: 'مثال حل‌شده: ساختن فهرست جدید با push',
+    body: 'مسئله: فهرست قیمت‌ها را با ده درصد تخفیف به یک فهرست جدید تبدیل کن، بدون اینکه فهرست اصلی عوض شود. حل: اول یک آرایه‌ی خالی برای نتیجه بساز. دوم با حلقه‌ی اندیس‌دار هر قیمت را بخوان و شرط را کوچک‌تر از طول بگذار. سوم قیمت جدید را حساب کن و با push به آرایه‌ی نتیجه اضافه کن. چهارم آرایه‌ی نتیجه را برگردان؛ برای فهرست خالی حلقه اجرا نمی‌شود و همان آرایه‌ی خالی برمی‌گردد.',
     code: {
       language: 'typescript',
-      code: 'export function average(numbers: number[]): number {\n  if (numbers.length === 0) return 0;\n  let total = 0;\n  for (let i = 0; i < numbers.length; i++) {\n    total = total + numbers[i];\n  }\n  return total / numbers.length;\n}',
+      code: 'export function withDiscount(prices: number[]): number[] {\n  const result = [];\n  for (let i = 0; i < prices.length; i++) {\n    result.push(prices[i] - prices[i] / 10);\n  }\n  return result;\n}\n\nwithDiscount([200, 50]); // [180, 45]\nwithDiscount([]);        // []',
     },
   },
   main: tsTask(
@@ -1994,17 +1994,17 @@ const objectsLab: LessonLab = {
   lesson_id: 'programming-foundations-c7-l2',
   intro: 'شیء داده را با نام نگه می‌دارد، نه با ترتیب. اینجا شیء می‌سازی، با نقطه و براکت ویژگی می‌خوانی و تعداد ویژگی‌ها را با Object.keys می‌شمری.',
   worked_example: {
-    title: 'مثال حل‌شده: خواندن ویژگی با نامی که در متغیر است',
-    body: 'مسئله: تابعی می‌خواهی که یک ویژگی را با نامی که به آن می‌دهند بخواند. حل: اول نام ویژگی را از پارامتر بگیر و دسترسی را با براکت بنویس: obj[key]. نقطه اینجا کار نمی‌کند، چون نام ثابت نیست. دوم اگر ویژگی وجود نداشت، نتیجه undefined است؛ همان را برگردان، بدون خطا. سوم برای ویژگی‌های ثابت همان نقطه خواناتر است. چهارم همین تابع با Object.keys هم قابل ترکیب است: اول نام‌ها را بگیر، بعد هر نام را با براکت بخوان.',
+    title: 'مثال حل‌شده: ساختن شیء جدید از چند ویژگی انتخاب‌شده',
+    body: 'مسئله: از یک شیء بزرگ فقط چند ویژگی را می‌خواهی و باید شیء جدیدی بسازی. حل: اول یک شیء خالی برای نتیجه بساز. دوم فهرست نام‌های مورد نظر را با حلقه بپیمای. سوم در هر دور نام را از فهرست بخوان و مقدارش را با براکت از شیء اصلی بگیر: obj[key]. نقطه اینجا کار نمی‌کند، چون نام ثابت نیست. چهارم همان مقدار را با براکت در شیء نتیجه بگذار: result[key] = obj[key]. پنجم نتیجه را برگردان؛ اگر فهرست نام‌ها خالی بود شیء خالی برمی‌گردد و شیء اصلی دست‌نخورده می‌ماند.',
     code: {
       language: 'typescript',
-      code: "export function readField(obj: Record<string, number>, key: string): number {\n  return obj[key];\n}\n\nreadField({ price: 1200 }, 'price'); // 1200\nreadField({ price: 1200 }, 'weight'); // undefined",
+      code: 'export function pick(obj, keys) {\n  const result = {};\n  for (let i = 0; i < keys.length; i++) {\n    const key = keys[i];\n    result[key] = obj[key];\n  }\n  return result;\n}\n\npick({ a: 1, b: 2, c: 3 }, ["a", "c"]); // { a: 1, c: 3 }\npick({ a: 1 }, []);                     // {}',
     },
   },
   main: tsTask(
     'main',
     'دو تابع را export کن. makeUser(name, age) یک شیء با دو ویژگی name و age برگرداند. countKeys(obj) تعداد ویژگی‌های شیء را با Object.keys برگرداند.',
-    'export function makeUser(name: string, age: number) {\n  return {};\n}\n\nexport function countKeys(obj: Record<string, number>): number {\n  return 0;\n}\n',
+    'export function makeUser(name: string, age: number) {\n  return {};\n}\n\nexport function countKeys(obj): number {\n  return 0;\n}\n',
     [
       {
         name: 'ساخت شیء',
@@ -2019,7 +2019,7 @@ const objectsLab: LessonLab = {
         code: 'assert.equal(sol.countKeys({}), 0);\nassert.equal(sol.countKeys({ a: 1 }), 1);\nassert.equal(sol.countKeys({ a: 1, b: 2, c: 3 }), 3);',
       },
     ],
-    'export function makeUser(name: string, age: number) {\n  return { name: name, age: age };\n}\n\nexport function countKeys(obj: Record<string, number>): number {\n  return Object.keys(obj).length;\n}\n',
+    'export function makeUser(name: string, age: number) {\n  return { name: name, age: age };\n}\n\nexport function countKeys(obj): number {\n  return Object.keys(obj).length;\n}\n',
     [
       'شیء با آکولاد ساخته می‌شود و هر ویژگی یک جفت نام و مقدار است.',
       'برای شمردن، اول فهرست نام‌ها را با Object.keys بگیر و بعد length را بخوان.',
@@ -2031,7 +2031,7 @@ const objectsLab: LessonLab = {
     tsTask(
       'a',
       'دو تابع را export کن. makeBook(title, pages) یک شیء با دو ویژگی title و pages برگرداند. readField(obj, key) مقدار ویژگی را با نامی که در key آمده برگرداند و اگر ویژگی نبود undefined بدهد.',
-      "export function makeBook(title: string, pages: number) {\n  return {};\n}\n\nexport function readField(obj: Record<string, number>, key: string): number {\n  return 0;\n}\n",
+      "export function makeBook(title: string, pages: number) {\n  return {};\n}\n\nexport function readField(obj, key: string): number {\n  return 0;\n}\n",
       [
         {
           name: 'ساخت کتاب',
@@ -2046,7 +2046,7 @@ const objectsLab: LessonLab = {
           code: "assert.equal(sol.readField({ a: 7 }, 'z'), undefined);",
         },
       ],
-      "export function makeBook(title: string, pages: number) {\n  return { title: title, pages: pages };\n}\n\nexport function readField(obj: Record<string, number>, key: string): number {\n  return obj[key];\n}\n",
+      "export function makeBook(title: string, pages: number) {\n  return { title: title, pages: pages };\n}\n\nexport function readField(obj, key: string): number {\n  return obj[key];\n}\n",
       [
         'نام ویژگی اینجا در متغیر key است، پس نقطه جواب نمی‌دهد.',
         'برای ویژگی ناموجود همان undefined برمی‌گردد و خطا نمی‌دهد.',
@@ -2056,7 +2056,7 @@ const objectsLab: LessonLab = {
     tsTask(
       'b',
       'دو تابع را export کن. describeProduct(product) رشته‌ی «NAME: PRICE» را برگرداند، مثلاً «کیبورد: 1200». hasKey(obj, key) فقط وقتی true بدهد که آن ویژگی در شیء باشد.',
-      "export function describeProduct(product: { name: string; price: number }): string {\n  return '';\n}\n\nexport function hasKey(obj: Record<string, number>, key: string): boolean {\n  return false;\n}\n",
+      "export function describeProduct(product): string {\n  return '';\n}\n\nexport function hasKey(obj, key: string): boolean {\n  return false;\n}\n",
       [
         {
           name: 'توصیف محصول',
@@ -2071,7 +2071,7 @@ const objectsLab: LessonLab = {
           code: "assert.equal(sol.hasKey({ a: 1 }, 'b'), false);\nassert.equal(sol.hasKey({}, 'a'), false);",
         },
       ],
-      "export function describeProduct(product: { name: string; price: number }): string {\n  return `${product.name}: ${product.price}`;\n}\n\nexport function hasKey(obj: Record<string, number>, key: string): boolean {\n  return obj[key] !== undefined;\n}\n",
+      "export function describeProduct(product): string {\n  return `${product.name}: ${product.price}`;\n}\n\nexport function hasKey(obj, key: string): boolean {\n  return obj[key] !== undefined;\n}\n",
       [
         'برای توصیف، هر دو ویژگی را با نقطه بخوان و در رشته‌ی قالب‌دار بگذار.',
         'برای وجود ویژگی، مقدار آن را با undefined مقایسه کن.',
@@ -2081,7 +2081,7 @@ const objectsLab: LessonLab = {
     tsTask(
       'c',
       'دو تابع را export کن. addStock(product, stock) ویژگی stock را به شیء اضافه کند و همان شیء را برگرداند. sumValues(obj) جمع مقدارهای عددی شیء را با Object.keys برگرداند و برای شیء خالی صفر بدهد.',
-      'export function addStock(product: Record<string, number>, stock: number) {\n  return product;\n}\n\nexport function sumValues(obj: Record<string, number>): number {\n  return 0;\n}\n',
+      'export function addStock(product, stock: number) {\n  return product;\n}\n\nexport function sumValues(obj): number {\n  return 0;\n}\n',
       [
         {
           name: 'افزودن ویژگی',
@@ -2096,7 +2096,7 @@ const objectsLab: LessonLab = {
           code: 'assert.equal(sol.sumValues({}), 0);\nassert.equal(sol.sumValues({ a: 5 }), 5);\nassert.equal(sol.sumValues({ a: 1, b: 2, c: 3 }), 6);',
         },
       ],
-      'export function addStock(product: Record<string, number>, stock: number) {\n  product.stock = stock;\n  return product;\n}\n\nexport function sumValues(obj: Record<string, number>): number {\n  let total = 0;\n  const keys = Object.keys(obj);\n  for (let i = 0; i < keys.length; i++) {\n    total = total + obj[keys[i]];\n  }\n  return total;\n}\n',
+      'export function addStock(product, stock: number) {\n  product.stock = stock;\n  return product;\n}\n\nexport function sumValues(obj): number {\n  let total = 0;\n  const keys = Object.keys(obj);\n  for (let i = 0; i < keys.length; i++) {\n    total = total + obj[keys[i]];\n  }\n  return total;\n}\n',
       [
         'افزودن ویژگی با یک انتساب ساده انجام می‌شود: product.stock = stock.',
         'برای جمع، اول نام‌ها را با Object.keys بگیر و بعد هر مقدار را با براکت بخوان.',
