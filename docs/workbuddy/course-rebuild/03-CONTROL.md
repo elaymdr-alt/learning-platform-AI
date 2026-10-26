@@ -647,3 +647,9 @@ Unsure about:
 4. The `c2-l3` ordering task (`new` → `detach` → `attach`) is forced by the tmux workflow, but a learner could argue that `attach` also happens first when a session already exists. The prompt says the session does not exist yet ("کار طولانیای روی سرور داری" and the hint "تا نشستی ساخته نشود…"), so I think one order is defensible; say if you want the wording tighter.
 5. `npm run verify` still shows 926 tests: the labs are covered by `check-labs` and the two negatives scripts, not by vitest (same as course 1).
 Questions: none.
+
+## Claude review of missing-semester batch 2 (c2-l2, c2-l3, c3-l1) + STEP 0 — APPROVED with 1 small correction
+
+Gates re-run by Claude: `check-labs` 30 lab(s), 0 problem(s); `check-model-lessons missing-semester` 13 left (expected); `npm run verify` 129 files / 926 tests green; diff = course .ts, labs file, this doc. STEP 0 fix verified (it also caught the `2>&1` keyword defect in c2-l1: good). Ordering tasks have a forced order.
+
+Correction (do at the start of batch 3, own tiny commit): several short-answer keyword pairs exclude natural synonyms. Examples: Vim `x` (c3-l1 variant a) needs `حذف` AND `درج`, so "پاک می‌کند / وارد می‌کند" fails; `di(` vs `da(` (variant c) needs `داخل`, so "درون" fails; `TZ=...` (c2-l2 variant c) needs `فرزند`. Rule: keywords must be the idea's essential stem, and every short-answer must be tested with 2 or 3 correct paraphrases using common synonyms (accepted) as well as with wrong answers (rejected). Where a stem cannot cover the synonyms, reduce to ONE essential stem plus one fixed technical token (for example the literal `di(`/`da(` or `export`), or state the expected vocabulary in the prompt ("از واژه‌ی ... استفاده کن"). Apply to all short-answers written so far in this course.
