@@ -42,6 +42,44 @@ const C2L1 = [
   'pipeline-concurrency',
   'interactive-filter',
 ];
+const C2L2 = [
+  ...C2L1,
+  'shell-variable',
+  'variable-expansion',
+  'environment-variable',
+  'export-scope',
+  'exit-code',
+  'and-or-chain',
+  'signal',
+  'job-control',
+  'permission-bits',
+  'chmod-mode',
+  'file-ownership',
+  'superuser',
+];
+const C2L3 = [
+  ...C2L2,
+  'ssh-connection',
+  'key-authentication',
+  'ssh-config',
+  'file-transfer',
+  'terminal-multiplexer',
+  'tmux-session',
+  'dotfile',
+  'shell-alias',
+  'system-package-manager',
+];
+const C3L1 = [
+  ...C2L3,
+  'modal-editing',
+  'normal-mode',
+  'insert-mode',
+  'vim-motion',
+  'vim-operator',
+  'vim-count',
+  'text-object',
+  'vim-undo',
+];
 
 const tsTask = (
   id: string,
@@ -527,4 +565,431 @@ assert.deepEqual(none.rest, ['a', 'b']);`,
   allowed_concepts: [...C2L1],
 };
 
-export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [shellLab, pipeLab, argsLab];
+const envLab: LessonLab = {
+  lesson_id: 'missing-semester-c2-l2',
+  intro:
+    'متغیر محیطی، کد بازگشت و رشته‌ی مجوز، سه قراردادی هستند که اسکریپت‌ها را قابل اتکا می‌کنند. داور ترمینال ندارد، پس هر سه را روی متن شبیه‌سازی می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: از خروجی printenv یک متغیر را بخوان',
+    body: 'مسئله: خروجی `printenv` را داری و می‌خواهی مقدار یک متغیر را پیدا کنی. حل: اول هر خط یک جفت `KEY=VALUE` است. دوم خطی را بگرد که بخش پیش از علامت `=` عیناً همان نام باشد؛ اگر فقط شروع خط را مقایسه کنی، `DEB` خط `DEBUG=1` را هم می‌گیرد و این غلط است. سوم مقدار، هر چیزی است که بعد از اولین `=` می‌آید، حتی اگر خالی باشد؛ متغیر تعریف‌شده‌ی خالی با متغیر تعریف‌نشده یکی نیست. چهارم اگر چنین خطی نبود، مقدار پیش‌فرض را برگردان.',
+    code: {
+      language: 'console',
+      code: 'missing:~$ printenv | grep HOME\nHOME=/home/alice\nmissing:~$ printenv | grep DEBUG\nDEBUG=',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `readVar(envText, name, fallback)` را export کن که از متنی مثل خروجی `printenv` (هر خط یک `KEY=VALUE`) مقدار متغیر `name` را بخواند. اگر خطی با همان نام دقیق بود، مقدارش را برگردان؛ متغیر تعریف‌شده با مقدار خالی باید رشته‌ی خالی بدهد، نه مقدار پیش‌فرض. اگر هیچ خطی با آن نام نبود، `fallback` را برگردان.',
+    String.raw`export function readVar(envText: string, name: string, fallback: string): string {
+  return fallback;
+}`,
+    [
+      {
+        name: 'متغیر موجود',
+        code: String.raw`assert.equal(sol.readVar('HOME=/home/alice\nLANG=en_US.UTF-8', 'HOME', '/tmp'), '/home/alice');`,
+      },
+      {
+        name: 'متغیر غایب',
+        code: String.raw`assert.equal(sol.readVar('HOME=/home/alice', 'TZ', 'UTC'), 'UTC');`,
+      },
+      {
+        name: 'مقدار خالی',
+        code: String.raw`assert.equal(sol.readVar('DEBUG=', 'DEBUG', 'off'), '');`,
+      },
+      {
+        name: 'نام کوتاه‌تر تطبیق نمی‌کند',
+        code: String.raw`assert.equal(sol.readVar('DEBUG=1', 'DEB', 'none'), 'none');`,
+      },
+    ],
+    String.raw`export function readVar(envText: string, name: string, fallback: string): string {
+  for (const line of envText.split('\n')) {
+    const at = line.indexOf('=');
+    if (at === -1) continue;
+    if (line.slice(0, at) === name) {
+      return line.slice(at + 1);
+    }
+  }
+  return fallback;
+}`,
+    [
+      'هر خط را از محل `=` به دو تکه بشکن و تکه‌ی اول را با نام مقایسه کن.',
+      'مقایسه باید کامل باشد؛ `DEB` نباید با `DEBUG` بخواند.',
+      'مقدار خالی هم یک مقدار است، پس نباید به مقدار پیش‌فرض بیفتد.',
+    ],
+    ['مقدار متغیر موجود را برمی‌گرداند', 'برای متغیر غایب پیش‌فرض می‌دهد', 'مقدار خالی را خالی نگه می‌دارد', 'تطبیق نام کامل است'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `runChain(statuses, ops)` را export کن که کد بازگشت نهایی یک زنجیره‌ی `&&` و `||` را بدهد: `statuses` کد هر دستور و `ops` عملگر بین آن‌هاست. اگر عملگر `&&` باشد و کد فعلی ناصفر، دستور بعدی اجرا نمی‌شود؛ اگر `||` باشد و کد فعلی صفر، دستور بعدی اجرا نمی‌شود. کد نهایی همان کد آخرین دستور اجراشده است.',
+      String.raw`export function runChain(statuses: number[], ops: string[]): number {
+  return statuses[statuses.length - 1];
+}`,
+      [
+        {
+          name: 'دو موفق',
+          code: String.raw`assert.equal(sol.runChain([0, 0], ['&&']), 0);`,
+        },
+        {
+          name: 'شکست اول زنجیره را می‌بندد',
+          code: String.raw`assert.equal(sol.runChain([1, 0], ['&&']), 1);`,
+        },
+        {
+          name: 'شکست با || ادامه می‌دهد',
+          code: String.raw`assert.equal(sol.runChain([1, 0], ['||']), 0);`,
+        },
+        {
+          name: 'موفقیت با || دستور بعد را رد می‌کند',
+          code: String.raw`assert.equal(sol.runChain([0, 1], ['||']), 0);`,
+        },
+        {
+          name: 'زنجیره‌ی سه‌تایی',
+          code: String.raw`assert.equal(sol.runChain([1, 0, 0], ['&&', '||']), 0);`,
+        },
+      ],
+      String.raw`export function runChain(statuses: number[], ops: string[]): number {
+  let status = statuses[0];
+  for (let i = 1; i < statuses.length; i++) {
+    const op = ops[i - 1];
+    if (op === '&&' && status !== 0) continue;
+    if (op === '||' && status === 0) continue;
+    status = statuses[i];
+  }
+  return status;
+}`,
+      [
+        'کد جاری را از دستور اول شروع کن و یکی‌یکی جلو برو.',
+        '`&&` با شکست می‌پرد و `||` با موفقیت.',
+        'اگر دستوری اجرا نشود، کد جاری دست‌نخورده می‌ماند.',
+      ],
+      ['&& با شکست اتصال کوتاه می‌کند', '|| با موفقیت اتصال کوتاه می‌کند', 'کد نهایی آخرین دستور اجراشده است'],
+    ),
+    tsTask(
+      'b',
+      'تابع `modeToOctal(mode)` را export کن که رشته‌ی نه‌نویسی مجوز مثل `rwxr-x---` را به رشته‌ی سه‌رقمی مثل `750` برگرداند. در هر گروه سه‌نویسی `r` ارزش ۴، `w` ارزش ۲ و `x` ارزش ۱ دارد و `-` صفر است.',
+      String.raw`export function modeToOctal(mode: string): string {
+  return '000';
+}`,
+      [
+        {
+          name: 'مالک کامل، گروه خواندن و اجرا',
+          code: String.raw`assert.equal(sol.modeToOctal('rwxr-x---'), '750');`,
+        },
+        {
+          name: 'فایل معمولی',
+          code: String.raw`assert.equal(sol.modeToOctal('rw-r--r--'), '644');`,
+        },
+        {
+          name: 'همه‌چیز باز',
+          code: String.raw`assert.equal(sol.modeToOctal('rwxrwxrwx'), '777');`,
+        },
+        {
+          name: 'بدون هیچ مجوز',
+          code: String.raw`assert.equal(sol.modeToOctal('---------'), '000');`,
+        },
+      ],
+      String.raw`export function modeToOctal(mode: string): string {
+  const values = [0, 0, 0];
+  for (let i = 0; i < 9; i++) {
+    const ch = mode.charAt(i);
+    const group = Math.floor(i / 3);
+    if (ch === 'r') values[group] = values[group] + 4;
+    if (ch === 'w') values[group] = values[group] + 2;
+    if (ch === 'x') values[group] = values[group] + 1;
+  }
+  return values.join('');
+}`,
+      [
+        'هر سه نویسه یک گروه است: مالک، گروه، بقیه.',
+        'در هر گروه ارزش‌ها را جمع کن، نه اینکه جای هم بگذاری.',
+        '`-` هیچ ارزشی ندارد.',
+      ],
+      ['هر گروه به یک رقم تبدیل می‌شود', 'r=4 و w=2 و x=1', 'خط تیره صفر است', 'ترتیب گروه‌ها حفظ می‌شود'],
+    ),
+    answerTask(
+      'c',
+      'دستور `TZ=Asia/Tokyo date` را می‌زنی و بعد `echo $TZ` خالی است، در حالی که `date` زمان درست را نشان داد. با یک یا دو جمله توضیح بده چرا.',
+      ['فرزند', 'محیط'],
+      'چون متغیر فقط برای همان فرزند تنظیم شد و به محیط شل اضافه نشد؛ برای ماندگاری باید `export` بزنی.',
+      ['به این فکر کن که متغیر پیش از دستور برای چه کسی تنظیم می‌شود.', 'تفاوت متغیر یک دستور با متغیر نشست چیست؟'],
+      ['متغیر را مخصوص همان فرزند می‌داند', 'می‌گوید به محیط شل اضافه نشده', 'export را راه ماندگاری می‌داند'],
+    ),
+  ],
+  allowed_concepts: [...C2L2],
+};
+
+const remoteLab: LessonLab = {
+  lesson_id: 'missing-semester-c2-l3',
+  intro:
+    'نشست tmux، alias و بلوک‌های SSH سه ابزاری هستند که کار روی ماشین راه دور را قابل تحمل می‌کنند. داور نه SSH دارد نه tmux، پس اینجا نشست را مرتب می‌کنی، alias را باز می‌کنی و یک بلوک `Host` را می‌خوانی.',
+  worked_example: {
+    title: 'مثال حل‌شده: یک بلوک Host را بخوان',
+    body: 'مسئله: فایل `~/.ssh/config` را داری و می‌خواهی بدانی بلوک `db` چه پورتی دارد. حل: اول خطوط را از بالا بخوان و هر جا خطی با `Host` شروع شد، نام میزبان همان خط است. دوم از آن خط به بعد، خطوط تودرتو مال همان میزبان‌اند تا به `Host` بعدی برسی. سوم خط `Port 2222` یعنی کلید `Port` و مقدار `2222`. چهارم اگر نام میزبان پیدا نشد یا آن کلید در بلوکش نبود، جواب خالی است، نه حدس.',
+    code: {
+      language: 'text',
+      code: 'Host vm\n    User alice\n    Port 2222\n\nHost db\n    User bob\n\n# Port of vm = 2222, Port of db = (nothing)',
+    },
+  },
+  main: orderTask(
+    'main',
+    'کار طولانی‌ای روی سرور داری و می‌دانی که اتصال قطع می‌شود. سه کاری که می‌کنی را به ترتیب بنویس: وصل شدن دوباره به نشست (attach)، جدا کردن نشست از ترمینال (detach)، ساختن نشست نام‌دار (new). واژه‌ها را با فاصله بنویس.',
+    ['new', 'detach', 'attach'],
+    ['تا نشستی ساخته نشود، چیزی برای جدا کردن نیست.', 'وصل شدن دوباره فقط بعد از جدا شدن معنا دارد.'],
+    ['ترتیب new، سپس detach، سپس attach'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `expandAlias(line, aliasName, aliasValue)` را export کن که مثل شل رفتار کند: اگر واژه‌ی اول خط دقیقاً همان نام alias بود، آن را با مقدارش عوض کن و بقیه‌ی خط را دست‌نخورده نگه دار. اگر واژه‌ی اول چیز دیگری بود، خط را همان‌طور برگردان؛ alias فقط واژه‌ی اول را می‌گیرد.',
+      String.raw`export function expandAlias(line: string, aliasName: string, aliasValue: string): string {
+  return line.replace(aliasName, aliasValue);
+}`,
+      [
+        {
+          name: 'alias تنها',
+          code: String.raw`assert.equal(sol.expandAlias('ll', 'll', 'ls -lh'), 'ls -lh');`,
+        },
+        {
+          name: 'alias با آرگومان',
+          code: String.raw`assert.equal(sol.expandAlias('ll /tmp', 'll', 'ls -lh'), 'ls -lh /tmp');`,
+        },
+        {
+          name: 'دستور دیگر',
+          code: String.raw`assert.equal(sol.expandAlias('ls -la', 'll', 'ls -lh'), 'ls -la');`,
+        },
+        {
+          name: 'واژه‌ی دوم عوض نمی‌شود',
+          code: String.raw`assert.equal(sol.expandAlias('echo ll', 'll', 'ls -lh'), 'echo ll');`,
+        },
+      ],
+      String.raw`export function expandAlias(line: string, aliasName: string, aliasValue: string): string {
+  const at = line.indexOf(' ');
+  const first = at === -1 ? line : line.slice(0, at);
+  if (first !== aliasName) return line;
+  const rest = at === -1 ? '' : line.slice(at);
+  return aliasValue + rest;
+}`,
+      [
+        'خط را به واژه‌ی اول و بقیه بشکن.',
+        'alias فقط وقتی اعمال می‌شود که واژه‌ی اول دقیقاً همان نام باشد.',
+        'فاصله‌ی بین واژه‌ی اول و بقیه را نگه دار تا آرگومان‌ها به هم نچسبند.',
+      ],
+      ['واژه‌ی اول با مقدار alias عوض می‌شود', 'آرگومان‌ها حفظ می‌شوند', 'واژه‌های بعدی دست‌نخورده می‌مانند'],
+    ),
+    tsTask(
+      'b',
+      'تابع `hostField(config, hostName, key)` را export کن که از متن `~/.ssh/config` مقدار یک کلید را داخل بلوک یک میزبان برگرداند؛ مثلاً مقدار `Port` برای `vm`. بلوک با خطی که با `Host` شروع می‌شود مشخص می‌شود و تا `Host` بعدی ادامه دارد. اگر میزبان یا کلید نبود، رشته‌ی خالی برگردان.',
+      String.raw`export function hostField(config: string, hostName: string, key: string): string {
+  const lines = config.split('\n');
+  for (const line of lines) {
+    const parts = line.trim().split(/\s+/);
+    if (parts[0] === key) return parts.slice(1).join(' ');
+  }
+  return '';
+}`,
+      [
+        {
+          name: 'کلید در بلوک درست',
+          code: String.raw`const config = 'Host vm\n    User alice\n    Port 2222\n\nHost db\n    User bob\n';
+assert.equal(sol.hostField(config, 'vm', 'Port'), '2222');`,
+        },
+        {
+          name: 'کاربر بلوک اول',
+          code: String.raw`const config = 'Host vm\n    User alice\n    Port 2222\n\nHost db\n    User bob\n';
+assert.equal(sol.hostField(config, 'vm', 'User'), 'alice');`,
+        },
+        {
+          name: 'کلید در بلوک دیگر نادیده گرفته می‌شود',
+          code: String.raw`const config = 'Host vm\n    User alice\n    Port 2222\n\nHost db\n    User bob\n';
+assert.equal(sol.hostField(config, 'db', 'Port'), '');`,
+        },
+        {
+          name: 'میزبان غایب',
+          code: String.raw`const config = 'Host vm\n    User alice\n';
+assert.equal(sol.hostField(config, 'nope', 'User'), '');`,
+        },
+      ],
+      String.raw`export function hostField(config: string, hostName: string, key: string): string {
+  let inside = false;
+  for (const line of config.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    const parts = trimmed.split(/\s+/);
+    if (parts[0] === 'Host') {
+      inside = parts[1] === hostName;
+      continue;
+    }
+    if (inside && parts[0] === key) {
+      return parts.slice(1).join(' ');
+    }
+  }
+  return '';
+}`,
+      [
+        'اول باید بدانی داخل کدام بلوک هستی؛ یک متغیر برای همین نگه دار.',
+        'خط `Host` بلوک تازه را شروع می‌کند و بلوک قبلی را می‌بندد.',
+        'کلید را فقط وقتی بخوان که داخل بلوک درست باشی.',
+      ],
+      ['بلوک درست را پیدا می‌کند', 'کلید بلوک‌های دیگر را برنمی‌دارد', 'برای میزبان غایب رشته‌ی خالی می‌دهد'],
+    ),
+    answerTask(
+      'c',
+      'می‌خواهی با `alias` کاری کنی که یک دستور، آرگومانش را وسط دستور دیگری بگذارد. توضیح بده چرا alias از عهده‌ی این کار برنمی‌آید و جایش چه می‌گذاری.',
+      ['آرگومان', 'تابع'],
+      'چون alias فقط واژه‌ی اول را با یک متن ثابت عوض می‌کند و آرگومان را در میانه‌ی دستور نمی‌پذیرد؛ برای این کار یک تابع شل می‌نویسیم.',
+      ['به این فکر کن که alias چه چیزی را و کجا عوض می‌کند.', 'چه ساختاری در شل آرگومان می‌گیرد؟'],
+      ['محدودیت alias را به واژه‌ی اول و متن ثابت وصل می‌کند', 'تابع شل را جایگزین می‌داند'],
+    ),
+  ],
+  allowed_concepts: [...C2L3],
+};
+
+const vimLab: LessonLab = {
+  lesson_id: 'missing-semester-c3-l1',
+  intro:
+    'در Vim حرکت اسم است و ویرایش فعل؛ همین ترکیب، ویرایش را سریع می‌کند. داور ویرایشگر ندارد، پس چند کلید حالت Normal را روی یک پیکره‌ی متنی اجرا می‌کنی و نتیجه‌ی نهایی را می‌سنجی.',
+  worked_example: {
+    title: 'مثال حل‌شده: سه کلید را روی یک خط دنبال کن',
+    body: 'مسئله: پیکره `alpha beta` را داری و کلیدهای `x` و `dw` را می‌زنی؛ نتیجه چیست؟ حل: اول نشانگر روی نویسه‌ی اول است و `x` همان نویسه را حذف می‌کند، پس `lpha beta` می‌ماند. دوم `dw` از نشانگر تا آغاز واژه‌ی بعد را حذف می‌کند؛ یعنی واژه‌ی `lpha` و فاصله‌ی بعدش می‌رود و `beta` می‌ماند. سوم اگر بعد از آن `u` بزنی، فقط تغییر آخر برمی‌گردد و `lpha beta` برمی‌گردد. چهارم پس `u` یک پله برمی‌گرداند، نه کل تاریخ را.',
+    code: {
+      language: 'text',
+      code: 'start:   alpha beta\nx:       lpha beta\ndw:      beta\nu:       lpha beta',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `applyKeys(text, keys)` را export کن که چند کلید حالت Normal را به ترتیب روی یک پیکره اعمال کند و متن نهایی را برگرداند. نشانگر همیشه روی نویسه‌ی اول است و کلیدها این‌ها هستند: `x` یک نویسه از ابتدا حذف می‌کند، `3x` سه نویسه از ابتدا، `dw` تا آغاز واژه‌ی بعد (واژه و فاصله‌های بعدش)، `d$` تا انتهای همان خط (نویسه‌ی خط جدید می‌ماند) و `u` آخرین تغییر را برمی‌گرداند.',
+    String.raw`export function applyKeys(text: string, keys: string[]): string {
+  let current = text;
+  for (const key of keys) {
+    if (key === 'x') {
+      current = current.slice(1);
+    }
+  }
+  return current;
+}`,
+    [
+      {
+        name: 'یک نویسه',
+        code: String.raw`assert.equal(sol.applyKeys('hello world', ['x']), 'ello world');`,
+      },
+      {
+        name: 'سه نویسه با شمارنده',
+        code: String.raw`assert.equal(sol.applyKeys('hello world', ['3x']), 'lo world');`,
+      },
+      {
+        name: 'حذف واژه',
+        code: String.raw`assert.equal(sol.applyKeys('hello world', ['dw']), 'world');`,
+      },
+      {
+        name: 'حذف تا انتهای خط',
+        code: String.raw`assert.equal(sol.applyKeys('one\ntwo', ['d$']), '\ntwo');`,
+      },
+      {
+        name: 'برگرداندن تغییر آخر',
+        code: String.raw`assert.equal(sol.applyKeys('hello', ['x', 'u']), 'hello');`,
+      },
+      {
+        name: 'دو حذف پشت سر هم',
+        code: String.raw`assert.equal(sol.applyKeys('ab', ['x', 'x']), '');`,
+      },
+    ],
+    String.raw`export function applyKeys(text: string, keys: string[]): string {
+  let current = text;
+  let previous = text;
+  for (const key of keys) {
+    if (key === 'u') {
+      current = previous;
+      continue;
+    }
+    previous = current;
+    if (key === 'dw') {
+      current = current.replace(/^[^ ]+ */, '');
+    } else if (key === 'd$') {
+      const at = current.indexOf('\n');
+      current = at === -1 ? '' : current.slice(at);
+    } else if (key.endsWith('x')) {
+      const count = key === 'x' ? 1 : Number(key.slice(0, -1));
+      current = current.slice(count);
+    }
+  }
+  return current;
+}`,
+      [
+        'برای هر کلید یک شاخه بگذار و متن جاری را عوض کن.',
+        'برای `u` باید متن پیش از آخرین تغییر را نگه داشته باشی.',
+        'شمارنده در `3x` یعنی سه بار همان حذف، پس می‌توانی سه نویسه را یک‌جا برداری.',
+      ],
+      ['x و 3x از ابتدا حذف می‌کنند', 'dw تا آغاز واژه‌ی بعد می‌برد', 'd$ تا انتهای خط می‌برد و خط جدید می‌ماند', 'u آخرین تغییر را برمی‌گرداند'],
+    ),
+  variants: [
+    answerTask(
+      'a',
+      'کلید `x` در حالت Normal و در حالت Insert چه کاری می‌کند؟ تفاوت را با یک یا دو جمله بگو.',
+      ['حذف', 'درج'],
+      'در Normal نویسه‌ی زیر نشانگر را حذف می‌کند، ولی در Insert خودِ حرف x را درج می‌کند.',
+      ['به این فکر کن که هر حالت برای چه نوع کاری است.', 'یکی از این دو، متن را کوتاه می‌کند.'],
+      ['کار x در Normal را حذف می‌داند', 'کار x در Insert را درج می‌داند'],
+    ),
+    tsTask(
+      'b',
+      'تابع `countOf(keys)` را export کن که شمارنده‌ی ابتدای یک دستور Vim را برگرداند: اگر دستور با رقم شروع شود، همان عدد، وگرنه ۱. مثلاً `7dw` هفت و `dw` یک.',
+      String.raw`export function countOf(keys: string): number {
+  return 1;
+}`,
+      [
+        {
+          name: 'شمارنده‌ی دو رقمی',
+          code: String.raw`assert.equal(sol.countOf('7dw'), 7);`,
+        },
+        {
+          name: 'بدون شمارنده',
+          code: String.raw`assert.equal(sol.countOf('dw'), 1);`,
+        },
+        {
+          name: 'شمارنده پیش از حرکت',
+          code: String.raw`assert.equal(sol.countOf('12G'), 12);`,
+        },
+        {
+          name: 'یک کلید تنها',
+          code: String.raw`assert.equal(sol.countOf('x'), 1);`,
+        },
+      ],
+      String.raw`export function countOf(keys: string): number {
+  let digits = '';
+  for (const ch of keys) {
+    if (ch >= '0' && ch <= '9') {
+      digits = digits + ch;
+    } else {
+      break;
+    }
+  }
+  return digits === '' ? 1 : Number(digits);
+}`,
+      [
+        'شمارنده همیشه ابتدای دستور است.',
+        'تا وقتی نویسه رقم است جمع کن و در اولین نویسه‌ی غیررقم بایست.',
+        'اگر هیچ رقمی نبود، شمارنده ۱ است.',
+      ],
+      ['شمارنده‌ی چندرقمی را می‌خواند', 'برای دستور بدون شمارنده ۱ می‌دهد'],
+    ),
+    answerTask(
+      'c',
+      'فرق `di(` و `da(` در حالت Normal چیست؟',
+      ['داخل', 'پرانتز'],
+      '`di(` فقط محتوای داخل پرانتز را پاک می‌کند و `da(` پرانتزها را هم برمی‌دارد.',
+      ['به معنی `i` و `a` در Vim فکر کن.', 'کدام یکی خودِ نشانه‌ها را هم پاک می‌کند؟'],
+      ['تفاوت را به درون و اطراف نسبت می‌دهد', 'می‌گوید da پرانتزها را هم حذف می‌کند'],
+    ),
+  ],
+  allowed_concepts: [...C3L1],
+};
+
+export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
+  shellLab,
+  pipeLab,
+  argsLab,
+  envLab,
+  remoteLab,
+  vimLab,
+];
