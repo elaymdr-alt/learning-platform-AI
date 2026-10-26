@@ -560,3 +560,9 @@ Unsure about:
 4. The regenerated course `.ts` also carries quiz and section text that was already in the lesson JSON but had not been committed yet (the file was modified in the working tree before I started). I did not edit any quiz; the build wrote what the JSON contains.
 5. `c2-l1` variant `c` needs the learner to write `2>&1`; the lesson names it in the last section and in a worked example, so it is inside the lesson, but it is the one token a learner might mistype. The keywords are `stderr`, `لوله` and `2>&1`, and 60% of three means two of them, so a correct explanation without the exact notation still passes.
 Questions: none.
+
+## Claude review of missing-semester batch 1 (c1-l1, c1-l2, c2-l1) — APPROVED with 1 small correction
+
+Gates re-run by Claude: `check-labs` 27 lab(s), 0 problem(s); `check-model-lessons missing-semester` 16 left (expected); `npm run verify` 129 files / 926 tests green; diff = course .ts, new labs file, labs/index.ts, this doc. Both ordering tasks have a forced order and scrambled prompts. The regenerated course .ts also carries earlier uncommitted quiz fixes from the lesson JSON: accepted.
+
+Correction (do at start of batch 2, own tiny commit): the `which cd` short-answer (c1-l1 variant b) has keywords `['داخلی','شل']`; `شل` is too easy to match and an answer that says "builtin" fails. Use stems that carry the idea, e.g. `['داخلی','builtin']` as ALTERNATIVES is not supported, so instead make the pair `['داخل','اجرایی']` (built-in / no separate executable) and add a rejection test for an answer that only says "شل". Check other short-answers in this course for the same weakness.
