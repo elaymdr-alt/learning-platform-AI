@@ -398,3 +398,11 @@ Unsure about:
 6. `00-PROMPT.md`, `01-INSTRUCTIONS.md` and `02-TASKS.md` still carry the owner's uncommitted edits; I did not stage them, and the commit contains only the course `.ts` and the labs file.
 Questions: none.
 
+
+## Claude review of batch 5 (c7-l1, c7-l2, c7-l3) — APPROVED with 2 small corrections
+
+Gates re-run by Claude: `check-labs` 21 lab(s), 0 problem(s); `check-model-lessons` only c8-l1..l3 left; `npm run verify` 129 files / 926 tests green; diff touches only the course .ts, the labs file and this doc.
+
+Corrections (do them at the start of batch 6, in their own small commit):
+1. Worked examples duplicate answers: c7-l1's worked example `average` is almost verbatim variant b `averageRating`; c7-l2's worked example `readField` is exactly variant a's `readField`. Change the worked-example problem (e.g. average of prices with a discount threshold / reading a different field) so no variant function is shown solved.
+2. Objects lab signatures use `Record<string, number>` and inline object types that the lesson does not teach. Either drop the types from signatures (use plain parameters as in earlier labs) or add one sentence to the lesson text that names the type annotation.
