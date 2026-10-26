@@ -117,6 +117,27 @@ const C7L3 = [
   'logic-error',
   'debug-print',
 ];
+const C8L1 = [
+  ...C7L3,
+  'dom-tree',
+  'element-selection',
+  'query-selector',
+  'text-content',
+  'class-list',
+  'event-listener',
+  'element-creation',
+  'event-bubbling',
+];
+const C8L2 = [
+  ...C8L1,
+  'meaningful-name',
+  'single-responsibility',
+  'extract-function',
+  'duplication',
+  'nesting-depth',
+  'naming-convention',
+];
+const C8L3 = [...C8L2, 'project-scope', 'build-plan', 'incremental-build', 'next-step'];
 
 const htmlTask = (
   id: string,
@@ -211,6 +232,18 @@ const after = (cls) => {
 
 /** An HTML lab test that needs the children reader. */
 const htmlCheck = (name: string, body: string): LabTask['tests'][number] => ({ name, code: HTML_CHILDREN + body });
+
+/** Shared reader for the DOM lab tests: the <script> block of sol.html with comments removed.
+ * There is no browser in the judge, so these tests read the script text. */
+const SCRIPT_READER = String.raw`
+const script = (sol.html.match(/<script[^>]*>([\s\S]*?)<\/script>/i) || ['', ''])[1]
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '');
+const has = (re) => re.test(script);
+`;
+
+/** A DOM lab test: script reader first, then the assertions of this one test. */
+const scriptCheck = (name: string, body: string): LabTask['tests'][number] => ({ name, code: SCRIPT_READER + body });
 
 const webLab: LessonLab = {
   lesson_id: 'programming-foundations-c1-l1',
@@ -2188,6 +2221,382 @@ const problemSolvingLab: LessonLab = {
   allowed_concepts: [...C7L3],
 };
 
+const domLab: LessonLab = {
+  lesson_id: 'programming-foundations-c8-l1',
+  intro: 'صفحه با DOM زنده می‌شود: عنصر را انتخاب می‌کنی، متن یا کلاسش را عوض می‌کنی و شنونده روی رویداد ثبت می‌کنی. اینجا یک صفحه‌ی کوچک با script می‌نویسی؛ آزمون‌ها متن script را می‌خوانند، چون مرورگری در کار نیست.',
+  worked_example: {
+    title: 'مثال حل‌شده: چرا شنونده کار نمی‌کند',
+    body: 'مسئله: شنونده‌ای روی دکمه ثبت کرده‌ای اما کلیک هیچ کاری نمی‌کند و کنسول خطا می‌دهد. حل: اول پیام را بخوان: Cannot read properties of null یعنی انتخابگر چیزی پیدا نکرده. دوم علت را پیدا کن: اسکریپت در head و پیش از عنصر اجرا شده و در آن لحظه عنصر در درخت نیست. سوم اسکریپت را به انتهای body ببر تا هر دو عنصر پیش از اجرا ساخته شده باشند. چهارم انتخاب و ثبت شنونده را دوباره اجرا کن و ببین کلیک جواب می‌دهد.',
+    code: {
+      language: 'html',
+      code: `<body>
+  <p id="out">آماده</p>
+  <button id="go">برو</button>
+
+  <script>
+    const out = document.querySelector('#out');
+    const button = document.querySelector('#go');
+
+    function run() {
+      out.textContent = 'رفت';
+    }
+
+    button.addEventListener('click', run);
+  </script>
+</body>`,
+    },
+  },
+  main: htmlTask(
+    'main',
+    'صفحه‌ای بساز با پاراگرافی به شناسه‌ی output که متنش 0 است و دکمه‌ای به شناسه‌ی add. در script عنصر output را با querySelector انتخاب کن، یک شمارنده نگه دار و با addEventListener روی رویداد click متن output را با textContent به عدد جدید به‌روز کن؛ با هر کلیک یک واحد اضافه شود.',
+    [
+      scriptCheck(
+        'انتخاب عنصر خروجی',
+        String.raw`assert.ok(has(/querySelector\(\s*['"]#output['"]\s*\)/), 'عنصر output با querySelector و شناسه انتخاب نشده');`,
+      ),
+      scriptCheck(
+        'ثبت شنونده‌ی کلیک',
+        String.raw`assert.ok(has(/addEventListener\(\s*['"]click['"]/), 'شنونده‌ی click با addEventListener ثبت نشده');`,
+      ),
+      scriptCheck(
+        'به‌روزرسانی متن با textContent',
+        String.raw`assert.ok(has(/\.textContent\s*=/), 'متن باید با textContent نوشته شود، نه با innerHTML');`,
+      ),
+      scriptCheck(
+        'شنونده روی دکمه',
+        String.raw`assert.ok(has(/querySelector\(\s*['"]#add['"]\s*\)[\s\S]{0,200}addEventListener/), 'شنونده باید روی دکمه‌ای ثبت شود که با شناسه add انتخاب شده');`,
+      ),
+    ],
+    `<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>شمارنده</title>
+</head>
+<body>
+  <p id="output">0</p>
+  <button id="add">افزودن</button>
+
+  <script>
+    const output = document.querySelector('#output');
+    let count = 0;
+
+    function showCount() {
+      count = count + 1;
+      output.textContent = count;
+    }
+
+    document.querySelector('#add').addEventListener('click', showCount);
+  </script>
+</body>
+</html>`,
+    [
+      'اول عنصرها را با querySelector انتخاب کن؛ انتخابگر شناسه با # شروع می‌شود.',
+      'شنونده با addEventListener روی رویداد click ثبت می‌شود.',
+      'شمارنده را در یک متغیر نگه دار و متن را با textContent بنویس.',
+    ],
+    ['عنصر output با querySelector انتخاب شده', 'addEventListener برای click ثبت شده', 'متن با textContent به‌روز می‌شود', 'دکمه با شناسه add انتخاب شده'],
+  ),
+  variants: [
+    htmlTask(
+      'a',
+      'صفحه‌ای بساز با divی به شناسه‌ی box و دکمه‌ای به شناسه‌ی highlight. با کلیک روی دکمه، کلاس active را با classList.add به box اضافه کن.',
+      [
+        scriptCheck(
+          'افزودن کلاس',
+          String.raw`assert.ok(has(/classList\.add\(\s*['"]active['"]\s*\)/), 'کلاس active با classList.add اضافه نشده');`,
+        ),
+        scriptCheck(
+          'ثبت شنونده',
+          String.raw`assert.ok(has(/addEventListener\(\s*['"]click['"]/), 'شنونده‌ی click با addEventListener ثبت نشده');`,
+        ),
+        scriptCheck(
+          'انتخاب جعبه',
+          String.raw`assert.ok(has(/querySelector\(\s*['"]#box['"]\s*\)/), 'عنصر box با querySelector و شناسه انتخاب نشده');`,
+        ),
+      ],
+      `<div id="box">متن</div>
+<button id="highlight">برجسته کن</button>
+
+<script>
+  const box = document.querySelector('#box');
+
+  function highlight() {
+    box.classList.add('active');
+  }
+
+  document.querySelector('#highlight').addEventListener('click', highlight);
+</script>`,
+      ['کلاس را با classList.add و نام دقیق active اضافه کن.', 'شنونده روی دکمه ثبت می‌شود، نه روی div.'],
+      ['classList.add با نام active', 'addEventListener برای click', 'انتخاب box با شناسه'],
+    ),
+    htmlTask(
+      'b',
+      'صفحه‌ای بساز با پاراگرافی به شناسه‌ی message و دکمه‌ای به شناسه‌ی save. با کلیک، متن message را با textContent به «ذخیره شد» تغییر بده و کلاس done را با classList.add به همان پاراگراف اضافه کن.',
+      [
+        scriptCheck(
+          'تغییر متن',
+          String.raw`assert.ok(has(/\.textContent\s*=/), 'متن باید با textContent نوشته شود');`,
+        ),
+        scriptCheck(
+          'افزودن کلاس',
+          String.raw`assert.ok(has(/classList\.add\(\s*['"]done['"]\s*\)/), 'کلاس done با classList.add اضافه نشده');`,
+        ),
+        scriptCheck(
+          'ثبت شنونده',
+          String.raw`assert.ok(has(/addEventListener\(\s*['"]click['"]/), 'شنونده‌ی click با addEventListener ثبت نشده');`,
+        ),
+        scriptCheck(
+          'انتخاب پاراگراف',
+          String.raw`assert.ok(has(/querySelector\(\s*['"]#message['"]\s*\)/), 'عنصر message با querySelector و شناسه انتخاب نشده');`,
+        ),
+      ],
+      `<p id="message">پیام</p>
+<button id="save">ذخیره</button>
+
+<script>
+  const message = document.querySelector('#message');
+
+  function save() {
+    message.textContent = 'ذخیره شد';
+    message.classList.add('done');
+  }
+
+  document.querySelector('#save').addEventListener('click', save);
+</script>`,
+      ['هم متن و هم کلاس را در همان تابع شنونده عوض کن.', 'نام کلاس دقیقاً done است.'],
+      ['textContent نوشته شده', 'classList.add با نام done', 'شنونده روی click', 'انتخاب message با شناسه'],
+    ),
+    htmlTask(
+      'c',
+      'صفحه‌ای بساز با پاراگرافی به شناسه‌ی status که متن اولیه‌اش «آماده» است و دو دکمه: یکی به شناسه‌ی start با متن «شروع» و یکی به شناسه‌ی finish با متن «پایان». با کلیک روی start متن status به «در حال اجرا» و با کلیک روی finish به «تمام شد» تغییر کند؛ هر دکمه شنونده‌ی click جداگانه دارد.',
+      [
+        scriptCheck(
+          'دو شنونده‌ی جدا',
+          String.raw`assert.ok((script.match(/addEventListener\(\s*['"]click['"]/g) ?? []).length >= 2, 'دو شنونده‌ی click لازم است، یکی برای هر دکمه');`,
+        ),
+        scriptCheck(
+          'انتخاب هر دو دکمه',
+          String.raw`assert.ok(has(/querySelector\(\s*['"]#start['"]\s*\)/) && has(/querySelector\(\s*['"]#finish['"]\s*\)/), 'هر دو دکمه باید با شناسه انتخاب شوند');`,
+        ),
+        scriptCheck(
+          'متن شروع',
+          String.raw`assert.ok(has(/textContent\s*=\s*['"]در حال اجرا['"]/), 'کلیک روی start باید متن status را «در حال اجرا» کند');`,
+        ),
+        scriptCheck(
+          'متن پایان',
+          String.raw`assert.ok(has(/textContent\s*=\s*['"]تمام شد['"]/), 'کلیک روی finish باید متن status را «تمام شد» کند');`,
+        ),
+      ],
+      `<p id="status">آماده</p>
+<button id="start">شروع</button>
+<button id="finish">پایان</button>
+
+<script>
+  const status = document.querySelector('#status');
+
+  function start() {
+    status.textContent = 'در حال اجرا';
+  }
+
+  function finish() {
+    status.textContent = 'تمام شد';
+  }
+
+  document.querySelector('#start').addEventListener('click', start);
+  document.querySelector('#finish').addEventListener('click', finish);
+</script>`,
+      ['برای هر دکمه یک شنونده‌ی جدا ثبت کن.', 'هر شنونده متن مخصوص خودش را می‌نویسد؛ دو متن متفاوت لازم است.'],
+      ['دو addEventListener برای click', 'انتخاب start و finish', 'متن «در حال اجرا» برای شروع', 'متن «تمام شد» برای پایان'],
+    ),
+  ],
+  allowed_concepts: [...C8L1],
+};
+
+const cleanCodeLab: LessonLab = {
+  lesson_id: 'programming-foundations-c8-l2',
+  intro: 'کد کارکننده کافی نیست؛ باید فردا هم خوانده شود. اینجا یک کد شلوغ را بازنویسی می‌کنی: رفتار باید همان بماند و ساختار تمیزتر شود.',
+  worked_example: {
+    title: 'مثال حل‌شده: نام گویا و حذف متغیرهای مبهم',
+    body: 'مسئله: تابعی داری که با نام d و پارامترهای p و q کار می‌کند و دو هفته بعد نمی‌فهمی هر کدام چیست. حل: اول کار تابع را در یک جمله بنویس: قیمت واحد ضربدر تعداد، به‌علاوه‌ی مالیات. دوم نام را از زبان دامنه انتخاب کن: orderTotal. سوم پارامترها را هم‌نام معنایشان کن: unitPrice و quantity، و نرخ مالیات را با یک مقدار پیش‌فرض مشخص کن. چهارم متغیرهای میانی را طوری نام‌گذاری کن که خواندن محاسبه یک خط باشد: subtotal و tax. نام گویا، کامنت «این چیست» را حذف می‌کند.',
+    code: {
+      language: 'typescript',
+      code: `// پیش از بازنویسی
+function d(p, q) {
+  const x = p * q;
+  const y = x * 0.09;
+  return x + y;
+}
+
+// پس از بازنویسی
+function orderTotal(unitPrice, quantity, taxRate = 0.09) {
+  const subtotal = unitPrice * quantity;
+  const tax = subtotal * taxRate;
+  return subtotal + tax;
+}`,
+    },
+  },
+  main: tsTask(
+    'main',
+    'کد starter کار می‌کند اما حلقه‌ی جمع در دو تابع عیناً تکرار شده و نام متغیرها مبهم است. یک تابع کمکی به نام sum(values) بساز و export کن که جمع یک فهرست عدد را برگرداند، و در هر دو تابع از همان استفاده کن. رفتار subtotal و totalWithTax نباید عوض شود.',
+    'export function subtotal(prices: number[]): number {\n  let t = 0;\n  for (let i = 0; i < prices.length; i++) {\n    t = t + prices[i];\n  }\n  return t;\n}\n\nexport function totalWithTax(prices: number[], rate: number): number {\n  let t = 0;\n  for (let i = 0; i < prices.length; i++) {\n    t = t + prices[i];\n  }\n  return t + t * rate;\n}\n',
+    [
+      {
+        name: 'تابع کمکی وجود دارد',
+        code: "assert.equal(typeof sol.sum, 'function');",
+      },
+      {
+        name: 'جمع در تابع کمکی',
+        code: 'assert.equal(sol.sum([]), 0);\nassert.equal(sol.sum([5]), 5);\nassert.equal(sol.sum([1, 2, 3]), 6);',
+      },
+      {
+        name: 'رفتار subtotal',
+        code: 'assert.equal(sol.subtotal([100, 50]), 150);\nassert.equal(sol.subtotal([]), 0);',
+      },
+      {
+        name: 'رفتار totalWithTax',
+        code: 'assert.equal(sol.totalWithTax([100], 0.1), 110);\nassert.equal(sol.totalWithTax([], 0.1), 0);\nassert.equal(sol.totalWithTax([100], 0), 100);',
+      },
+    ],
+    'export function sum(values: number[]): number {\n  let total = 0;\n  for (let i = 0; i < values.length; i++) {\n    total = total + values[i];\n  }\n  return total;\n}\n\nexport function subtotal(prices: number[]): number {\n  return sum(prices);\n}\n\nexport function totalWithTax(prices: number[], rate: number): number {\n  const base = sum(prices);\n  return base + base * rate;\n}\n',
+    [
+      'بخش تکراری همان حلقه‌ی جمع است؛ آن را در تابعی با یک مسئولیت جدا کن.',
+      'تابع کمکی را export کن تا آزمون بتواند وجودش را ببیند.',
+      'بعد از جدا کردن، هر دو تابع باید همان خروجی قبلی را بدهند.',
+    ],
+    ['تابع sum وجود دارد و جمع را برمی‌گرداند', 'subtotal و totalWithTax رفتار قبلی را نگه داشته‌اند', 'حلقه‌ی جمع در دو تابع تکرار نشده'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع starter کار می‌کند اما نامش و نام پارامترهایش مبهم است. آن را به priceAfterDiscount(price, percent) تغییر نام بده و همان مقدار قبلی را برگردان: قیمت منهای درصد تخفیف.',
+      'export function p(x: number, y: number): number {\n  return x - (x * y) / 100;\n}\n',
+      [
+        {
+          name: 'نام تابع',
+          code: "assert.equal(typeof sol.priceAfterDiscount, 'function');",
+        },
+        {
+          name: 'رفتار تخفیف',
+          code: 'assert.equal(sol.priceAfterDiscount(200, 25), 150);\nassert.equal(sol.priceAfterDiscount(100, 0), 100);',
+        },
+        {
+          name: 'درصد کامل',
+          code: 'assert.equal(sol.priceAfterDiscount(80, 100), 0);',
+        },
+      ],
+      'export function priceAfterDiscount(price: number, percent: number): number {\n  return price - (price * percent) / 100;\n}\n',
+      [
+        'نام تابع و نام پارامترها هر دو باید عوض شوند.',
+        'فرمول همان است؛ فقط نام‌ها گویا می‌شوند.',
+      ],
+      ['تابع با نام priceAfterDiscount export شده', 'رفتار قبلی حفظ شده', 'پارامترها نام گویا دارند'],
+    ),
+    {
+      id: 'b',
+      kind: 'short-answer',
+      prompt: 'چه زمانی حذف کد تکراری اشتباه است؟ با یک مثال کوتاه توضیح بده.',
+      tests: [],
+      keywords: ['تغییر', 'متفاوت', 'انتزاع'],
+      criteria: ['دلیل تغییر متفاوت را می‌گوید', 'به انتزاع نادرست اشاره می‌کند'],
+      solution:
+        'وقتی دو بخش شبیه هم به دلایل متفاوتی تغییر می‌کنند، ترکیب کردنشان یک انتزاع نادرست است و تغییر بعدی را سخت می‌کند؛ مثلاً دو محاسبه‌ی شبیه که یکی قانون مالیات است و دیگری قانون تخفیف.',
+      hints: ['به دلیلی فکر کن که باعث تغییر کد می‌شود.', 'اگر دو بخش با هم تغییر نکنند، جدا ماندنشان بهتر است.'],
+    },
+    {
+      id: 'c',
+      kind: 'short-answer',
+      prompt: 'چرا نام گویا از کامنت توضیحی بهتر است و یک تابع چه زمانی بیش از یک مسئولیت دارد؟',
+      tests: [],
+      keywords: ['نام', 'مسئولیت', 'خواندن'],
+      criteria: ['نقش نام در خوانایی را می‌گوید', 'نشانه‌ی چندمسئولیتی بودن را می‌گوید'],
+      solution:
+        'نام گویا «چه چیزی» را می‌گوید و خواندن کد را ساده می‌کند، پس کامنت توضیحی لازم نیست؛ تابع وقتی بیش از یک مسئولیت دارد که برای توصیف کارش به «و» نیاز باشد یا نامش چند کار را به هم بچسباند.',
+      hints: ['نام خوب چه چیزی را از خواننده دریغ می‌کند؟', 'به جمله‌ی توصیف تابع فکر کن؛ اگر «و» لازم شد چه معنایی دارد؟'],
+    },
+  ],
+  allowed_concepts: [...C8L2],
+};
+
+const projectLab: LessonLab = {
+  lesson_id: 'programming-foundations-c8-l3',
+  intro: 'این درس درباره‌ی شروع کردن است: پروژه‌ی کوچک، مراحل قابل آزمایش و تصمیم برای مسیر بعدی. اینجا ترتیب مراحل ساخت را می‌چینی، دو تصمیم را توضیح می‌دهی و یک تابع کوچک با حالت مرزی می‌نویسی.',
+  worked_example: {
+    title: 'مثال حل‌شده: از یک جمله تا اولین commit',
+    body: 'مسئله: می‌خواهی یک فهرست کارها بسازی و نمی‌دانی از کجا شروع کنی. حل: اول پروژه را در یک جمله بنویس: کار اضافه می‌کند و فهرست را نشان می‌دهد. دوم کوچک‌ترین نسخه را انتخاب کن: یک ورودی، یک دکمه و یک فهرست خالی. سوم مراحل را طوری بچین که هر کدام در پایان چیزی قابل دیدن بدهد: ساختار، افزودن یک آیتم، حذف یک آیتم. چهارم بعد از هر مرحله در مرورگر آزمایش کن و commit بزن؛ اگر مرحله‌ی بعد خراب شد، به همین نسخه برمی‌گردی.',
+    code: {
+      language: 'text',
+      code: '۱. یک جمله: این پروژه چه کاری انجام می‌دهد؟\n۲. کوچک‌ترین نسخه: ورودی، دکمه، فهرست خالی\n۳. مرحله‌ی اول: افزودن یک آیتم\n۴. حالت مرزی: ورودی خالی',
+    },
+  },
+  main: {
+    id: 'main',
+    kind: 'ordering',
+    prompt:
+      'می‌خواهی یک ماشین‌حساب کوچک بسازی. چهار کار را به ترتیب انجام بده و بنویس: وصل کردن رویداد کلیک به دکمه‌ها (رویداد)، ساختن عنصرهای صفحه مثل دکمه و نمایشگر (ساختار)، نوشتن منطق جمع دو عدد (منطق)، چیدن دکمه‌ها کنار هم با چیدمان انعطاف (چیدمان). واژه‌ها را با فاصله بنویس.',
+    tests: [],
+    order: ['ساختار', 'چیدمان', 'منطق', 'رویداد'],
+    criteria: ['ترتیب ساختار، سپس چیدمان، سپس منطق، سپس رویداد'],
+    solution: 'ساختار چیدمان منطق رویداد',
+    hints: ['تا عنصری ساخته نشود، چیزی برای چیدن نیست.', 'رویداد آخر می‌آید، چون باید چیزی باشد که به آن وصل شود.'],
+  },
+  variants: [
+    {
+      id: 'a',
+      kind: 'short-answer',
+      prompt: 'چرا پروژه‌ی کوچک تمام‌شده بهتر از پروژه‌ی بزرگ نیمه‌کاره است؟',
+      tests: [],
+      keywords: ['تمام', 'اعتماد', 'بزرگ'],
+      criteria: ['تمام شدن را به تجربه و اعتماد وصل می‌کند', 'رها شدن پروژه‌ی بزرگ را می‌گوید'],
+      solution:
+        'چون پروژه‌ی کوچک تمام می‌شود و تجربه‌ی واقعی و اعتماد می‌سازد، در حالی که پروژه‌ی بزرگ معمولاً نیمه‌کاره رها می‌شود.',
+      hints: ['به تجربه‌ای فکر کن که از یک چیز تمام‌شده می‌آید.', 'کدام پروژه احتمال رها شدنش بیشتر است؟'],
+    },
+    {
+      id: 'b',
+      kind: 'short-answer',
+      prompt: 'برای انتخاب مسیر بعدی، چه کاری می‌کنی و چرا این کار از خواندن مقاله‌ی مقایسه‌ای دقیق‌تر است؟',
+      tests: [],
+      keywords: ['پروژه', 'علاقه', 'تجربه'],
+      criteria: ['آزمون عملی با پروژه‌ی کوچک را می‌گوید', 'دلیل برتری تجربه بر مقایسه را می‌گوید'],
+      solution:
+        'در هر مسیر یک پروژه‌ی کوچک می‌سازم و یک هفته روی آن کار می‌کنم، بعد بر اساس علاقه و تجربه‌ی عملی تصمیم می‌گیرم؛ چون تجربه‌ی ساختن از مقایسه‌ی نظری دقیق‌تر است.',
+      hints: ['به آزمون عملی فکر کن، نه به فهرست مقایسه.', 'چه چیزی را فقط با ساختن می‌شود فهمید؟'],
+    },
+    tsTask(
+      'c',
+      'تابع applyOperation(a, b, op) را export کن که چهار عمل را انجام دهد: برای «+» جمع، «-» تفریق، «*» ضرب و «/» تقسیم. اگر op یکی از این چهار عمل نبود یا تقسیم بر صفر بود، null برگردان.',
+      'export function applyOperation(a: number, b: number, op: string): number | null {\n  return null;\n}\n',
+      [
+        {
+          name: 'چهار عمل',
+          code: "assert.equal(sol.applyOperation(6, 3, '+'), 9);\nassert.equal(sol.applyOperation(6, 3, '-'), 3);\nassert.equal(sol.applyOperation(6, 3, '*'), 18);\nassert.equal(sol.applyOperation(6, 3, '/'), 2);",
+        },
+        {
+          name: 'تقسیم بر صفر',
+          code: "assert.equal(sol.applyOperation(6, 0, '/'), null);\nassert.equal(sol.applyOperation(0, 0, '/'), null);",
+        },
+        {
+          name: 'عمل ناشناخته',
+          code: "assert.equal(sol.applyOperation(6, 3, '%'), null);\nassert.equal(sol.applyOperation(6, 3, ''), null);",
+        },
+        {
+          name: 'صفر در بقیه‌ی عمل‌ها',
+          code: "assert.equal(sol.applyOperation(0, 5, '*'), 0);\nassert.equal(sol.applyOperation(0, 5, '-'), -5);\nassert.equal(sol.applyOperation(5, 5, '-'), 0);",
+        },
+      ],
+      "export function applyOperation(a: number, b: number, op: string): number | null {\n  if (op === '+') return a + b;\n  if (op === '-') return a - b;\n  if (op === '*') return a * b;\n  if (op === '/') {\n    if (b === 0) return null;\n    return a / b;\n  }\n  return null;\n}\n",
+      [
+        'برای هر عمل یک شرط با === بنویس و آخرین خط را null بگذار.',
+        'تقسیم بر صفر را پیش از تقسیم بررسی کن؛ وگرنه نتیجه بی‌نهایت می‌شود.',
+        'عمل ناشناخته نباید به شاخه‌ی تقسیم بیفتد.',
+      ],
+      ['چهار عمل درست محاسبه می‌شوند', 'تقسیم بر صفر null می‌دهد', 'عمل ناشناخته null می‌دهد'],
+    ),
+  ],
+  allowed_concepts: [...C8L3],
+};
+
 export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   webLab,
   mindsetLab,
@@ -2210,4 +2619,7 @@ export const PROGRAMMING_FOUNDATIONS_LABS: readonly LessonLab[] = [
   arraysLab,
   objectsLab,
   problemSolvingLab,
+  domLab,
+  cleanCodeLab,
+  projectLab,
 ];
