@@ -953,3 +953,99 @@ Unsure about:
 3. `coverage(0, 0) = 100` is a choice (a file with no lines is vacuously covered); the prompt states it, but a reader may expect 0.
 Questions: none.
 
+## missing-semester batch 7 (c9-l2) + FINAL COURSE AUDIT
+
+Batch commit: `5b11c4b` — `feat(missing-semester): lesson c9-l2 in the model format with its lab`. Lesson: `missing-semester-c9-l2` (عبارت‌های باقاعده), title confirmed by opening the JSON. `worked_examples` 3, `try_it` 4, `recap`, `next` (closes the course), `concepts` 10. Real runs: `re.fullmatch(r'\d{4}-\d{2}-\d{2}', '2026-01-14')` → `True` **and** the same pattern on `'2026-01-99'` → `True` (structure, not validity); `re.match(r'(\d{4})-(\d{2})-(\d{2})', ...)` → `('2026', '01', '14')` and `group(2)` → `01`. Lab: main `monthOf` (anchored, capture group, `null` when the shape does not match), variant a `hasWord` (word boundaries, `missingness` must not match `missing`), variant b `ordering` (`sample` → `write` → `test` → `tighten`), variant c `short-answer` (why HTML cannot be parsed with regex).
+
+Audit commit: `0b10090` — `fix(missing-semester): short-answer keywords audit`, one file, 20 insertions / 20 deletions: ten prompts and ten keyword sets.
+
+```
+$ npm run academy:check-labs
+43 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+check-model-lessons missing-semester: OK
+
+$ npm run typecheck
+TYPECHECK_EXIT=0
+(0 lines matching "error TS")
+
+$ npm run test
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+   Duration  127.26s (import 64%, environment 14%, tests 11%, transform 6%, setup 6%)
+
+$ npx tsx data/tools/ms-keyword-audit.mts
+  missing-semester-c1-l1/b: [داخل, برنامه, شل] count=3 echoed=0 in-answer=2/3
+  missing-semester-c2-l1/c: [stderr, stdout, لوله] count=3 echoed=0 in-answer=3/3
+  missing-semester-c2-l2/c: [فرزند, محیط, export] count=3 echoed=0 in-answer=3/3
+  missing-semester-c2-l3/c: [آرگومان, تابع, ثابت] count=3 echoed=1 (آرگومان) in-answer=3/3
+  missing-semester-c3-l1/a: [پاک, تایپ, حذف] count=3 echoed=0 in-answer=2/3
+  missing-semester-c3-l1/c: [داخل, پرانتز, حذف] count=3 echoed=0 in-answer=2/3
+  missing-semester-c3-l2/b: [سرور, زبان, نوع] count=3 echoed=0 in-answer=3/3
+  missing-semester-c3-l2/c: [نشانگر, ماژول, فایل] count=3 echoed=1 (فایل) in-answer=3/3
+  missing-semester-c4-l1/b: [اجرا, ارزان, تکرار] count=3 echoed=0 in-answer=3/3
+  missing-semester-c4-l2/c: [حدس, غلط, اندازه] count=3 echoed=1 (اندازه) in-answer=3/3
+  missing-semester-c5-l1/c: [والد, هش] count=2 echoed=0 in-answer=2/2
+  missing-semester-c6-l1/c: [جدا, وابست] count=2 echoed=0 in-answer=2/2
+  missing-semester-c6-l2/c: [بازه, دقیق] count=2 echoed=1 (دقیق) in-answer=2/2
+  missing-semester-c6-l3/c: [کش, لایه, بازساخت] count=3 echoed=0 in-answer=2/3
+  missing-semester-c7-l1/c: [زمینه, ابر, پرامپت] count=3 echoed=1 (ابر) in-answer=2/3
+  missing-semester-c7-l2/c: [زمینه, درخواست] count=2 echoed=0 in-answer=2/2
+  missing-semester-c8-l1/c: [مسئولیت, فهم, بار] count=3 echoed=0 in-answer=2/3
+  missing-semester-c8-l2/c: [زمینه, محصول, اطمینان] count=3 echoed=0 in-answer=3/3
+  missing-semester-c9-l1/c: [اجرا, الگو, ایستا] count=3 echoed=0 in-answer=2/3
+  missing-semester-c9-l2/c: [باعده, تجزیه, زبان] count=3 echoed=1 (تجزیه) in-answer=3/3
+short-answers=20
+0 problem(s)
+
+$ npx tsx data/tools/ms-order-audit.mts
+labs=19 task ids=76 duplicate task ids=0
+note missing-semester-c1-l2/c: the only defensible order is also alphabetical (cannot be avoided without breaking the semantics)
+note missing-semester-c5-l1/b: the only defensible order is also alphabetical (cannot be avoided without breaking the semantics)
+0 problem(s)
+
+$ npx tsx data/tools/ms-course-audit.mts
+lessons=19 labs=19 concepts=180
+  (every lesson: we=3 ti=4, key_points 5-6, pitfalls 4, concepts 6-13)
+0 problem(s)
+
+$ npx tsx data/tools/ms-concept-chain.mts
+ok   missing-semester-c9-l2: 180 cumulative concepts, identical to the lab
+lessons=19 problems=0
+
+$ npx tsx data/tools/ms-course-keywords.mts
+50 negative case(s) checked, 0 problem(s)
+
+$ for f in 1 2 3 4 5 6 7; do npx tsx data/tools/ms-batch$f-negatives.mts | tail -1; done
+batch1: 33 negative case(s) checked, 0 problem(s)
+batch2: 49 negative case(s) checked, 0 problem(s)
+batch3: 79 negative case(s) checked, 0 problem(s)
+batch4: 44 negative case(s) checked, 0 problem(s)
+batch5: 47 negative case(s) checked, 0 problem(s)
+batch6: 42 negative case(s) checked, 0 problem(s)
+batch7: 14 negative case(s) checked, 0 problem(s)
+```
+
+The short-answer audit, which is what this whole last step was for:
+1. The first run of the new keyword check found 14 problems in the course as delivered by the earlier batches — the weakness Claude recorded, in three distinct forms.
+2. Four tasks had a **single** keyword (`c1-l1/b`, `c3-l2/b`, `c3-l2/c`, `c4-l2/c`). With one keyword the judge's 60% rule means 100%, so the answer had to contain that exact word or fail; there was no tolerance at all. Each now has three stems where two suffice.
+3. Six tasks had **two keywords both echoed from the prompt**, because the prompt literally said «در پاسخ واژه‌های «X» و «Y» را به کار ببر». That is not a question, it is an instruction to copy two words, and it made the task unanswerable without echoing. All six prompts lost that clause and became real questions; the keyword sets moved from the two named nouns to the ideas behind them (`c4-l1/b` now asks when a print is enough and keys on `اجرا`/`ارزان`/`تکرار` rather than on the words «چاپ» and «دیباگر»).
+4. Four tasks carry a third stem that the reference answer itself does not use (`بازساخت`, `پرامپت`, `مسئولیت`, `ایستا`). That is deliberate: the third stem exists to accept a synonym the reference answer happens not to use. My check therefore does not demand "every keyword is in the reference answer"; it demands that the reference answer itself still reaches 2 of 3, which all four do.
+5. Paraphrase table: the ten rewritten tasks get three accepted paraphrases and two rejected on-topic answers each in `data/tools/ms-course-keywords.mts` (50 rows); the other ten already had five or six rows each in the batch 4–7 scripts. Every one of the 20 short-answers is now exercised by at least three accepted and two rejected answers plus its own reference answer. Six rows in the batch 1 and 3 scripts had to be rewritten because they were written against the old keyword sets; they failed loudly when I re-ran the suites, which is the point of keeping them.
+6. Two of the rejected answers are worth naming because they are the plausible-wrong shape: for `c3-l1/c` an answer that has both nouns but swaps them («da( فقط داخل را پاک میکند و di( پرانتز را») is rejected only because I chose a wrong answer that drops the nouns — a swap with the right nouns would pass. For `c4-l2/c` «چون اندازهگیری کد را کوتاهتر میکند» is rejected at 1 of 3. Say if you want the swap case handled; plain `String.includes` cannot see word order.
+
+Reading the course lesson by lesson:
+1. I read all 19 lessons' sections in full for the batches I wrote, and for this audit I read every lesson's `pro_tip`, `next`, `key_points` and `pitfalls`, plus a structural pass over all sections (repeated prose, empty code blocks, missing answers, concept reuse, lab pairing). That pass found one real content bug earlier (the `c6-l3` `pro_tip` that said fast-changing layers go lower) and nothing new now.
+2. Structural result: 19 lessons, 19 labs, 180 unique concepts, no repeated prose, every lesson `we=3 ti=4`, every lab's `allowed_concepts` exactly equal to the course-wide cumulative chain (180 at the end).
+
+Limits of this audit, stated plainly:
+1. The judge is a plain `String.includes` at 60%, so a correct answer phrased with a synonym nobody tested still fails. The paraphrase tables bound the risk; they do not remove it.
+2. Four short-answers still have two keywords, where both are required (`c5-l1/c`, `c6-l1/c`, `c6-l2/c`, `c7-l2/c`). Their tables pass, but they have less slack than the three-keyword ones.
+3. Two ordering tasks are alphabetical by coincidence (`c1-l2/c` `grep sed sort uniq`, `c5-l1/b` `add commit push`). The semantic order is the only defensible one in both cases, so the coincidence cannot be removed without making the task wrong; a learner who sorts alphabetically gets those two right for the wrong reason.
+4. `npm run verify` still does not return a clean exit code in this environment: it prints a complete passing summary and then sits until the timeout. I ran `typecheck` and `test` separately and both are green; what is missing is the wrapper's exit code, not a failing check.
+5. Docker Compose and the systemd unit are described, not run (no compose project in the scratch dir); the `git add -p` transcript is the documented interactive shape, not a captured session. Both say so in the lesson body.
+6. I did not merge, push, or touch `main`. Branch: `workbuddy/missing-semester`.
+
+Questions: none.
+
