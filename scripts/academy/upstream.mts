@@ -135,6 +135,32 @@ const DESIGN_CHAPTERS: readonly ChapterSpec[] = [
   { key: 'p18', title: 'The twelve-factor app', merge: true, files: [/^content\//] },
 ];
 
+/** GitHub Copilot paired-programming course: topic folders grouped into chapters (LICENSE, SECURITY and conduct files are left out). */
+const COPILOT_CHAPTERS: readonly ChapterSpec[] = [
+  { key: 'g01', title: 'Getting started and advanced Copilot features', merge: true, files: [/^Getting-Started-with-GitHub-Copilot\//, /^Using-Advanced-GitHub-Copilot-Features\//] },
+  { key: 'g02', title: 'Copilot with Python, JavaScript and C#', files: [/^Using-GitHub-Copilot-with-Python\//, /^Using-GitHub-Copilot-with-JavaScript\//, /^Using-GitHub-Copilot-with-CSharp\//] },
+  { key: 'g03', title: 'Copilot for SQL and data science', files: [/^Challenging-GitHub-Copilot-with-SQL\//, /^GitHub-Copilot-for-Data-Scientists\//] },
+  { key: 'g04', title: 'Mini game and MCP with Copilot', merge: true, files: [/^Creating-Mini-Game-with-GitHub-Copilot\/README/, /^Integrate-MCP-with-Copilot\//] },
+  { key: 'g05', title: 'Migrating languages and upgrading legacy projects', files: [/^Migrating-Languages\//, /^Upgrading-Legacy-Projects\//] },
+  { key: 'g06', title: 'GitHub Copilot CLI', files: [/^Using-GitHub-Copilot-CLI\//] },
+  { key: 'g07', title: 'GitHub Copilot coding agent', files: [/^Using-GitHub-Copilot-Coding-Agent\//] },
+  { key: 'g08', title: 'GitHub Copilot for Azure', files: [/^Using-GitHub-Copilot-for-Azure-to-Deploy-to-Cloud\//] },
+];
+
+/** LangGraph (OSS docs) and LangSmith (observability, prompts, datasets, evaluation), grouped into chapters. */
+const LANGGRAPH_CHAPTERS: readonly ChapterSpec[] = [
+  { key: 'l01', title: 'LangGraph: first steps and the way of thinking', files: [/oss\/langgraph\/(overview|install|quickstart|thinking-in-langgraph|choosing-apis|local-server|studio)\./] },
+  { key: 'l02', title: 'The graph API', files: [/oss\/langgraph\/(graph-api|use-graph-api)\./] },
+  { key: 'l03', title: 'Functional API, workflows and the Pregel runtime', files: [/oss\/langgraph\/(functional-api|use-functional-api|workflows-agents|pregel)\./] },
+  { key: 'l04', title: 'Persistence, memory and time travel', files: [/oss\/langgraph\/(persistence|checkpointers|add-memory|stores|use-time-travel)\./] },
+  { key: 'l05', title: 'Streaming, interrupts and fault tolerance', files: [/oss\/langgraph\/(streaming|event-streaming|interrupts|fault-tolerance)\./] },
+  { key: 'l06', title: 'Subgraphs, RAG and SQL agents, testing, deployment, front ends', files: [/oss\/langgraph\//] },
+  { key: 's01', title: 'LangSmith observability and tracing', files: [/langsmith\/(observability|log-|nest-traces|distributed-tracing|attach-user-feedback|filter-traces|insights|cost-tracking|monitor-deployment)/] },
+  { key: 's02', title: 'LangSmith prompts and datasets', files: [/langsmith\/(prompt-engineering|create-a-prompt|manage-prompts|manage-datasets)/] },
+  { key: 's03', title: 'Evaluation concepts, evaluators and judges', files: [/langsmith\/(evaluation|evaluators|evaluate-llm-application|compare-experiment|analyze-an-experiment|annotation-queues|code-evaluator|llm-as-judge|online-evaluations)/] },
+  { key: 's04', title: 'Evaluation tutorials and testing', files: [/langsmith\/(evaluate-|local-dev-testing|pytest)/] },
+];
+
 function chapterRule(specs: readonly ChapterSpec[], place: (path: string) => string): (path: string) => { chapter: string; chapterTitle: string; unit: string; unitTitle: string } | null {
   return (path) => {
     const spec = specs.find((c) => c.files.some((f) => f.test(path)));
@@ -260,6 +286,57 @@ const RULES: Record<string, Rule> = {
       return { chapter: m[1] as string, chapterTitle: title, unit: m[1] as string, unitTitle: title };
     },
     note: 'The passages are chapters of Dive into Deep Learning (d2l.ai): theory, math and PyTorch code. Keep code exactly (PyTorch) and explain what each block computes and why; formulas are given in words and in the original notation.',
+  },
+  // Hugging Face smol course: chapter = unit folder; the unit's files are read as one source.
+  'smol-course': {
+    lessonChars: 22_000,
+    maxLessons: 6,
+    place: (path) => {
+      const m = /^units\/en\/(unit[0-3])\/.+\.mdx?$/.exec(path);
+      if (m === null) return null;
+      return { chapter: m[1] as string, chapterTitle: (m[1] as string).replace('unit', 'unit '), unit: m[1] as string, unitTitle: m[1] as string };
+    },
+    note: 'The passages are units of the Hugging Face smol course (fine-tuning and post-training small language models: instruction tuning, preference alignment, evaluation, TRL and Transformers). Keep code exactly; hands-on notebooks are referred to, not reproduced.',
+  },
+  // Microsoft Web Dev for Beginners: chapter = project folder (1..10), unit = lesson folder (README + assignment together).
+  'web-dev-for-beginners': {
+    lessonChars: 30_000,
+    maxLessons: 3,
+    place: (path) => {
+      const m = /^(\d+)-([a-z-]+)\/(?:(\d-[A-Za-z0-9-]+|typing-game)\/)?(?:README|assignment)\.md$/.exec(path);
+      if (m === null) return null;
+      const chapterTitle = (m[2] as string).replace(/-/g, ' ');
+      const unit = m[3] ?? `${m[1]}-${m[2]}`;
+      return { chapter: `w${String(m[1]).padStart(2, '0')}`, chapterTitle, unit, unitTitle: words(unit) };
+    },
+    order: Array.from({ length: 10 }, (_, i) => `w${String(i + 1).padStart(2, '0')}`),
+    note: 'The passages are lessons of Microsoft Web Dev for Beginners (programming basics, JavaScript, HTML/CSS/DOM, a typing game, a browser extension, a canvas space game, a bank app with an API, a code editor, AI chat projects). Keep code exactly; the assignment becomes a practice task.',
+  },
+  // Microsoft Mastering GitHub Copilot for paired programming: topic folders grouped into chapters.
+  'github-copilot-pair-programming': {
+    order: COPILOT_CHAPTERS.map((c) => c.key),
+    place: chapterRule(COPILOT_CHAPTERS, (path) => path.replace(/\.[A-Za-z]+$/, '').split('/').slice(-2).join('-')),
+    note: 'The passages are Microsoft workshop lessons on working with GitHub Copilot (chat, agents, CLI, coding agent, Azure). Product features change quickly: say what a feature does and why, keep prompts and commands exactly, never invent menu names.',
+  },
+  // Full Stack Open (University of Helsinki, CC BY-SA 3.0): chapter = part 0..11, unit = one section file; the short part intro files are left out.
+  'fullstack-open': {
+    lessonChars: 22_000,
+    maxLessons: 4,
+    order: Array.from({ length: 12 }, (_, i) => `f${String(i).padStart(2, '0')}`),
+    place: (path) => {
+      const m = /^src\/content\/(\d+)\/en\/part(\d+)([a-e])\.md$/.exec(path);
+      if (m === null) return null;
+      return { chapter: `f${String(m[1]).padStart(2, '0')}`, chapterTitle: `Part ${m[1]}`, unit: `${m[2]}${m[3]}`, unitTitle: `part ${m[2]}${m[3]}` };
+    },
+    note: 'The passages are sections of Full Stack Open (University of Helsinki): web development with React, Node.js, Express, MongoDB, GraphQL, TypeScript, React Native and CI/CD. Keep code exactly; exercises become practice tasks.',
+  },
+  // LangGraph and LangSmith documentation (MIT): see LANGGRAPH_CHAPTERS.
+  'langgraph-langsmith': {
+    lessonChars: 20_000,
+    maxLessons: 5,
+    order: LANGGRAPH_CHAPTERS.map((c) => c.key),
+    place: chapterRule(LANGGRAPH_CHAPTERS, fileUnit),
+    note: 'The passages are LangGraph and LangSmith documentation (stateful agent graphs, persistence, streaming, human-in-the-loop, tracing, datasets, evaluation). Keep code exactly (Python or TypeScript as shown) and name the language; docs may contain tab-group markup, ignore it.',
   },
 };
 

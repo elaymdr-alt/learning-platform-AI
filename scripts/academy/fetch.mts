@@ -26,7 +26,7 @@ export interface Chunk {
 function git(args: string[], cwd?: string): void {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      execFileSync('git', args, { cwd, stdio: 'ignore' });
+      execFileSync('git', ['-c', 'core.longpaths=true', ...args], { cwd, stdio: 'ignore' });
       return;
     } catch (error) {
       if (attempt >= 4) throw error;
@@ -118,7 +118,7 @@ for (const course of allCourses()) {
       if (!ok) continue;
     }
     const excluded = source.exclude ?? [];
-    const found = files(target).filter((f) => !excluded.some((x) => f.replace(/\\/g, '/').includes(x)));
+    const found = files(target).filter((f) => !excluded.some((x) => `/${relative(target, f).replace(/\\/g, '/')}`.includes(x)));
     if (found.length === 0) {
       console.log(`  EMPTY SOURCE: ${source.repo} (${source.paths.join(', ')}) — fix the paths in catalog.ts`);
       rmSync(marker, { force: true });
