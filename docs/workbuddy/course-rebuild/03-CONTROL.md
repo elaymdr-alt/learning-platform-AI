@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | 15/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1, c3-l2, c4-l1, c4-l2, c5-l1, c6-l1, c6-l2, c6-l3, c7-l1, c7-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 7c4ea74 |
+| 2 | missing-semester | 18/19 (c1-l1 … c9-l1, all but c9-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | f10978f |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -888,5 +888,68 @@ Unsure about:
 1. `reusedLayers` treats `next` as a prefix comparison only; a reordered but identical set of instructions counts as a full rebuild, which matches how Docker actually hashes a layer but is stricter than "same commands".
 2. `approvalNeeded` splits the tool name on the first space, so a request like `read` with no argument works but a tool whose name contains a space cannot be expressed. The prompt shows the `write src/a.py` shape, so the surface is stated.
 3. `c7-l2/c` still has two keywords (`['زمینه','درخواست']`) rather than three; it passed its table, but the final audit should re-check it under the same 2-of-3 rule as the rest.
+Questions: none.
+
+## missing-semester batch 6 (c8-l1, c8-l2, c9-l1)
+
+Batch commit: `f10978f` — `feat(missing-semester): lessons c8-l1, c8-l2, c9-l1 in the model format with labs`. Lessons: `missing-semester-c8-l1` (ارتباط یک‌طرفه و مشارکت در پروژه‌های متن‌باز), `missing-semester-c8-l2` (بازبینی کد، آموزش و آداب هوش مصنوعی), `missing-semester-c9-l1` (قالب‌بندی، لینت، تست و CI). Titles confirmed by opening each JSON first.
+
+```
+$ npm run academy:check-labs
+42 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/build-course.mts missing-semester
+missing-semester: syllabus 9 chapters, 19 lessons
+...................
+missing-semester: 19/19 lessons written
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+✗ missing-semester-c9-l2: worked_examples 0/2, try_it 0/3, recap missing, next missing, concepts missing
+check-model-lessons missing-semester: 1 lesson(s) not in the new format
+
+$ npm run typecheck
+TYPECHECK_EXIT=0
+
+$ npm run test
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+   Duration  109.10s (import 55%, environment 17%, tests 13%, transform 8%, setup 7%)
+
+$ npx tsx data/tools/ms-batch6-negatives.mts
+42 negative case(s) checked, 0 problem(s)
+
+$ npx tsx data/tools/ms-order-audit.mts
+  missing-semester-c8-l1/b: 4 steps, prompt mentions in solution order=false, alphabetical=false, adjacent swaps rejected 3/3, accepted permutations 1/24, prompt tokens found=true
+  missing-semester-c8-l2/b: 5 steps, prompt mentions in solution order=false, alphabetical=false, adjacent swaps rejected 4/4, accepted permutations 1/120, prompt tokens found=true
+  missing-semester-c9-l1/b: 5 steps, prompt mentions in solution order=false, alphabetical=false, adjacent swaps rejected 4/4, accepted permutations 1/120, prompt tokens found=true
+labs=18 task ids=72 duplicate task ids=0
+0 problem(s)
+
+$ git show --stat --oneline f10978f
+ .../src/academy/courses/missing-semester.ts        | 173 +++++++++
+ .../content/src/academy/labs/missing-semester.ts   | 390 +++++++++++++++++++++
+ 2 files changed, 563 insertions(+)
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, `next` (c8-l1 → review, c8-l2 → tooling, c9-l1 → regex), `concepts` 10/9/10. Real runs: a scratch repo with a two-commit history, `git log -1 --format='%s%n%n%b'` printing a Problem/Solution/Implications body and `git blame -L 2,3 csv.py` pointing both lines at `ed7b2e2a` (used in `c8-l1`); a `unittest` file run twice, `FAILED (failures=1)` before the fix and `OK` after (used in `c9-l1`).
+2. Documented behaviour, not runs: the `git add -p` transcript (interactive) and the CI/pre-commit comparison table. Both say so in the body.
+3. Three labs (42 total):
+   - `c8-l1`: main `atomicCommits` (group changes by concern, keep the order inside a group, order the groups by first appearance), variant a `commitBody` (three labelled lines, empty sections dropped), variant b `ordering` (`what` → `why` → `usage` → `install`), variant c `short-answer` (why handing over code you cannot explain hurts the maintainer).
+   - `c8-l2`: main `gateDecision` (only `blocking` blocks; `nit`, `praise` and unknown kinds do not), variant a `nitList` (text after `nit:`, order kept, `nitpick:` must not match), variant b `ordering` (`read` → `comment` → `fix` → `approve` → `merge`), variant c `short-answer` (why AI review cannot replace human review).
+   - `c9-l1`: main `formatExpr` (exactly one space around `+ - * /`, repeated spaces collapsed), variant a `coverage` (floor of the ratio, `total <= 0` → 100, `hit > total` clamped), variant b `ordering` (`hook` → `commit` → `push` → `ci` → `merge`), variant c `short-answer` (what a linter does that a formatter does not).
+4. Concept chain: `C8L1` (+10), `C8L2` (+9), `C9L1` (+10); cumulative 151/160/170, each equal to the lab's `allowed_concepts`.
+5. Negative tests (`data/tools/ms-batch6-negatives.mts`): 12 wrong solutions, 6 ordering rows, 18 keyword rows, 3 hygiene rows (strict).
+
+Self-review as a hostile reviewer:
+1. Ordering, second-order test: `what`→`why`→`usage`→`install` (the lesson states the funnel "به همین ترتیب" and usage before install); `read`→`comment`→`fix`→`approve`→`merge` (you cannot fix what you have not read, and approving before merging); `hook`→`commit`→`push`→`ci`→`merge` (the hook runs before the commit exists, CI runs on what was pushed). All prompts list the tokens scrambled, every adjacent swap is rejected, exactly one permutation of each is accepted.
+2. Short-answer paraphrase table: 3 accepted paraphrases and 2 rejected on-topic answers per task, plus the reference answer. The first run had one real failure and it was a bug worth catching: the keyword `نگهدار` was written without a ZWNJ, but Persian spells it «نگه‌دار» with a ZWNJ inside, so it could never be a substring of «نگه‌دارنده» — a stem that looks fine and matches nothing. Replaced with `['مسئولیت','فهم','بار']`, which are all ZWNJ-free and all appear in the reference answer. This class of defect is invisible to `check-labs`; the final audit gets a course-wide check that every keyword is a ZWNJ-free substring of its own reference answer.
+3. Worked examples vs tasks: none of the three lab worked examples hands over a task answer — the `git add -p` transcript teaches the mechanism, the comment rewrite teaches tone, and the coverage example discusses a 5-of-7 number that no test uses.
+4. `git diff --stat` touches only the course `.ts` and the labs file. No duplicate ids: `labs=18 task ids=72 duplicate task ids=0`.
+
+Unsure about:
+1. `atomicCommits` decides a change's concern from the text before the first `:`, so a `concern:item:extra` still groups on `concern`; the prompt states the `concern:item` shape and no test uses a second colon.
+2. `formatExpr` splits on operators, so `a++b` becomes `a + + b`; the prompt says only the four operators and single-operator spacing, and no test uses doubled operators.
+3. `coverage(0, 0) = 100` is a choice (a file with no lines is vacuously covered); the prompt states it, but a reader may expect 0.
 Questions: none.
 
