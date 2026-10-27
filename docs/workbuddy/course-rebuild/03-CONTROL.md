@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | 9/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1, c3-l2, c4-l1, c4-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 685ec4b |
+| 2 | missing-semester | 12/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1, c3-l2, c4-l1, c4-l2, c5-l1, c6-l1, c6-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | c835613 |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -767,3 +767,57 @@ Questions: none.
 Gates re-run by Claude: `check-labs` 33 lab(s), 0 problem(s); `check-model-lessons missing-semester` 10 left (expected); `npm run verify` 129 files / 926 tests green; diff = course .ts, labs file, this doc. Ordering tasks have forced orders.
 
 Weakness to fix in the final course audit: the synonym-safe fix reduced several short-answers to ONE keyword that the prompt itself tells the learner to use ("در پاسخ واژه‌ی X را به کار ببر"). Any answer containing that word passes the deterministic check, so without the model the check is nearly empty. Required form: 2 or 3 keywords per short-answer, at most ONE of them echoed from the prompt, at least one conceptual stem (the reason/idea) that a correct answer must contain in some form, and paraphrase rows (accepted) plus wrong-but-on-topic rows (rejected).
+
+## missing-semester batch 4 (c5-l1, c6-l1, c6-l2)
+
+Batch commit: `c835613` — `feat(missing-semester): lessons c5-l1, c6-l1, c6-l2 in the model format with labs`. Lessons: `missing-semester-c5-l1` (مدل داده‌ی Git و کار روزمره با خط فرمان آن), `missing-semester-c6-l1` (وابستگی‌ها و محیط‌های اجرایی), `missing-semester-c6-l2` (بسته‌بندی، نسخه‌دهی معنایی و بازتولیدپذیری). Titles confirmed by opening each JSON first.
+
+Follow-up commit: `50d1965` — `fix(missing-semester): two-sided stems of the c5-l1/c and c6-l2/c short answers`. Self-review finding: those two short-answers had two keywords that were alternatives (parents **or** branches; range **or** conflict), so a correct but shorter answer was rejected — the exact defect the review flagged. Both prompts now ask a two-part question and both keyword pairs are the two halves of that question (`والد`+`هش`, `بازه`+`دقیق`), neither echoed except `دقیق` (one echo, allowed).
+
+```
+$ npm run academy:check-labs
+36 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/build-course.mts missing-semester
+missing-semester: 19/19 lessons written
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+check-model-lessons missing-semester: 7 lesson(s) not in the new format
+
+$ npm run verify
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+(exit 0, no `error TS` in the log; run twice, once before and once after the follow-up commit)
+
+$ npx tsx data/tools/ms-batch4-negatives.mts
+44 negative case(s) checked, 0 problem(s)
+
+$ git show --stat --oneline HEAD
+ .../src/academy/courses/missing-semester.ts        | 171 +++++++
+ .../content/src/academy/labs/missing-semester.ts   | 503 +++++++++++++++++++++
+ 2 files changed, 674 insertions(+)
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, `next` (c5-l1 → dependencies, c6-l1 → packaging, c6-l2 → containers), `concepts` 10/8/9. Real runs, all made before writing: `git cat-file -p HEAD` and `HEAD^{tree}` in a scratch repo; a merge that leaves two `parent` lines and the `git log --graph --oneline --all` shape; `git status --short` showing `M  a.txt` (staged) next to ` M c.txt` and a commit that contains only the first file; `python -c "import requests"` → `ModuleNotFoundError`; `python -m venv venv` then `sys.prefix` changing and `site-packages` holding only `pip`; `tomllib` reading a minimal `pyproject.toml` → `{'name': 'greeting', 'version': '0.1.0', ...}`; `greet.py` importing from its own directory and failing from `/tmp`.
+2. Two things are documented behaviour, not runs: the `pip install` transcript (no network here) and the PEP 440 table for `~=` (`packaging` is not installed; checked). Both say so in the body.
+3. Three labs (36 total):
+   - `c5-l1`: main `ancestors` (walk the parent graph from `start`, dedupe, sorted; a merge commit is the interesting case), variant a `commits` (staging area: `add`/`commit`, snapshot sorted, staging cleared, `add` idempotent), variant b `ordering` (`add` → `commit` → `push`), variant c `short-answer` (graph not list; why a commit cannot be edited).
+   - `c6-l1`: main `installOrder` (topological order of a dependency map, transitive deps that are not keys are nodes, `null` on a cycle), variant a `conflict` (intersect `>=`/`<`/`==` constraints and decide whether any version fits), variant b `ordering` (`create` → `activate` → `install`), variant c `short-answer` (why a virtual environment).
+   - `c6-l2`: main `bump` (major/minor/patch with the lower parts zeroed), variant a `satisfies` (a range with `==`, `>=`, `<=`, `>`, `<` and `~=` where the ceiling comes from MINOR), variant b `ordering` (`manifest` → `build` → `install`), variant c `short-answer` (range for a library, exact for an app).
+4. Concept chain: `C5L1` (+10), `C6L1` (+8), `C6L2` (+9); cumulative 101/109/118 and identical to each lab's `allowed_concepts` (`check-labs` enforces the superset relation, I checked equality separately).
+5. Negative tests (script `data/tools/ms-batch4-negatives.mts` on top of the new shared `ms-neg-lib.mts`): 16 wrong solutions, 7 ordering rows, 15 keyword rows and 6 hygiene rows. The hygiene check is now strict for these three labs: 2–3 keywords per short-answer and at most one keyword echoed from the prompt.
+
+Self-review as a hostile reviewer:
+1. Ordering, second-order test: `add`→`commit`→`push` — pushing an unstaged change is impossible and pushing before committing sends nothing, so no second order survives. `create`→`activate`→`install` — activation needs an environment, installation lands only in an active one. `manifest`→`build`→`install` — the build reads the manifest and the install consumes the wheel. All three prompts list the tokens scrambled.
+2. Short-answer paraphrase table: 3 accepted paraphrases and 2 rejected on-topic answers per task, plus the reference answer; recorded in the negatives output above.
+3. Worked examples vs tasks: two worked examples reused the exact numbers of a test case (`numpy>=1.16.0,<1.19.0` in c6-l1 and `pandas~=2.1.0` with 2.1.9/2.2.0 in c6-l2). I changed the examples to `pandas>=2.4,<2.6` vs `>=2.7` and `click~=8.1.0` so no example is a solved copy of a test row.
+4. `git diff --stat` touches only the course `.ts` and the labs file (checked with `git status` filtered to my paths; the other modified course files were already dirty when I started).
+5. No duplicate ids: script over `LESSON_LABS` → `labs=36 duplicate task ids=0 duplicate lesson labs=0 unique concepts=270`.
+
+Unsure about:
+1. `installOrder` accepts any valid topological order, so its tests validate the order instead of comparing arrays; a learner could return a valid order that differs from the reference and still pass, which is intended.
+2. `conflict` and `satisfies` share a version comparator but differ in surface (several constraint groups in, one range in with `~=`), which is close; say if you want them further apart.
+3. `commits` models an empty commit as an empty snapshot; real `git commit` refuses without `--allow-empty`. The prompt says a `commit` always produces a snapshot, so the behaviour is stated, not implied.
+Questions: none.
+
