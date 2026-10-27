@@ -118,6 +118,42 @@ const C4L2 = [
   'heap-profiling',
   'benchmarking',
 ];
+const C5L1 = [
+  ...C4L2,
+  'version-control',
+  'snapshot',
+  'blob',
+  'tree-object',
+  'commit-object',
+  'commit-graph',
+  'content-addressed',
+  'git-reference',
+  'head-pointer',
+  'staging-area',
+];
+const C6L1 = [
+  ...C5L1,
+  'dependency',
+  'transitive-dependency',
+  'package-index',
+  'dependency-conflict',
+  'dependency-resolution',
+  'virtual-environment',
+  'environment-isolation',
+  'interpreter-path',
+];
+const C6L2 = [
+  ...C6L1,
+  'artifact',
+  'wheel',
+  'package-manifest',
+  'semantic-versioning',
+  'version-range',
+  'compatible-release',
+  'lock-file',
+  'reproducible-build',
+  'hermetic-build',
+];
 
 const tsTask = (
   id: string,
@@ -1389,6 +1425,470 @@ const profileLab: LessonLab = {
   allowed_concepts: [...C4L2],
 };
 
+const gitLab: LessonLab = {
+  lesson_id: 'missing-semester-c5-l1',
+  intro:
+    'Git یک انبار آبجکت محتوا-آدرس است و هر دستورش تغییری در گراف کامیت‌ها می‌دهد. داور مخزن واقعی ندارد، پس گراف را به شکل دو آرایه می‌گیری و همان پیمایشی را می‌نویسی که `git log` و `git merge-base` انجام می‌دهند.',
+  worked_example: {
+    title: 'مثال حل‌شده: یک کامیت را باز کن و به والدهایش برس',
+    body: 'مسئله: می‌خواهی از یک کامیت به کامیت قبلی‌اش برسی. حل: اول کامیت را با `git cat-file -p` باز کن؛ خط `parent` همان اشاره‌گر به والد است و یک کامیت می‌تواند چند خط `parent` داشته باشد. دوم برای رسیدن به همه‌ی تاریخچه، همین کار را از هر والد تکرار کن و هر شناسه‌ای را که دیدی کنار بگذار تا دوباره شمرده نشود. سوم اگر دو مسیر به یک کامیت برسند، آن کامیت فقط یک بار در جواب می‌آید؛ همین «یکتا کردن» تفاوت پیمایش گراف با پیمایش فهرست است. چهارم شاخه‌ی ادغام دقیقاً همین حالت است: دو مسیر که در یک کامیت به هم می‌رسند.',
+    code: {
+      language: 'console',
+      code: '$ git cat-file -p HEAD | head -3\ntree 223d5435701271ace418481140537ce87598deb9\nparent a16589ea1dc193893823dc7df5bdace54bd3ca8d\nparent cdf0b367eb009a67fc9867a89ed3552b35dcbcc5',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `ancestors(ids, parents, start)` را export کن که همه‌ی کامیت‌های قابل دسترس از `start` را از راه والدها برگرداند، بدون خودِ `start`. `ids` فهرست شناسه‌هاست و `parents[i]` فهرست والدهای `ids[i]` است. نتیجه باید یکتا، بدون تکرار و به ترتیب حروفی صعودی باشد. اگر `start` در `ids` نبود، آرایه‌ی خالی برگردان.',
+    String.raw`export function ancestors(ids: string[], parents: string[][], start: string): string[] {
+  return ids.filter((id) => id !== start).sort();
+}`,
+    [
+      {
+        name: 'زنجیره‌ی خطی',
+        code: String.raw`assert.deepEqual(sol.ancestors(['a', 'b', 'c'], [[], ['a'], ['b']], 'c'), ['a', 'b']);`,
+      },
+      {
+        name: 'کامیت ادغامی با دو والد',
+        code: String.raw`assert.deepEqual(sol.ancestors(['m', 'x', 'y', 'r'], [[], ['m'], ['m'], ['x', 'y']], 'r'), ['m', 'x', 'y']);`,
+      },
+      {
+        name: 'فقط تا جایی که از start می‌رسد',
+        code: String.raw`assert.deepEqual(sol.ancestors(['m', 'x', 'y', 'r'], [[], ['m'], ['m'], ['x', 'y']], 'x'), ['m']);`,
+      },
+      {
+        name: 'شناسه‌ی ناشناس',
+        code: String.raw`assert.deepEqual(sol.ancestors(['a'], [[]], 'zzz'), []);`,
+      },
+      {
+        name: 'کامیت بدون والد',
+        code: String.raw`assert.deepEqual(sol.ancestors(['a'], [[]], 'a'), []);`,
+      },
+    ],
+    String.raw`export function ancestors(ids: string[], parents: string[][], start: string): string[] {
+  if (!ids.includes(start)) return [];
+  const seen = new Set<string>();
+  const queue: string[] = [start];
+  while (queue.length > 0) {
+    const current = queue.pop() as string;
+    const index = ids.indexOf(current);
+    if (index === -1) continue;
+    for (const parent of parents[index] ?? []) {
+      if (seen.has(parent)) continue;
+      seen.add(parent);
+      queue.push(parent);
+    }
+  }
+  return [...seen].sort();
+}`,
+    [
+      'از start شروع کن و والدهای هر کامیت را به فهرست کار اضافه کن.',
+      'یک مجموعه برای دیده‌شده‌ها نگه دار تا کامیت تکراری دو بار شمرده نشود.',
+      'در آخر مجموعه را مرتب برگردان تا ترتیب پیمایش در جواب دیده نشود.',
+    ],
+    ['همه‌ی والدها را دنبال می‌کند نه فقط والد اول', 'کامیت تکراری را یک بار می‌شمارد', 'start را در جواب نمی‌گذارد', 'برای شناسه‌ی ناشناس آرایه‌ی خالی می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `commits(commands)` را export کن که ناحیه‌ی آماده‌سازی را شبیه‌سازی کند و فهرست اسنپ‌شات‌ها را بدهد. `add X` فایل `X` را آماده می‌کند و `commit` یک اسنپ‌شات از فایل‌های آماده می‌سازد و بعد ناحیه را خالی می‌کند. هر اسنپ‌شات فهرست مرتب‌شده‌ی فایل‌های آماده در همان لحظه است. `add` تکراری چیزی اضافه نمی‌کند.',
+      String.raw`export function commits(commands: string[]): string[][] {
+  const staged: string[] = [];
+  const out: string[][] = [];
+  for (const command of commands) {
+    if (command.startsWith('add ')) staged.push(command.slice(4));
+    else out.push([...staged]);
+  }
+  return out;
+}`,
+      [
+        {
+          name: 'دو فایل در یک کامیت',
+          code: String.raw`assert.deepEqual(sol.commits(['add a.txt', 'add b.txt', 'commit']), [['a.txt', 'b.txt']]);`,
+        },
+        {
+          name: 'ناحیه پس از کامیت خالی می‌شود',
+          code: String.raw`assert.deepEqual(sol.commits(['add a.txt', 'commit', 'add b.txt', 'commit']), [['a.txt'], ['b.txt']]);`,
+        },
+        {
+          name: 'اسنپ‌شات مرتب است',
+          code: String.raw`assert.deepEqual(sol.commits(['add b.txt', 'add a.txt', 'commit']), [['a.txt', 'b.txt']]);`,
+        },
+        {
+          name: 'add تکراری',
+          code: String.raw`assert.deepEqual(sol.commits(['add a.txt', 'add a.txt', 'commit']), [['a.txt']]);`,
+        },
+        {
+          name: 'کامیت خالی',
+          code: String.raw`assert.deepEqual(sol.commits(['commit']), [[]]);`,
+        },
+      ],
+      String.raw`export function commits(commands: string[]): string[][] {
+  const staged = new Set<string>();
+  const out: string[][] = [];
+  for (const command of commands) {
+    if (command.startsWith('add ')) {
+      staged.add(command.slice(4));
+    } else {
+      out.push([...staged].sort());
+      staged.clear();
+    }
+  }
+  return out;
+}`,
+      [
+        'برای ناحیه‌ی آماده‌سازی یک مجموعه بگیر تا تکرار خودش حذف شود.',
+        'هر `commit` باید مجموعه را پس از ساختن اسنپ‌شات خالی کند.',
+        'پیش از برگرداندن، فهرست را مرتب کن.',
+      ],
+      ['اسنپ‌شات مرتب برمی‌گرداند', 'ناحیه را پس از هر کامیت خالی می‌کند', 'add تکراری را یک بار می‌شمارد'],
+    ),
+    orderTask(
+      'b',
+      'می‌خواهی یک تغییر را از دایرکتوری کاری به مخزن دور برسانی. این سه کار را به ترتیب بنویس: `push`، `commit`، `add`.',
+      ['add', 'commit', 'push'],
+      ['تا تغییری در ناحیه‌ی آماده‌سازی نباشد، کامیت چیزی برای ثبت ندارد.', 'فرستادن به ریموت چیزی را می‌فرستد که کامیت شده باشد.'],
+      ['add را اول می‌گذارد', 'commit را پیش از push می‌آورد'],
+    ),
+    answerTask(
+      'c',
+      'چرا تاریخچه‌ی `Git` یک گراف جهت‌دار بی‌دور است و نه یک فهرست خطی؟ با یک یا دو جمله توضیح بده.',
+      ['والد', 'شاخ'],
+      'چون یک کامیت می‌تواند از ادغام دو شاخه پدید بیاید و بیش از یک والد داشته باشد؛ پس تاریخ به جای خط، گراف می‌شود.',
+      ['به کامیت ادغامی فکر کن که از دو مسیر موازی می‌آید.', 'یک کامیت چند اشاره‌گر به کامیت‌های قبلی می‌تواند داشته باشد؟'],
+      ['چند والد داشتن را علت می‌داند', 'به ادغام شاخه‌ها اشاره می‌کند'],
+    ),
+  ],
+  allowed_concepts: [...C5L1],
+};
+
+const depsLab: LessonLab = {
+  lesson_id: 'missing-semester-c6-l1',
+  intro:
+    'نصب یک بسته یعنی حل یک گراف وابستگی و بعد گذاشتن فایل‌ها در محیطی که مفسر آن را می‌جوید. داور pip و شبکه ندارد، پس حل گراف و بررسی قیدها را خودت می‌نویسی.',
+  worked_example: {
+    title: 'مثال حل‌شده: چرا نصب در محیط جدا، تعارض را حل می‌کند',
+    body: 'مسئله: دو پروژه داری که به دو نسخه‌ی متفاوت از یک کتابخانه نیاز دارند. حل: اول قید هر پروژه را جدا بنویس: یکی `>=1.16.0,<1.19.0` و دیگری `>=1.19`. دوم ببین چرا یک نصب مشترک جواب نمی‌دهد: هیچ نسخه‌ای هم کوچک‌تر از ۱٫۱۹ و هم بزرگ‌تر یا مساوی ۱٫۱۹ نیست، پس تقاطع خالی است. سوم راه‌حل را در جداسازی ببین، نه در انتخاب نسخه: هر پروژه محیط خودش را دارد و هر کدام قید خودش را برمی‌آورد. چهارم همین منطق است که می‌گوید پیش از هر نصب باید مطمئن شوی مفسر فعال همان محیط پروژه است.',
+    code: {
+      language: 'text',
+      code: 'project A: numpy>=1.16.0,<1.19.0\nproject B: numpy>=1.19\nintersection: empty -> one environment per project',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `installOrder(deps)` را export کن که ترتیب نصب بسته‌ها را بدهد: هر بسته پس از همه‌ی وابستگی‌هایش بیاید. `deps` نگاشتی از نام بسته به فهرست وابستگی‌هایش است؛ بسته‌ای که فقط به عنوان وابستگی آمده هم یک گره است. اگر چند ترتیب معتبر بود هر کدام قبول است، ولی اگر چرخه‌ای در وابستگی‌ها بود `null` برگردان.',
+    String.raw`export function installOrder(deps: Record<string, string[]>): string[] | null {
+  return Object.keys(deps).sort();
+}`,
+    [
+      {
+        name: 'زنجیره‌ی خطی',
+        code: String.raw`assert.deepEqual(sol.installOrder({ a: ['b'], b: ['c'], c: [] }), ['c', 'b', 'a']);`,
+      },
+      {
+        name: 'الماس: هر وابستگی پیش از مصرف‌کننده',
+        code: String.raw`const deps = { a: ['b', 'c'], b: ['d'], c: ['d'], d: [] };
+const order = sol.installOrder(deps);
+assert.equal(order.length, 4);
+for (const pkg of Object.keys(deps)) {
+  for (const dep of deps[pkg]) {
+    assert.ok(order.indexOf(dep) < order.indexOf(pkg), dep + ' must come before ' + pkg);
+  }
+}`,
+      },
+      {
+        name: 'وابستگی گذرا که کلید ندارد',
+        code: String.raw`const order = sol.installOrder({ app: ['lib'] });
+assert.deepEqual(order, ['lib', 'app']);`,
+      },
+      {
+        name: 'چرخه',
+        code: String.raw`assert.equal(sol.installOrder({ a: ['b'], b: ['a'] }), null);`,
+      },
+      {
+        name: 'بی‌وابستگی',
+        code: String.raw`assert.deepEqual(sol.installOrder({}), []);`,
+      },
+    ],
+    String.raw`export function installOrder(deps: Record<string, string[]>): string[] | null {
+  const nodes: string[] = [];
+  const add = (name: string): void => {
+    if (!nodes.includes(name)) nodes.push(name);
+  };
+  for (const pkg of Object.keys(deps)) {
+    add(pkg);
+    for (const dep of deps[pkg] ?? []) add(dep);
+  }
+  const waiting = new Map<string, number>();
+  for (const node of nodes) waiting.set(node, 0);
+  for (const pkg of nodes) {
+    for (const dep of deps[pkg] ?? []) waiting.set(pkg, (waiting.get(pkg) as number) + 1);
+  }
+  const order: string[] = [];
+  const done = new Set<string>();
+  while (order.length < nodes.length) {
+    const ready = nodes.filter((n) => !done.has(n) && waiting.get(n) === 0).sort();
+    if (ready.length === 0) return null;
+    const pick = ready[0];
+    order.push(pick);
+    done.add(pick);
+    for (const pkg of nodes) {
+      if ((deps[pkg] ?? []).includes(pick)) waiting.set(pkg, (waiting.get(pkg) as number) - 1);
+    }
+  }
+  return order;
+}`,
+    [
+      'اول همه‌ی گره‌ها را جمع کن، حتی آن‌هایی که فقط وابستگی‌اند.',
+      'برای هر بسته بشمار چند وابستگی هنوز نصب نشده است؛ آن‌که صفر شد آماده است.',
+      'اگر هیچ بسته‌ای آماده نبود و کار تمام نشده، یعنی چرخه داری.',
+    ],
+    ['هر بسته را پس از وابستگی‌هایش می‌گذارد', 'وابستگی گذرا را هم گره می‌شمارد', 'چرخه را null می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `conflict(ranges)` را export کن که بگوید مجموعه قیدهای یک بسته با هم ناسازگارند یا نه. هر عضو `ranges` یک رشته از قیدهای جداشده با ویرگول است، مثل `>=1.16.0,<1.19.0`، و عملگرها `==`، `>=` و `<` هستند. اگر هیچ نسخه‌ای همه‌ی قیدها را برآورده نکند `true` برگردان.',
+      String.raw`export function conflict(ranges: string[]): boolean {
+  return false;
+}`,
+      [
+        {
+          name: 'دو قید سازگار',
+          code: String.raw`assert.equal(sol.conflict(['>=1.16.0,<1.19.0', '>=1.16.5']), false);`,
+        },
+        {
+          name: 'قید سوم کار را خراب می‌کند',
+          code: String.raw`assert.equal(sol.conflict(['>=1.16.0,<1.19.0', '>=1.16.5', '>=1.19']), true);`,
+        },
+        {
+          name: 'نسخه‌ی دقیق بیرون از بازه',
+          code: String.raw`assert.equal(sol.conflict(['==2.0.0', '>=2.0.1']), true);`,
+        },
+        {
+          name: 'دو نسخه‌ی دقیق متفاوت',
+          code: String.raw`assert.equal(sol.conflict(['==1.2.3', '==1.2.3']), false);`,
+        },
+        {
+          name: 'بدون قید',
+          code: String.raw`assert.equal(sol.conflict([]), false);`,
+        },
+      ],
+      String.raw`export function conflict(ranges: string[]): boolean {
+  const cmp = (a: string, b: string): number => {
+    const pa = a.split('.').map(Number);
+    const pb = b.split('.').map(Number);
+    for (let i = 0; i < 3; i += 1) {
+      const x = pa[i] ?? 0;
+      const y = pb[i] ?? 0;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  };
+  let low: string | null = null;
+  let lowInclusive = true;
+  let high: string | null = null;
+  let highInclusive = true;
+  for (const group of ranges) {
+    for (const part of group.split(',')) {
+      const text = part.trim();
+      if (text === '') continue;
+      const op = text.startsWith('==') ? '==' : text.startsWith('>=') ? '>=' : '<';
+      const value = text.slice(op.length).trim();
+      if (op === '==') {
+        low = value;
+        lowInclusive = true;
+        high = value;
+        highInclusive = true;
+      } else if (op === '>=') {
+        if (low === null || cmp(value, low) > 0) {
+          low = value;
+          lowInclusive = true;
+        }
+      } else if (high === null || cmp(value, high) < 0) {
+        high = value;
+        highInclusive = false;
+      }
+    }
+  }
+  if (low === null || high === null) return false;
+  const order = cmp(low, high);
+  if (order > 0) return true;
+  if (order === 0) return !(lowInclusive && highInclusive);
+  return false;
+}`,
+      [
+        'قیدها را به یک کف و یک سقف تبدیل کن، نه به یک فهرست.',
+        'نسخه‌ها را سه بخشی و عددی مقایسه کن، نه حرفی.',
+        'اگر کف از سقف رد شد تعارض داری؛ اگر برابر شدند، فقط با `==` سازگارند.',
+      ],
+      ['کف و سقف را از قیدها می‌سازد', 'نسخه را عددی مقایسه می‌کند', 'حالت کف برابر سقف را درست می‌داند'],
+    ),
+    orderTask(
+      'b',
+      'می‌خواهی بسته‌ای نصب کنی بدون اینکه به پایتون سیستمی دست بزنی. این سه کار را به ترتیب بنویس: `install`، `activate`، `create`.',
+      ['create', 'activate', 'install'],
+      ['تا محیطی نباشد، چیزی برای فعال کردن نیست.', 'نصب فقط وقتی در محیط می‌نشیند که آن محیط فعال باشد.'],
+      ['create را اول می‌گذارد', 'install را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا بسته‌ها را در محیط مجازی نصب می‌کنیم و نه در پایتون سیستمی؟ با یک یا دو جمله توضیح بده.',
+      ['جدا', 'وابست'],
+      'چون وابستگی‌های هر پروژه جدا نگه داشته می‌شود و تعارض نسخه‌ها پیش نمی‌آید؛ ضمناً دستکاری پایتون سیستمی می‌تواند ابزارهای سیستم را بشکند.',
+      ['اگر دو پروژه دو نسخه‌ی متفاوت بخواهند چه می‌شود؟', 'سیستم‌عامل به کدام پایتون تکیه می‌کند؟'],
+      ['جداسازی وابستگی‌ها را دلیل می‌آورد', 'خطر دستکاری نصب سیستمی را می‌گوید'],
+    ),
+  ],
+  allowed_concepts: [...C6L1],
+};
+
+const pkgLab: LessonLab = {
+  lesson_id: 'missing-semester-c6-l2',
+  intro:
+    'نسخه یک قرارداد است: می‌گوید ارتقا سازگار است یا شکننده، و قیدها می‌گویند کدام نسخه‌ها پذیرفتنی‌اند. داور ابزار بسته‌بندی ندارد، پس همین قرارداد را با تابع می‌نویسی: بالا بردن نسخه و بررسی قید.',
+  worked_example: {
+    title: 'مثال حل‌شده: یک قید را باز کن و ببین چه چیزی را می‌پذیرد',
+    body: 'مسئله: در فهرست وابستگی‌ها `pandas~=2.1.0` دیدی و می‌خواهی بدانی چه نسخه‌هایی نصب می‌شوند. حل: اول نسخه را سه بخشی بخوان: ۲٫۱٫۰. دوم `~=` را به دو قید ترجمه کن: بزرگ‌تر یا مساوی همان نسخه، و کوچک‌تر از نسخه‌ی بعدی MINOR. سوم پس ۲٫۱٫۹ پذیرفته است و ۲٫۲٫۰ رد. چهارم همین کار را برای `>=1.24,<2.0` بکن: کف و سقف صریح، بدون اجازه‌ی جهش MAJOR.',
+    code: {
+      language: 'text',
+      code: 'pandas~=2.1.0    ->  >=2.1.0 and <2.2.0\nnumpy>=1.24,<2.0 ->  >=1.24 and <2.0',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `bump(version, kind)` را export کن که یک نسخه‌ی سه‌بخشی مثل `1.2.3` را یک پله بالا ببرد. `kind` یکی از `major`، `minor` و `patch` است: در `patch` فقط بخش سوم زیاد می‌شود، در `minor` بخش دوم و بخش سوم صفر می‌شود و در `major` بخش اول زیاد و دو بخش دیگر صفر می‌شوند.',
+    String.raw`export function bump(version: string, kind: string): string {
+  const parts = version.split('.').map(Number);
+  parts[2] = parts[2] + 1;
+  return parts.join('.');
+}`,
+    [
+      {
+        name: 'رفع باگ',
+        code: String.raw`assert.equal(sol.bump('1.2.3', 'patch'), '1.2.4');`,
+      },
+      {
+        name: 'ویژگی تازه',
+        code: String.raw`assert.equal(sol.bump('1.2.3', 'minor'), '1.3.0');`,
+      },
+      {
+        name: 'تغییر شکننده',
+        code: String.raw`assert.equal(sol.bump('1.2.3', 'major'), '2.0.0');`,
+      },
+      {
+        name: 'صفر شدن بخش‌های پایین',
+        code: String.raw`assert.equal(sol.bump('0.9.9', 'minor'), '0.10.0');`,
+      },
+      {
+        name: 'جهش از صفر',
+        code: String.raw`assert.equal(sol.bump('0.9.9', 'major'), '1.0.0');`,
+      },
+    ],
+    String.raw`export function bump(version: string, kind: string): string {
+  const parts = version.split('.').map(Number);
+  if (kind === 'major') return [parts[0] + 1, 0, 0].join('.');
+  if (kind === 'minor') return [parts[0], parts[1] + 1, 0].join('.');
+  return [parts[0], parts[1], parts[2] + 1].join('.');
+}`,
+    [
+      'نسخه را به سه عدد بشکن.',
+      'هر نوع ارتقا دو بخش پایین‌تر را صفر می‌کند.',
+      'برای `patch` فقط بخش سوم یکی زیاد می‌شود.',
+    ],
+    ['سه نوع ارتقا را درست انجام می‌دهد', 'بخش‌های پایین‌تر را صفر می‌کند'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `satisfies(range, version)` را export کن که بگوید یک نسخه قید داده‌شده را برمی‌آورد یا نه. قیدها با ویرگول جدا می‌شوند و عملگرها `==`، `>=`، `<=`، `>`، `<` و `~=` هستند. `~=2.1.0` یعنی بزرگ‌تر یا مساوی ۲٫۱٫۰ و کوچک‌تر از ۲٫۲٫۰.',
+      String.raw`export function satisfies(range: string, version: string): boolean {
+  return version >= range;
+}`,
+      [
+        {
+          name: 'بازه‌ی سازگار، نسخه‌ی نزدیک',
+          code: String.raw`assert.equal(sol.satisfies('~=2.1.0', '2.1.9'), true);`,
+        },
+        {
+          name: 'بازه‌ی سازگار، جهش MINOR',
+          code: String.raw`assert.equal(sol.satisfies('~=2.1.0', '2.2.0'), false);`,
+        },
+        {
+          name: 'بازه‌ی سازگار، خود کف',
+          code: String.raw`assert.equal(sol.satisfies('~=2.1.0', '2.1.0'), true);`,
+        },
+        {
+          name: 'کف و سقف صریح',
+          code: String.raw`assert.equal(sol.satisfies('>=1.24,<2.0', '1.26.0'), true);`,
+        },
+        {
+          name: 'سقف رد شده',
+          code: String.raw`assert.equal(sol.satisfies('>=1.24,<2.0', '2.0.0'), false);`,
+        },
+        {
+          name: 'نسخه‌ی دقیق',
+          code: String.raw`assert.equal(sol.satisfies('==2.32.3', '2.32.4'), false);`,
+        },
+      ],
+      String.raw`export function satisfies(range: string, version: string): boolean {
+  const cmp = (a: string, b: string): number => {
+    const pa = a.split('.').map(Number);
+    const pb = b.split('.').map(Number);
+    for (let i = 0; i < 3; i += 1) {
+      const x = pa[i] ?? 0;
+      const y = pb[i] ?? 0;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  };
+  for (const part of range.split(',')) {
+    const text = part.trim();
+    if (text === '') continue;
+    if (text.startsWith('~=')) {
+      const value = text.slice(2).trim();
+      const parts = value.split('.').map(Number);
+      const ceiling = [parts[0], (parts[1] ?? 0) + 1, 0].join('.');
+      if (cmp(version, value) < 0 || cmp(version, ceiling) >= 0) return false;
+      continue;
+    }
+    const op = text.startsWith('>=') ? '>=' : text.startsWith('<=') ? '<=' : text.startsWith('==') ? '==' : text[0];
+    const value = text.slice(op.length).trim();
+    const order = cmp(version, value);
+    if (op === '==' && order !== 0) return false;
+    if (op === '>=' && order < 0) return false;
+    if (op === '<=' && order > 0) return false;
+    if (op === '>' && order <= 0) return false;
+    if (op === '<' && order >= 0) return false;
+  }
+  return true;
+}`,
+      [
+        'هر قید را جدا بخوان و نسخه را با آن بسنج؛ همه باید قبول کنند.',
+        'برای `~=` سقف را از بخش MINOR بساز: یکی بیشتر و PATCH صفر.',
+        'مقایسه را عددی انجام بده، نه حرفی؛ `1.9` از `1.10` بزرگ‌تر نیست.',
+      ],
+      ['هر عملگر را درست تفسیر می‌کند', 'سقف `~=` را از بخش MINOR می‌سازد', 'نسخه را عددی مقایسه می‌کند'],
+    ),
+    orderTask(
+      'b',
+      'می‌خواهی از یک پروژه wheel بسازی و همان را نصب کنی. این سه کار را به ترتیب بنویس: `install`، `build`، `manifest`.',
+      ['manifest', 'build', 'install'],
+      ['ابزار ساخت از کجا می‌داند نام و نسخه‌ی بسته چیست؟', 'چیزی که ساخته نشده را نمی‌شود نصب کرد.'],
+      ['manifest را اول می‌گذارد', 'install را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا برای کتابخانه‌ای که منتشر می‌کنی قید دقیق نسخه درست نیست، ولی برای برنامه‌ای که خودت مستقر می‌کنی درست است؟ با یک یا دو جمله توضیح بده.',
+      ['بازه', 'تعارض'],
+      'چون کتابخانه با وابستگی‌های کاربرانش تعارض پیدا می‌کند و باید بازه‌ی سازگار بدهد؛ برنامه مصرف‌کننده‌ی نهایی است و با قفل کردن، بازتولیدپذیری می‌گیرد.',
+      ['کاربر کتابخانه وابستگی‌های خودش را دارد.', 'کدام یکی باید همه‌جا دقیقاً یکسان نصب شود؟'],
+      ['تعارض با وابستگی کاربر را دلیل می‌آورد', 'برای برنامه بازتولیدپذیری را می‌خواهد'],
+    ),
+  ],
+  allowed_concepts: [...C6L2],
+};
+
 export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   shellLab,
   pipeLab,
@@ -1399,4 +1899,7 @@ export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   languageLab,
   debugLab,
   profileLab,
+  gitLab,
+  depsLab,
+  pkgLab,
 ];
