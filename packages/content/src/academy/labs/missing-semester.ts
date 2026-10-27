@@ -80,6 +80,44 @@ const C3L1 = [
   'text-object',
   'vim-undo',
 ];
+const C3L2 = [
+  ...C3L1,
+  'language-server',
+  'language-server-protocol',
+  'code-intelligence',
+  'go-to-definition',
+  'find-references',
+  'inline-completion',
+  'inline-chat',
+  'coding-agent',
+];
+const C4L1 = [
+  ...C3L2,
+  'debugging',
+  'printf-debugging',
+  'structured-logging',
+  'log-level',
+  'breakpoint',
+  'step-debugging',
+  'call-stack',
+  'watchpoint',
+  'record-replay',
+  'system-call-tracing',
+  'memory-sanitizer',
+];
+const C4L2 = [
+  ...C4L1,
+  'profiling',
+  'wall-clock-time',
+  'user-time',
+  'sys-time',
+  'resource-monitoring',
+  'sampling-profiler',
+  'tracing-profiler',
+  'flame-graph',
+  'heap-profiling',
+  'benchmarking',
+];
 
 const tsTask = (
   id: string,
@@ -985,6 +1023,372 @@ const vimLab: LessonLab = {
   allowed_concepts: [...C3L1],
 };
 
+const languageLab: LessonLab = {
+  lesson_id: 'missing-semester-c3-l2',
+  intro:
+    'سرور زبان فهم معنایی کد را به ویرایشگر می‌آورد و تکمیل خودکار همان فهم را در محل نشانگر خرج می‌کند. داور نه ویرایشگر دارد و نه سرور زبان، پس جای نشانگر را روی متن بازسازی می‌کنی و تفاوت لایه‌ها را در پاسخ کوتاه توضیح می‌دهی.',
+  worked_example: {
+    title: 'مثال حل‌شده: چه لایه‌ای فیلد اشتباه را می‌گیرد؟',
+    body: 'مسئله: فایلی با یک فیلد اشتباه داری و می‌خواهی بدانی کدام لایه آن را می‌گیرد. حل: اول فایل را فقط کامپایل کن؛ بی‌هیچ پیامی رد می‌شود، چون نحو درست است. دوم اجرا کن؛ تازه آنجا خطای زمان اجرا می‌آید. سوم نتیجه این است که تحلیل نحوی فیلد اشتباه را نمی‌بیند، ولی سرور زبان که نوع شیء را می‌داند، همان فیلد را پیش از اجرا علامت می‌زند. چهارم پس تفاوت ویرایشگر معمولی و IDE در همین سرور است، نه در ظاهر یا رنگ‌ها.',
+    code: {
+      language: 'console',
+      code: '$ python -m py_compile point.py\n$ python point.py\n    print(p.x, p.z)\n               ^^^\nAttributeError: \'Point\' object has no attribute \'z\'',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `applyCompletion(source, line, column, completion)` را export کن که پیشنهاد تکمیل را در محل نشانگر داخل متن بگذارد و متن کامل را برگرداند. `line` شماره‌ی خط از ۱ است و `column` جای نویسه در همان خط از ۰. اگر شماره‌ی خط بیرون از متن بود، متن را بدون تغییر برگردان. پیشنهاد می‌تواند چندخطی باشد و بقیه‌ی خط‌ها باید دست‌نخورده بمانند.',
+    String.raw`export function applyCompletion(source: string, line: number, column: number, completion: string): string {
+  return source + completion;
+}`,
+    [
+      {
+        name: 'انتهای خط دوم',
+        code: String.raw`assert.equal(sol.applyCompletion('a\nb', 2, 1, 'c'), 'a\nbc');`,
+      },
+      {
+        name: 'میان خط',
+        code: String.raw`assert.equal(sol.applyCompletion('foo.bar', 1, 4, 'baz'), 'foo.bazbar');`,
+      },
+      {
+        name: 'پیشنهاد چندخطی',
+        code: String.raw`assert.equal(sol.applyCompletion('x\ny\nz', 2, 1, '\n  pass'), 'x\ny\n  pass\nz');`,
+      },
+      {
+        name: 'خط بیرون از متن',
+        code: String.raw`assert.equal(sol.applyCompletion('a', 5, 0, 'zzz'), 'a');`,
+      },
+      {
+        name: 'پیشنهاد خالی',
+        code: String.raw`assert.equal(sol.applyCompletion('abc', 1, 1, ''), 'abc');`,
+      },
+    ],
+    String.raw`export function applyCompletion(source: string, line: number, column: number, completion: string): string {
+  const lines = source.split('\n');
+  if (line < 1 || line > lines.length) return source;
+  const target = lines[line - 1];
+  lines[line - 1] = target.slice(0, column) + completion + target.slice(column);
+  return lines.join('\n');
+}`,
+    [
+      'متن را به خط بشکن و خط هدف را جدا کن.',
+      'سه تکه بساز: پیش از ستون، خودِ پیشنهاد و پس از ستون.',
+      'خط بیرون از متن نباید متن را خراب کند؛ همان ورودی را برگردان.',
+    ],
+    ['پیشنهاد را در ستون خواسته‌شده می‌گذارد', 'خط‌های دیگر را دست‌نخورده نگه می‌دارد', 'برای خط نامعتبر متن را تغییر نمی‌دهد'],
+  ),
+  variants: [
+    orderTask(
+      'a',
+      'سه شکل کمک هوش مصنوعی را از کمترین دخالت به بیشترین دخالت مرتب کن. هر کدام را با همان نام لاتین بنویس: عامل کدنویسی (`agent`)، چت درون‌خطی (`chat`) و تکمیل خودکار (`completion`).',
+      ['completion', 'chat', 'agent'],
+      ['به این فکر کن که هر شکل چقدر از کد را می‌بیند و چقدرش را خودش عوض می‌کند.', 'کمترین دخالت آن است که فقط پیشنهاد می‌دهد و تصمیم با توست.'],
+      ['ترتیب را از کمترین به بیشترین دخالت می‌دهد', 'تکمیل خودکار را اول می‌گذارد', 'عامل کدنویسی را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'b',
+      'پس از تایپ `object.` هیچ پیشنهادی برای فیلدها نمی‌بینی، در حالی که برنامه درست اجرا می‌شود. با یک یا دو جمله توضیح بده چرا. در پاسخ واژه‌ی «سرور» را به کار ببر.',
+      ['سرور'],
+      'چون سرور زبان برای این پروژه نصب یا پیکربندی نشده و ویرایشگر فقط متن می‌بیند؛ نوع شیء را نمی‌داند و فیلدها را پیشنهاد نمی‌دهد.',
+      ['تکمیل فهم‌محور از کجا می‌آید؟', 'آیا ویرایشگر خودش نوع‌ها را می‌داند؟'],
+      ['علت را به نبود یا پیکربندی‌نشدن سرور زبان نسبت می‌دهد', 'می‌گوید ویرایشگر فقط متن می‌بیند'],
+    ),
+    answerTask(
+      'c',
+      'تکمیل خودکار `import re` را داخل تابع گذاشت، نه بالای فایل. با یک جمله بگو چرا و راه درست چیست. در پاسخ واژه‌ی «نشانگر» را به کار ببر.',
+      ['نشانگر'],
+      'چون تکمیل فقط در محل نشانگر کار می‌کند و ساختار فایل را نمی‌بیند؛ راه درست این است که `import` را به سطح ماژول ببریم.',
+      ['پیشنهاد از کدام نقطه به بعد ساخته می‌شود؟', 'جای import در پایتون کجاست؟'],
+      ['محدودیت را به محل نشانگر وصل می‌کند', 'راه درست را سطح ماژول می‌داند'],
+    ),
+  ],
+  allowed_concepts: [...C3L2],
+};
+
+const debugLab: LessonLab = {
+  lesson_id: 'missing-semester-c4-l1',
+  intro:
+    'دیباگ از چاپ شروع می‌شود و به دیباگر و ردیابی سیستم‌عامل می‌رسد. داور نه دیباگر دارد و نه `strace`، پس منطق این ابزارها را روی متن بازسازی می‌کنی: فیلتر سطح لاگ، انتخاب آهسته‌ترین فراخوانی و ترتیب مراحل دیباگ.',
+  worked_example: {
+    title: 'مثال حل‌شده: دو چاپ هدفمند به جای ده چاپ',
+    body: 'مسئله: میانگین `[3, 5, 0, 7]` باید ۳٫۷۵ باشد ولی برنامه ۵ می‌دهد. حل: اول به جای چاپ همه‌چیز، فقط مجموع و شمارنده را چاپ کن. دوم خروجی نشان می‌دهد مجموع ۱۵ است، یعنی درست، ولی شمارنده ۳ است و باید ۴ باشد. سوم پس مشکل در شرط جمع‌زدن است، نه در تقسیم. چهارم `if v:` صفر را رد می‌کند و همان یکی شمارنده را کم می‌کند. درس این مثال این است که چاپ باید فرضیه‌ساز باشد، نه فهرست همه‌ی متغیرها.',
+    code: {
+      language: 'console',
+      code: '$ python avg.py\nDEBUG total = 15 count = 3\nresult = 5.0',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `filterLogs(lines, minLevel)` را export کن که از خطوط لاگ فقط آن‌هایی را برگرداند که سطحشان برابر یا بالاتر از `minLevel` است. ترتیب سطح‌ها از کم به زیاد این است: `DEBUG`، `INFO`، `WARN`، `ERROR`. هر خط با نام سطح شروع می‌شود، مثل `WARN retry in 200 ms`، و ترتیب خطوط باید حفظ شود. خطی که با هیچ سطحی شروع نشود نادیده گرفته می‌شود.',
+    String.raw`export function filterLogs(lines: string[], minLevel: string): string[] {
+  return lines.filter((line) => line.slice(0, 5) >= minLevel);
+}`,
+    [
+      {
+        name: 'سطح INFO',
+        code: String.raw`assert.deepEqual(sol.filterLogs(['DEBUG a', 'INFO b', 'WARN c', 'ERROR d'], 'INFO'), ['INFO b', 'WARN c', 'ERROR d']);`,
+      },
+      {
+        name: 'فقط خطاها',
+        code: String.raw`assert.deepEqual(sol.filterLogs(['INFO b', 'WARN c', 'ERROR d'], 'ERROR'), ['ERROR d']);`,
+      },
+      {
+        name: 'همه‌ی سطح‌ها',
+        code: String.raw`assert.deepEqual(sol.filterLogs(['DEBUG a', 'ERROR d'], 'DEBUG'), ['DEBUG a', 'ERROR d']);`,
+      },
+      {
+        name: 'خط بی‌سطح',
+        code: String.raw`assert.deepEqual(sol.filterLogs(['hello', 'WARN c'], 'INFO'), ['WARN c']);`,
+      },
+      {
+        name: 'هیچ خطی',
+        code: String.raw`assert.deepEqual(sol.filterLogs([], 'WARN'), []);`,
+      },
+    ],
+    String.raw`export function filterLogs(lines: string[], minLevel: string): string[] {
+  const levels = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
+  const min = levels.indexOf(minLevel);
+  if (min === -1) return [];
+  const kept: string[] = [];
+  for (const line of lines) {
+    const level = levels.find((name) => line.startsWith(name));
+    if (level === undefined) continue;
+    if (levels.indexOf(level) >= min) kept.push(line);
+  }
+  return kept;
+}`,
+    [
+      'ترتیب سطح‌ها را در یک آرایه نگه دار و با اندیس مقایسه کن، نه با ترتیب حروف.',
+      'مقایسه‌ی حرفی `ERROR` را کوچک‌تر از `INFO` می‌بیند، چون `E` پیش از `I` است.',
+      'هر خط را با همه‌ی سطح‌ها بسنج تا سطح درستش پیدا شود.',
+    ],
+    ['فقط سطح‌های برابر یا بالاتر را نگه می‌دارد', 'ترتیب خطوط را حفظ می‌کند', 'خط بی‌سطح را رد می‌کند', 'مقایسه را بر پایه‌ی رتبه‌ی سطح انجام می‌دهد نه حروف'],
+  ),
+  variants: [
+    orderTask(
+      'a',
+      'مراحل دیباگ یک باگ را مرتب کن. هر مرحله را با همان نام لاتین بنویس: اصلاح (`fix`)، باریک‌کردن (`narrow`)، بازتولید (`reproduce`)، بررسی (`inspect`) و تأیید (`verify`).',
+      ['reproduce', 'narrow', 'inspect', 'fix', 'verify'],
+      ['تا باگ را نبینی نمی‌توانی جایش را باریک کنی.', 'پیش از اصلاح باید بدانی چه چیزی خراب است.', 'پس از اصلاح باید همان مسیر را دوباره ببینی.'],
+      ['بازتولید را اول می‌گذارد', 'تأیید را آخر می‌گذارد', 'اصلاح را پس از بررسی می‌آورد'],
+    ),
+    answerTask(
+      'b',
+      'کِی چاپ کافی است و کِی دیباگر لازم می‌شود؟ در پاسخ واژه‌های «چاپ» و «دیباگر» را به کار ببر.',
+      ['چاپ', 'دیباگر'],
+      'چاپ وقتی کافی است که بدانی چه چیزی را باید ببینی و اجرای دوباره ارزان باشد؛ دیباگر وقتی لازم است که ندانید چه اطلاعاتی می‌خواهید، باگ سخت‌تکرار باشد یا اجرای دوباره گران باشد.',
+      ['به هزینه‌ی اجرای دوباره فکر کن.', 'اگر ندانید چه چیزی را باید دید، چاپ چه کمکی می‌کند؟'],
+      ['شرط کافی‌بودن چاپ را می‌گوید', 'موقعیت دیباگر را می‌گوید'],
+    ),
+    tsTask(
+      'c',
+      'تابع `slowestCall(trace)` را export کن که از خروجی `strace -T` نام آهسته‌ترین فراخوانی سیستمی را بدهد. هر خط یک فراخوانی است و زمانش در انتهای خط داخل `<...>` به ثانیه آمده، مثل `openat(...) = 3 <0.000123>`. نام فراخوانی همان چیزی است که پیش از اولین `(` می‌آید. خطی که زمان ندارد نادیده گرفته می‌شود، فراخوانی ناموفق (`= -1`) هم حساب می‌شود، و اگر دو زمان برابر بودند اولی برنده است. برای ورودی خالی رشته‌ی خالی برگردان.',
+      String.raw`export function slowestCall(trace: string): string {
+  const lines = trace.split('\n').filter((line) => line.length > 0);
+  const last = lines[lines.length - 1] ?? '';
+  return last.slice(0, last.indexOf('('));
+}`,
+      [
+        {
+          name: 'آهسته‌ترین در میان',
+          code: String.raw`const trace = 'openat(AT_FDCWD, "a", O_RDONLY) = 3 <0.000120>\nread(3, "x", 1) = 1 <0.240000>\nwrite(3, "y", 1) = 1 <0.000010>';
+assert.equal(sol.slowestCall(trace), 'read');`,
+        },
+        {
+          name: 'فراخوانی ناموفق هم حساب می‌شود',
+          code: String.raw`const trace = 'openat(AT_FDCWD, "a", O_RDONLY) = 3 <0.000120>\nconnect(3, {sin_port=htons(5432)}, 16) = -1 <0.240000>';
+assert.equal(sol.slowestCall(trace), 'connect');`,
+        },
+        {
+          name: 'خط بدون زمان',
+          code: String.raw`assert.equal(sol.slowestCall('hello\nopenat(AT_FDCWD, "a") = 3 <0.000500>\nworld'), 'openat');`,
+        },
+        {
+          name: 'تساوی: اولی برنده است',
+          code: String.raw`assert.equal(sol.slowestCall('read(3) = 1 <0.500000>\nwrite(3) = 1 <0.500000>'), 'read');`,
+        },
+        {
+          name: 'ورودی خالی',
+          code: String.raw`assert.equal(sol.slowestCall(''), '');`,
+        },
+      ],
+      String.raw`export function slowestCall(trace: string): string {
+  let best = '';
+  let bestTime = -1;
+  for (const line of trace.split('\n')) {
+    const open = line.lastIndexOf('<');
+    const close = line.lastIndexOf('>');
+    if (open === -1 || close <= open) continue;
+    const time = Number(line.slice(open + 1, close));
+    if (Number.isNaN(time) || time <= bestTime) continue;
+    bestTime = time;
+    best = line.slice(0, line.indexOf('('));
+  }
+  return best;
+}`,
+      [
+        'زمان هر خط را از داخل `<...>` بیرون بکش و به عدد تبدیل کن.',
+        'بیشترین زمان را نگه دار، نه آخرین خط را.',
+        'مقایسه‌ی `<=` باعث می‌شود در تساوی اولی برنده شود.',
+      ],
+      ['آهسته‌ترین فراخوانی را برمی‌گرداند', 'فراخوانی ناموفق را هم حساب می‌کند', 'خط بدون زمان را رد می‌کند', 'در تساوی اولی را انتخاب می‌کند'],
+    ),
+  ],
+  allowed_concepts: [...C4L1],
+};
+
+const profileLab: LessonLab = {
+  lesson_id: 'missing-semester-c4-l2',
+  intro:
+    'پروفایلر توده‌ای نمونه است و کار تو تبدیل آن نمونه‌ها به عددی است که با آن تصمیم می‌گیری. داور `perf` ندارد، پس همین تبدیل‌ها را با تابع می‌نویسی: پهنای گراف شعله، شمارش «خود» و خواندن خروجی `time`.',
+  worked_example: {
+    title: 'مثال حل‌شده: انتظار را از محاسبه جدا کن',
+    body: 'مسئله: می‌خواهی بدانی کندی از محاسبه است یا از انتظار. حل: اول یک خط پایه بگیر: اجرای خالی. دوم همان دستور را با یک ثانیه خواب اجرا کن. سوم `real` حدود یک ثانیه بیشتر شد ولی `user + sys` تقریباً همان ۰٫۱۴ ثانیه ماند؛ پس آن یک ثانیه انتظار بوده، نه محاسبه. چهارم نتیجه‌ی عملی: در چنین حالتی بهینه‌کردن کد بی‌فایده است و باید انتظار ورودی و خروجی کم شود.',
+    code: {
+      language: 'console',
+      code: '$ time python -c "pass"\nreal\t0m0.457s\nuser\t0m0.015s\nsys\t0m0.109s\n$ time python -c "import time; time.sleep(1.0)"\nreal\t0m1.457s\nuser\t0m0.000s\nsys\t0m0.140s',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `flameCounts(stacks)` را export کن که پشته‌های نمونه‌برداری‌شده را به شمارش کل برساند. هر عضو `stacks` یک پشته است از ریشه تا تابعی که نمونه در آن گرفته شده. برای هر تابع بشمار در چند نمونه حضور داشته — چه ریشه، چه میان، چه برگ — و نتیجه را به شکل یک شیء از نام تابع به تعداد برگردان. برای ورودی خالی شیء خالی بده.',
+    String.raw`export function flameCounts(stacks: string[][]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const stack of stacks) {
+    const leaf = stack[stack.length - 1];
+    counts[leaf] = (counts[leaf] ?? 0) + 1;
+  }
+  return counts;
+}`,
+    [
+      {
+        name: 'ریشه‌ی مشترک',
+        code: String.raw`assert.deepEqual(sol.flameCounts([['main', 'read'], ['main', 'parse']]), { main: 2, read: 1, parse: 1 });`,
+      },
+      {
+        name: 'عمق سه',
+        code: String.raw`assert.deepEqual(sol.flameCounts([['main', 'a', 'b']]), { main: 1, a: 1, b: 1 });`,
+      },
+      {
+        name: 'برگ تکراری',
+        code: String.raw`assert.deepEqual(sol.flameCounts([['main', 'read'], ['main', 'read']]), { main: 2, read: 2 });`,
+      },
+      {
+        name: 'بدون نمونه',
+        code: String.raw`assert.deepEqual(sol.flameCounts([]), {});`,
+      },
+    ],
+    String.raw`export function flameCounts(stacks: string[][]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const stack of stacks) {
+    for (const name of stack) {
+      counts[name] = (counts[name] ?? 0) + 1;
+    }
+  }
+  return counts;
+}`,
+    [
+      'هر پشته یعنی یک نمونه؛ پس هر نام در آن پشته یک رأی می‌گیرد.',
+      'فقط برگ را نشمار؛ قاب‌های میانی هم پهنا دارند.',
+      'شیء شمارش را با مقدار صفر بساز و بعد یکی‌یکی زیاد کن.',
+    ],
+    ['همه‌ی قاب‌های پشته را می‌شمارد نه فقط برگ را', 'تعدادها را در نمونه‌های تکراری جمع می‌زند', 'برای ورودی خالی شیء خالی می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `selfCounts(collapsed)` را export کن که از خروجی فشرده‌ی پشته‌ها شمارش «خود» هر تابع را بدهد. هر خط یک پشته است: نام‌ها با `;` از ریشه تا برگ، یک فاصله و بعد تعداد نمونه‌ها، مثل `main;parse;read 812`. شمارش خود برای تابع برگ است، چون نمونه در همان تابع گرفته شده. خط خالی نادیده گرفته می‌شود و برای ورودی خالی باید شیء خالی برگردد.',
+      String.raw`export function selfCounts(collapsed: string): Record<string, number> {
+  const counts: Record<string, number> = {};
+  return counts;
+}`,
+      [
+        {
+          name: 'سه پشته',
+          code: String.raw`assert.deepEqual(sol.selfCounts('main;parse;read 812\nmain;parse;hash 143\nmain;write 45'), { read: 812, hash: 143, write: 45 });`,
+        },
+        {
+          name: 'پشته‌ی تک‌قابی',
+          code: String.raw`assert.deepEqual(sol.selfCounts('main 7'), { main: 7 });`,
+        },
+        {
+          name: 'برگ مشترک',
+          code: String.raw`assert.deepEqual(sol.selfCounts('a;b 2\na;b 3'), { b: 5 });`,
+        },
+        {
+          name: 'ورودی خالی',
+          code: String.raw`assert.deepEqual(sol.selfCounts(''), {});`,
+        },
+      ],
+      String.raw`export function selfCounts(collapsed: string): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const line of collapsed.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    const space = trimmed.lastIndexOf(' ');
+    const stack = trimmed.slice(0, space);
+    const weight = Number(trimmed.slice(space + 1));
+    const leaf = stack.slice(stack.lastIndexOf(';') + 1);
+    counts[leaf] = (counts[leaf] ?? 0) + weight;
+  }
+  return counts;
+}`,
+      [
+        'هر خط را از آخرین فاصله به دو تکه بشکن: پشته و وزن.',
+        'برگ، آخرین نام پس از آخرین `;` است.',
+        'وزن را به شمارش برگ اضافه کن، نه یک.',
+      ],
+      ['فقط برگ را می‌شمارد', 'وزن هر پشته را جمع می‌زند', 'خط خالی را رد می‌کند'],
+    ),
+    tsTask(
+      'b',
+      'تابع `parseTime(text)` را export کن که خروجی `time` را بخواند و سه عدد را به میلی‌ثانیه بدهد: `{ real, user, sys }`. هر خط شکل `real\t0m0.272s` دارد و ممکن است دقیقه داشته باشد، مثل `1m2.500s`. اگر یکی از سه خط نبود، مقدارش صفر باشد.',
+      String.raw`export function parseTime(text: string): { real: number; user: number; sys: number } {
+  return { real: 0, user: 0, sys: 0 };
+}`,
+      [
+        {
+          name: 'نمونه‌ی درس',
+          code: String.raw`assert.deepEqual(sol.parseTime('real\t0m0.272s\nuser\t0m0.079s\nsys\t0m0.028s'), { real: 272, user: 79, sys: 28 });`,
+        },
+        {
+          name: 'با دقیقه',
+          code: String.raw`assert.deepEqual(sol.parseTime('real\t1m2.500s\nuser\t0m0.500s\nsys\t0m0.000s'), { real: 62500, user: 500, sys: 0 });`,
+        },
+        {
+          name: 'بدون sys',
+          code: String.raw`assert.deepEqual(sol.parseTime('real\t0m0.010s\nuser\t0m0.002s'), { real: 10, user: 2, sys: 0 });`,
+        },
+      ],
+      String.raw`export function parseTime(text: string): { real: number; user: number; sys: number } {
+  const result = { real: 0, user: 0, sys: 0 };
+  for (const line of text.split('\n')) {
+    const match = /^\s*(real|user|sys)\s+(\d+)m([\d.]+)s/.exec(line);
+    if (match === null) continue;
+    const key = match[1] as 'real' | 'user' | 'sys';
+    result[key] = Number(match[2]) * 60000 + Math.round(Number(match[3]) * 1000);
+  }
+  return result;
+}`,
+      [
+        'الگو را `عدد دقیقه`، حرف `m`، `عدد ثانیه` و حرف `s` بگیر.',
+        'دقیقه را در ۶۰۰۰۰ و ثانیه را در ۱۰۰۰ ضرب کن.',
+        'خطی که با الگو نخواند را رد کن تا کلید غلط ساخته نشود.',
+      ],
+      ['هر سه عدد را به میلی‌ثانیه می‌دهد', 'دقیقه را درست تبدیل می‌کند', 'برای خط غایب صفر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا باید پیش از بهینه‌سازی اندازه‌گیری کنی؟ در پاسخ واژه‌ی «اندازه‌گیری» را به کار ببر.',
+      ['اندازه'],
+      'چون حدس درباره‌ی جای کندی اغلب غلط است؛ اندازه‌گیری نشان می‌دهد وقت واقعاً کجا می‌رود و نمی‌گذارد کدی را که سهم کمی دارد پیچیده‌تر کنیم.',
+      ['حدس درباره‌ی گلوگاه چقدر قابل اعتماد است؟', 'چه چیزی معلوم می‌کند وقت واقعاً کجا می‌رود؟'],
+      ['دلیل را به غیرقابل‌اعتماد بودن حدس وصل می‌کند', 'اندازه‌گیری را راه پیدا کردن مسیر داغ می‌داند'],
+    ),
+  ],
+  allowed_concepts: [...C4L2],
+};
+
 export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   shellLab,
   pipeLab,
@@ -992,4 +1396,7 @@ export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   envLab,
   remoteLab,
   vimLab,
+  languageLab,
+  debugLab,
+  profileLab,
 ];
