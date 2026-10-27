@@ -1,4 +1,4 @@
-# Freebuff task list (ordered; do them in this order, one course at a time)
+# WorkBuddy task list (ordered; do them in this order, one course at a time)
 
 Order = `LEARNING_PATH` in `packages/content/src/academy/learning-path.ts`. A course starts only when the previous one is `APPROVED` in `03-CONTROL.md`.
 Lesson counts: read them with `npx tsx scripts/academy/check-model-lessons.mts <course>` (it lists the lessons still in the old format).
@@ -9,7 +9,7 @@ Every task = bring each lesson of the course to the format in `01-INSTRUCTIONS.m
 Course: `programming-foundations`. Lessons: `c1-l2`, `c1-l3`, `c3-l2`.
 Inputs: the three finished reference lessons (`c1-l1`, `c3-l1`, `c5-l1`) and `d501982`.
 Output: 3 lessons in the new format, 3 labs added to `labs/programming-foundations.ts`.
-Checks: `check-labs` 0 problems; `check-model-lessons` no longer lists those 3; `npm run verify` green; commit on `freebuff/programming-foundations`.
+Checks: `check-labs` 0 problems; `check-model-lessons` no longer lists those 3; `npm run verify` green; commit on `workbuddy/programming-foundations`.
 Then STOP: write the report in `03-CONTROL.md` and wait for the owner to bring Claude.
 
 Notes for these lessons: `c1-l2` (mindset) and `c1-l3` (asking for help) are not code lessons. Use worked examples that show a concrete situation (e.g. a badly asked question rewritten into a good one) and `ordering`/`short-answer` labs. `c3-l2` is HTML (boilerplate and text): `html` code labs.
@@ -66,4 +66,4 @@ The four courses `github-copilot-pair-programming`, `web-dev-for-beginners`, `fu
 1. `03-CONTROL.md` has the batch report with pasted command output.
 2. Diff touches only the course `.ts`, its labs file, `labs/index.ts`, and the docs.
 3. Claude reads every new field and every lab against `01-INSTRUCTIONS.md` §6 and writes `APPROVED` or a numbered list of fixes in `03-CONTROL.md`.
-4. Fixes are done by Freebuff in the same branch, then re-reviewed. When the whole course is `APPROVED`, the owner merges the branch (Claude does not merge on its own).
+4. Fixes are done by WorkBuddy in the same branch, then re-reviewed. When the whole course is `APPROVED`, the owner merges the branch (Claude does not merge on its own).

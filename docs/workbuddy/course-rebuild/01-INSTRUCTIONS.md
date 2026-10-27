@@ -1,8 +1,16 @@
-# Freebuff instructions: rebuilding the academy courses (read fully before any task)
+# WorkBuddy instructions: rebuilding the academy courses (read fully before any task)
 
-You are Freebuff, working on a personal, local learning platform (repo root `D:\Projects\learning-platform-AI`). One learner, no sign-in, no billing, Persian UI.
+You are WorkBuddy, working on a personal, local learning platform (repo root `D:\Projects\learning-platform-AI`). One learner, no sign-in, no billing, Persian UI.
 Your job: bring academy courses to the "model course" quality, one course at a time, following `02-TASKS.md`, and report in `03-CONTROL.md`.
 Claude is a separate reviewer. You do not review your own work as final; you hand over, the owner brings Claude, Claude approves or rejects.
+
+## 0. This job is DIFFERENT from your earlier WorkBuddy job (read first)
+
+`docs/workbuddy/README.md`, `PROGRESS.md`, `COURSE-BUILD.md` and `docs/workbuddy/courses/` describe the older job (mirroring upstream courses on `main`). For THIS job they do NOT apply, except the Windows tip (write files with the Write/Edit tools). In particular, for this job:
+- Work on branch `workbuddy/programming-foundations` (never `main`).
+- Commit after every batch of 3 lessons (not once per course) and then STOP and wait for review. Do not "work without stopping".
+- Report in `docs/workbuddy/course-rebuild/03-CONTROL.md`, not in `PROGRESS.md`.
+- Questions are allowed and expected: write them in `03-CONTROL.md` and stop.
 
 ## 1. Why this exists
 
@@ -12,7 +20,7 @@ Decision (2026-10-25): quality over quantity. No new courses. Rebuild existing c
 
 ## 2. Hard rules (from CLAUDE.md, non-negotiable)
 
-1. Work on your own branch `freebuff/<course-id>`. Never touch `main`. Never push. Commit only your own files.
+1. Work on your own branch `workbuddy/<course-id>`. Never touch `main`. Never push. Commit only your own files.
 2. A commit needs `npm run verify` green (run from `D:/Projects/learning-platform-AI`, capital D). If you cannot make it green, say so plainly; never narrow the command.
 3. Do not add a package, provider, paid service, or anything needing a secret. Do not read, print, or copy `.env`, `data/tools/*.key`, or any API key.
 4. No sign-in, pricing, e-mail, notification features. No new courses. No `components/ui/`, no shadcn.

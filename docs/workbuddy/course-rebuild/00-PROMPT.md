@@ -1,6 +1,10 @@
-# The prompt to paste into Freebuff (copy everything below the line)
+# The prompt to paste into WorkBuddy (copy everything below the line)
 
 ---
+
+# IMPORTANT: THIS IS A NEW JOB
+
+You already know WorkBuddy's older job (mirroring upstream courses on `main`, one commit per course, no stopping). This job is different: ignore `docs/workbuddy/README.md` and `PROGRESS.md` for the rules of work. Here you work on the branch `workbuddy/programming-foundations`, commit after every batch of 3 lessons, then STOP for review, and you report in `docs/workbuddy/course-rebuild/03-CONTROL.md`. The work done so far on this branch (9 lessons, 12 labs, reviews) was made by another assistant; your first task is to continue it, not to redo it.
 
 # ROLE
 
@@ -18,9 +22,9 @@ Three lessons are already finished by the previous engineer and are your REFEREN
 # STEP 0: READ BEFORE ANYTHING (mandatory, in this order)
 
 1. `CLAUDE.md` in the repo root (rules; they override everything).
-2. `docs/freebuff/01-INSTRUCTIONS.md` (your full manual: format, lab rules, quality bar, procedure).
-3. `docs/freebuff/02-TASKS.md` (your ordered work list).
-4. `docs/freebuff/03-CONTROL.md` (where you report).
+2. `docs/workbuddy/course-rebuild/01-INSTRUCTIONS.md` (your full manual: format, lab rules, quality bar, procedure).
+3. `docs/workbuddy/course-rebuild/02-TASKS.md` (your ordered work list).
+4. `docs/workbuddy/course-rebuild/03-CONTROL.md` (where you report).
 5. The three reference lessons: `data/academy/programming-foundations/lessons/programming-foundations-c1-l1.json`, `-c3-l1.json`, `-c5-l1.json` (look at the fields `worked_examples`, `try_it`, `recap`, `next`, `concepts`), and the file `packages/content/src/academy/labs/programming-foundations.ts` (the three labs).
 6. `git show d501982 --stat` and skim the diff.
 
@@ -34,7 +38,7 @@ cd D:/Projects/learning-platform-AI
 git status --short
 git branch --show-current
 git checkout lesson-labs-foundation
-git checkout -b freebuff/programming-foundations
+git checkout -b workbuddy/programming-foundations
 ```
 If `git status` shows uncommitted files that are not yours, DO NOT stage, commit, stash, or discard them; they belong to other people. Just leave them. Never commit with `git add .` or `git add -A`: always add files by explicit path.
 
