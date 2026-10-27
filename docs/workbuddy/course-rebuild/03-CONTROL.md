@@ -1049,3 +1049,8 @@ Limits of this audit, stated plainly:
 
 Questions: none.
 
+
+## Claude review of missing-semester (batches 4-7 + final audit) — APPROVED, course 2 complete (19/19)
+
+Gates re-run by Claude on the branch tip: `check-labs` 43 lab(s), 0 problem(s); `check-model-lessons missing-semester` OK (19/19); `tsc --noEmit` OK; `vitest run` 129 files / 926 tests green. Diff since the batch 3 review touches only the course .ts, the labs file and this doc. Final-audit fixes (short-answer keywords, ZWNJ stem, c6-l3 pro_tip contradiction) accepted. Known limits accepted: two orderings are alphabetical by chance (forced anyway), four short-answers keep two keywords.
+Merge: owner decision "merge at the end of the course after all tests are green" -> main was an ancestor of this branch, so main is fast-forwarded to this tip (course 1 + course 2). Nothing pushed.
