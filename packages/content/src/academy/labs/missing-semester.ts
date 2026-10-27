@@ -154,6 +154,38 @@ const C6L2 = [
   'reproducible-build',
   'hermetic-build',
 ];
+const C6L3 = [
+  ...C6L2,
+  'container',
+  'container-image',
+  'dockerfile',
+  'image-layer',
+  'layer-cache',
+  'runtime-configuration',
+  'service-composition',
+  'package-registry',
+  'platform-tag',
+];
+const C7L1 = [
+  ...C6L3,
+  'agent-loop',
+  'tool-calling',
+  'harness-approval',
+  'context-window',
+  'agent-autonomy',
+  'agent-privacy',
+];
+const C7L2 = [
+  ...C7L1,
+  'context-management',
+  'context-compaction',
+  'agents-file',
+  'agent-skill',
+  'subagent',
+  'model-context-protocol',
+  'parallel-agent',
+  'agent-risk',
+];
 
 const tsTask = (
   id: string,
@@ -1889,6 +1921,361 @@ const pkgLab: LessonLab = {
   allowed_concepts: [...C6L2],
 };
 
+const containerLab: LessonLab = {
+  lesson_id: 'missing-semester-c6-l3',
+  intro:
+    'تصویر قالب است و کانتینر نمونه‌ی در حال اجرا؛ چیزی که ساخت را سریع می‌کند کش لایه‌هاست. داور کانتینر بالا نمی‌آورد، پس قاعده‌ی کش و پیکربندی زمان اجرا را روی متن بازسازی می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: کدام لایه‌ها با تغییر یک خط بازسازی می‌شوند',
+    body: 'مسئله: یک دستور `RUN` را در Dockerfile عوض کرده‌ای و می‌خواهی بدانی ساخت چقدر طول می‌کشد. حل: اول لایه‌ها را از بالا به پایین، به همان ترتیب فایل، فهرست کن. دوم اولین دستوری را پیدا کن که با نسخه‌ی قبلی فرق دارد. سوم همه‌ی دستورهای پیش از آن از کش می‌آیند و از همان خط به بعد از نو ساخته می‌شوند. چهارم پس هر چه دستورهای کم‌تغییر را بالاتر بگذاری، کش بیشتر به کارت می‌آید؛ برای همین کپی کردن کد را به آخر می‌برند.',
+    code: {
+      language: 'text',
+      code: 'old: FROM alpine:latest / RUN apt-get install gcc / COPY . .\nnew: FROM alpine:latest / RUN apt-get install gcc / COPY . .\nfirst difference: none -> all 3 layers reused',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `reusedLayers(cached, next)` را export کن که بگوید با تغییر یک Dockerfile چند لایه از کش می‌آید. `cached` فهرست دستورهایی است که قبلاً ساخته شده و `next` فهرست دستورهای تازه است. تا وقتی دستورها عیناً یکی‌اند از کش می‌آیند و از اولین تفاوت به بعد بازسازی می‌شوند؛ اگر `next` بلندتر باشد فقط بخش مشترک از کش می‌آید.',
+    String.raw`export function reusedLayers(cached: string[], next: string[]): number {
+  return cached.length;
+}`,
+    [
+      {
+        name: 'بدون تغییر',
+        code: String.raw`assert.equal(sol.reusedLayers(['FROM a', 'RUN b', 'COPY . .'], ['FROM a', 'RUN b', 'COPY . .']), 3);`,
+      },
+      {
+        name: 'تغییر در لایه‌ی دوم',
+        code: String.raw`assert.equal(sol.reusedLayers(['FROM a', 'RUN b', 'COPY . .'], ['FROM a', 'RUN c', 'COPY . .']), 1);`,
+      },
+      {
+        name: 'تغییر در لایه‌ی اول',
+        code: String.raw`assert.equal(sol.reusedLayers(['FROM a', 'RUN b'], ['FROM z', 'RUN b']), 0);`,
+      },
+      {
+        name: 'دستور تازه در آخر',
+        code: String.raw`assert.equal(sol.reusedLayers(['FROM a', 'RUN b'], ['FROM a', 'RUN b', 'CMD x']), 2);`,
+      },
+      {
+        name: 'کش خالی',
+        code: String.raw`assert.equal(sol.reusedLayers([], ['FROM a']), 0);`,
+      },
+    ],
+    String.raw`export function reusedLayers(cached: string[], next: string[]): number {
+  const limit = Math.min(cached.length, next.length);
+  let reused = 0;
+  while (reused < limit && cached[reused] === next[reused]) reused += 1;
+  return reused;
+}`,
+    [
+      'تا اولین تفاوت را با هم مقایسه کن، نه کل فهرست را.',
+      'وقتی یکی از دو فهرست تمام شد، مقایسه هم تمام است.',
+      'طول مشترک را با کم‌ترین طول دو فهرست محدود کن.',
+    ],
+    ['تا اولین تفاوت می‌شمارد', 'برای فهرست خالی صفر می‌دهد', 'دستور تازه در آخر را بازسازی نمی‌شمارد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `setting(fileText, envText, key, fallback)` را export کن که یک تنظیم را با اولویت محیط بخواند. `fileText` خطوط `key: value` است با کلیدهای کوچک و `envText` خطوط `KEY=value` با کلیدهای بزرگ؛ `key` هم با حروف کوچک می‌آید. مقدار محیط بر فایل مقدم است و اگر هیچ‌کدام نبود `fallback` برگردان. مقدار خالی در محیط هم یک مقدار است.',
+      String.raw`export function setting(fileText: string, envText: string, key: string, fallback: string): string {
+  return fallback;
+}`,
+      [
+        {
+          name: 'محیط بر فایل مقدم است',
+          code: String.raw`assert.equal(sol.setting('db: local', 'DB=prod', 'db', 'x'), 'prod');`,
+        },
+        {
+          name: 'فقط فایل',
+          code: String.raw`assert.equal(sol.setting('db: local', 'OTHER=1', 'db', 'x'), 'local');`,
+        },
+        {
+          name: 'هیچ‌کدام',
+          code: String.raw`assert.equal(sol.setting('', '', 'db', 'x'), 'x');`,
+        },
+        {
+          name: 'مقدار خالی در محیط',
+          code: String.raw`assert.equal(sol.setting('db: local', 'DB=', 'db', 'x'), '');`,
+        },
+        {
+          name: 'کلید کوتاه‌تر تطبیق نمی‌کند',
+          code: String.raw`assert.equal(sol.setting('dbi: local', 'DBI=prod', 'db', 'x'), 'x');`,
+        },
+      ],
+      String.raw`export function setting(fileText: string, envText: string, key: string, fallback: string): string {
+  const upper = key.toUpperCase();
+  for (const line of envText.split('\n')) {
+    const at = line.indexOf('=');
+    if (at === -1) continue;
+    if (line.slice(0, at) === upper) return line.slice(at + 1);
+  }
+  for (const line of fileText.split('\n')) {
+    const at = line.indexOf(':');
+    if (at === -1) continue;
+    if (line.slice(0, at).trim() === key) return line.slice(at + 1).trim();
+  }
+  return fallback;
+}`,
+      [
+        'اول همه‌ی خطوط محیط را بگرد؛ اگر پیدا شد کار تمام است.',
+        'نام کلید در محیط با حروف بزرگ نوشته می‌شود.',
+        'در فایل، مقدار را از بعد از `:` بردار و فاصله‌های اضافی را بگیر.',
+      ],
+      ['محیط را بر فایل مقدم می‌داند', 'مقدار خالی را خالی نگه می‌دارد', 'تطبیق کلید کامل است'],
+    ),
+    orderTask(
+      'b',
+      'می‌خواهی بسته‌ی خودت را به دست کاربر برسانی. این سه کار را به ترتیب بنویس: `install`، `publish`، `build`.',
+      ['build', 'publish', 'install'],
+      ['چیزی که ساخته نشده را نمی‌شود در رجیستری گذاشت.', 'کاربر چیزی را نصب می‌کند که در رجیستری باشد.'],
+      ['build را اول می‌گذارد', 'install را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا ترتیب دستورها در `Dockerfile` روی سرعت ساخت اثر دارد؟ با یک یا دو جمله توضیح بده.',
+      ['کش', 'لایه', 'بازساخت'],
+      'چون Docker لایه‌ها را کش می‌کند و با تغییر یک لایه، همان لایه و همه‌ی لایه‌های بعدی از نو ساخته می‌شوند؛ پس دستورهای کم‌تغییر باید بالا باشند.',
+      ['به این فکر کن که Docker هر دستور را جدا نگه می‌دارد.', 'اگر لایه‌ی وسط عوض شود، بالا‌ها چه می‌شوند؟'],
+      ['کش لایه‌ها را علت می‌داند', 'می‌گوید لایه‌های بعدی بازسازی می‌شوند'],
+    ),
+  ],
+  allowed_concepts: [...C6L3],
+};
+
+const agentLab: LessonLab = {
+  lesson_id: 'missing-semester-c7-l1',
+  intro:
+    'عامل کدنویسی مدلی است که ابزار صدا می‌زند و هر فراخوانی ابزار یک استنتاج تازه می‌خواهد. داور عاملی اجرا نمی‌کند، پس حلقه را روی یک گزارش رویداد بازسازی می‌کنی و دروازه‌ی تأیید را خودت می‌نویسی.',
+  worked_example: {
+    title: 'مثال حل‌شده: چند استنتاج برای دو ابزار؟',
+    body: 'مسئله: عاملی دو ابزار را صدا می‌زند و بعد جواب می‌دهد؛ چند بار مدل صدا زده می‌شود؟ حل: اول رویدادها را به ترتیب بنویس: خواندن فایل، اجرای تست، اعلام پایان. دوم برای هر رویداد یک استنتاج بشمار، چون نتیجه‌ی هر ابزار باید به مدل برگردد تا گام بعد را انتخاب کند. سوم پس سه استنتاج داری، نه دو. چهارم همین حساب نشان می‌دهد چرا هر ابزار اضافه هم زمان می‌برد و هم زمینه را بزرگ می‌کند.',
+    code: {
+      language: 'console',
+      code: '$ python loop.py\ninference #1: prompt 0 chars -> tool:read app.py\ninference #2: prompt 16 chars -> tool:run pytest\ninference #3: prompt 32 chars -> answer:all tests pass\ntool calls: [\'read app.py\', \'run pytest\']',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `toolCalls(events)` را export کن که از یک گزارش رویداد، نام ابزارهایی را بدهد که عامل صدا زده است. هر رویداد یک رشته است: رویدادی که با `tool:` شروع شود یک فراخوانی ابزار است و بقیه‌ی رشته نامش می‌آید، و رویدادی که با `answer:` شروع شود یعنی کار تمام شده و بعد از آن هیچ ابزاری اجرا نمی‌شود. رویدادهای دیگر نادیده گرفته می‌شوند.',
+    String.raw`export function toolCalls(events: string[]): string[] {
+  return events.filter((e) => e.startsWith('tool:')).map((e) => e.slice(5));
+}`,
+    [
+      {
+        name: 'دو ابزار و بعد پاسخ',
+        code: String.raw`assert.deepEqual(sol.toolCalls(['tool:read notes.md', 'tool:run make', 'answer:done']), ['read notes.md', 'run make']);`,
+      },
+      {
+        name: 'پاسخ پیش از هر ابزار',
+        code: String.raw`assert.deepEqual(sol.toolCalls(['answer:ok', 'tool:read app.py']), []);`,
+      },
+      {
+        name: 'بدون پاسخ',
+        code: String.raw`assert.deepEqual(sol.toolCalls(['tool:read a', 'tool:write b']), ['read a', 'write b']);`,
+      },
+      {
+        name: 'رویداد بی‌ربط',
+        code: String.raw`assert.deepEqual(sol.toolCalls(['note:hi', 'tool:read a']), ['read a']);`,
+      },
+      {
+        name: 'گزارش خالی',
+        code: String.raw`assert.deepEqual(sol.toolCalls([]), []);`,
+      },
+    ],
+    String.raw`export function toolCalls(events: string[]): string[] {
+  const calls: string[] = [];
+  for (const event of events) {
+    if (event.startsWith('answer:')) break;
+    if (event.startsWith('tool:')) calls.push(event.slice(5));
+  }
+  return calls;
+}`,
+    [
+      'به ترتیب رویدادها برو و در اولین پاسخ بایست.',
+      'نام ابزار همان چیزی است که بعد از `tool:` آمده.',
+      'رویدادهایی که با هیچ‌کدام شروع نمی‌شوند را رد کن.',
+    ],
+    ['در اولین پاسخ می‌ایستد', 'نام ابزار را از رویداد بیرون می‌کشد', 'رویداد بی‌ربط را نادیده می‌گیرد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `approvalNeeded(requests, allowed)` را export کن که فهرست درخواست‌هایی را بدهد که پیش از اجرا تأیید می‌خواهند. هر درخواست با نام ابزار شروع می‌شود و بعدش آرگومان می‌آید، مثل `write src/a.py`؛ ابزاری که در `allowed` باشد بی‌تأیید اجرا می‌شود و بقیه تأیید می‌خواهند. ترتیب و تکرار درخواست‌ها باید حفظ شود.',
+      String.raw`export function approvalNeeded(requests: string[], allowed: string[]): string[] {
+  return [];
+}`,
+      [
+        {
+          name: 'یکی مجاز، یکی نه',
+          code: String.raw`assert.deepEqual(sol.approvalNeeded(['read src/a.py', 'write src/b.py'], ['read']), ['write src/b.py']);`,
+        },
+        {
+          name: 'همه مجاز',
+          code: String.raw`assert.deepEqual(sol.approvalNeeded(['read a', 'write b'], ['read', 'write']), []);`,
+        },
+        {
+          name: 'هیچ‌کدام مجاز نیست',
+          code: String.raw`assert.deepEqual(sol.approvalNeeded(['read a'], []), ['read a']);`,
+        },
+        {
+          name: 'تطبیق نام کامل است',
+          code: String.raw`assert.deepEqual(sol.approvalNeeded(['readonly a'], ['read']), ['readonly a']);`,
+        },
+      ],
+      String.raw`export function approvalNeeded(requests: string[], allowed: string[]): string[] {
+  const out: string[] = [];
+  for (const request of requests) {
+    const space = request.indexOf(' ');
+    const tool = space === -1 ? request : request.slice(0, space);
+    if (!allowed.includes(tool)) out.push(request);
+  }
+  return out;
+}`,
+      [
+        'نام ابزار همان واژه‌ی اول درخواست است.',
+        'برای مقایسه، درخواست را به نام و آرگومان بشکن.',
+        'درخواست‌های نیازمند تأیید را به همان ترتیب نگه دار.',
+      ],
+      ['نام ابزار را از واژه‌ی اول می‌گیرد', 'ترتیب را حفظ می‌کند', 'تطبیق نام کامل است'],
+    ),
+    orderTask(
+      'b',
+      'یک دور از حلقه‌ی عامل را مرتب کن: نتیجه به زمینه برمی‌گردد (`observe`)، مدل استنتاج می‌کند (`infer`)، ابزار اجرا می‌شود (`run`)، harness تأیید می‌گیرد (`approve`) و مدل درخواست ابزار می‌دهد (`request`).',
+      ['request', 'approve', 'run', 'observe', 'infer'],
+      ['تأیید پیش از اجرا معنا دارد، نه بعد از آن.', 'استنتاج تازه وقتی ممکن است که نتیجه‌ی ابزار برگشته باشد.'],
+      ['request را اول و infer را آخر می‌گذارد', 'approve را پیش از run می‌آورد'],
+    ),
+    answerTask(
+      'c',
+      'در حالت پیش‌فرض بیشتر ابزارهای کدنویسی چه چیزی را از ماشین تو بیرون می‌فرستند؟ آن داده روی ماشین خودت پردازش می‌شود یا در ابر؟ با یک یا دو جمله توضیح بده.',
+      ['زمینه', 'ابر', 'پرامپت'],
+      'کل زمینه‌ی گفت‌وگو به ابر می‌رود: فایل‌هایی که عامل خوانده، خروجی دستورها و تاریخچه‌ی گفت‌وگو.',
+      ['فقط فایل‌های تغییریافته نیست.', 'استنتاج روی ماشین تو انجام نمی‌شود.'],
+      ['فرستادن زمینه را می‌گوید', 'مقصد را ابر می‌داند'],
+    ),
+  ],
+  allowed_concepts: [...C7L1],
+};
+
+const agentToolsLab: LessonLab = {
+  lesson_id: 'missing-semester-c7-l2',
+  intro:
+    'عامل خوب با گردش‌کار ساخته می‌شود، نه با پرامپت جادویی: تست پیش از کار، زمینه‌ی مدیریت‌شده و بازبینی انسانی. داور ابزار عاملی ندارد، پس مدیریت زمینه و تداخل کار موازی را روی داده شبیه‌سازی می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: دو عامل موازی را جدا نگه دار',
+    body: 'مسئله: دو عامل را هم‌زمان روی یک مخزن اجرا کرده‌ای و تغییرهایشان قاطی شده. حل: اول برای عامل دوم یک worktree جدا با شاخه‌ی مستقل بساز. دوم با `git worktree list` ببین هر دایرکتوری روی کدام شاخه است. سوم هر عامل را فقط در دایرکتوری خودش اجرا کن. چهارم در آخر تغییرها را مثل هر شاخه‌ی دیگری بازبینی و ادغام کن؛ چون فایل‌های کاری جدا بودند، هیچ تغییر نیمه‌کاره‌ای از این به آن نرفته است.',
+    code: {
+      language: 'console',
+      code: '$ git worktree add -q ../wt-agent-b -b agent-b\n$ git worktree list\nD:/.../gitdemo    e1c00cc [master]\nD:/.../wt-agent-b e1c00cc [agent-b]',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `keepRecent(history, budget)` را export کن که برای فشرده‌سازی زمینه، بلندترین بخش پایانی تاریخچه را نگه دارد که مجموع طول رشته‌هایش از `budget` بیشتر نشود. اگر حتی آخرین پیام هم از بودجه بزرگ‌تر بود، همان یکی را نگه دار، چون گفت‌وگو بدون آخرین پیام معنا ندارد. تاریخچه‌ی خالی، فهرست خالی می‌دهد.',
+    String.raw`export function keepRecent(history: string[], budget: number): string[] {
+  return history;
+}`,
+    [
+      {
+        name: 'هر دو جا می‌شوند',
+        code: String.raw`assert.deepEqual(sol.keepRecent(['aaa', 'bbb'], 6), ['aaa', 'bbb']);`,
+      },
+      {
+        name: 'فقط آخری جا می‌شود',
+        code: String.raw`assert.deepEqual(sol.keepRecent(['aaa', 'bbb'], 5), ['bbb']);`,
+      },
+      {
+        name: 'آخری از بودجه بزرگ‌تر',
+        code: String.raw`assert.deepEqual(sol.keepRecent(['aaa', 'bbb'], 2), ['bbb']);`,
+      },
+      {
+        name: 'سه پیام، بودجه‌ی کوچک',
+        code: String.raw`assert.deepEqual(sol.keepRecent(['a', 'bb', 'ccc'], 4), ['ccc']);`,
+      },
+      {
+        name: 'تاریخچه‌ی خالی',
+        code: String.raw`assert.deepEqual(sol.keepRecent([], 10), []);`,
+      },
+    ],
+    String.raw`export function keepRecent(history: string[], budget: number): string[] {
+  if (history.length === 0) return [];
+  const kept: string[] = [];
+  let used = 0;
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const size = history[i].length;
+    if (used + size > budget) break;
+    used += size;
+    kept.unshift(history[i]);
+  }
+  if (kept.length === 0) return [history[history.length - 1]];
+  return kept;
+}`,
+    [
+      'از آخر به اول جمع بزن، چون آخرین پیام مهم‌ترین است.',
+      'وقتی پیامی جا نشد، همان‌جا بایست؛ پیام‌های قدیمی‌تر هم جا نمی‌شوند.',
+      'اگر هیچ پیامی جا نشد، آخرین پیام را به هر حال نگه دار.',
+    ],
+    ['از انتها به ابتدا پر می‌کند', 'آخرین پیام را هرگز دور نمی‌ریزد', 'برای تاریخچه‌ی خالی فهرست خالی می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `overlaps(a, b)` را export کن که فایل‌هایی را بدهد که دو عامل موازی هر دو دست زده‌اند. هر فهرست ممکن است نام تکراری داشته باشد؛ نتیجه باید یکتا و به ترتیب حروفی صعودی باشد.',
+      String.raw`export function overlaps(a: string[], b: string[]): string[] {
+  return a.filter((f) => b.includes(f));
+}`,
+      [
+        {
+          name: 'یک فایل مشترک',
+          code: String.raw`assert.deepEqual(sol.overlaps(['a.py', 'b.py'], ['b.py', 'c.py']), ['b.py']);`,
+        },
+        {
+          name: 'بدون تداخل',
+          code: String.raw`assert.deepEqual(sol.overlaps(['a.py'], ['b.py']), []);`,
+        },
+        {
+          name: 'نام تکراری یک بار می‌آید',
+          code: String.raw`assert.deepEqual(sol.overlaps(['a.py', 'a.py'], ['a.py']), ['a.py']);`,
+        },
+        {
+          name: 'ترتیب حروفی',
+          code: String.raw`assert.deepEqual(sol.overlaps(['z.py', 'a.py'], ['a.py', 'z.py']), ['a.py', 'z.py']);`,
+        },
+      ],
+      String.raw`export function overlaps(a: string[], b: string[]): string[] {
+  const shared = new Set<string>();
+  for (const file of a) {
+    if (b.includes(file)) shared.add(file);
+  }
+  return [...shared].sort();
+}`,
+      [
+        'برای هر فایل فهرست اول ببین در فهرست دوم هم هست یا نه.',
+        'یک مجموعه بگیر تا نام تکراری دو بار نیاید.',
+        'در آخر مرتب برگردان.',
+      ],
+      ['اشتراک دو فهرست را می‌دهد', 'تکرار را یک بار می‌شمارد', 'مرتب برمی‌گرداند'],
+    ),
+    orderTask(
+      'b',
+      'می‌خواهی یک ویژگی را با عامل پیاده کنی و مطمئن باشی چیزی خراب نمی‌شود. این چهار کار را به ترتیب بنویس: `commit`، `test`، `review`، `agent`.',
+      ['test', 'agent', 'review', 'commit'],
+      ['تا تستی نباشد، عامل چه چیزی را باید رعایت کند؟', 'پیش از ثبت تغییر، کسی باید آن را ببیند.'],
+      ['test را اول می‌گذارد', 'commit را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا `AGENTS.md` در شروع نشست کامل بارگذاری می‌شود ولی مهارت‌ها نه؟ با یک یا دو جمله توضیح بده.',
+      ['زمینه', 'درخواست'],
+      'چون محتوای `AGENTS.md` همیشه لازم است و باید در زمینه باشد، ولی مهارت‌ها فقط وقتی لازم شدند و با درخواست باز می‌شوند تا زمینه بی‌جهت پر نشود.',
+      ['به تفاوت «همیشه لازم» و «گاهی لازم» فکر کن.', 'اگر همه‌ی مهارت‌ها همیشه بارگذاری شوند چه می‌شود؟'],
+      ['بارگذاری کامل را به همیشه‌لازم‌بودن وصل می‌کند', 'باز شدن مهارت را به درخواست و نیاز وصل می‌کند'],
+    ),
+  ],
+  allowed_concepts: [...C7L2],
+};
+
 export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   shellLab,
   pipeLab,
@@ -1902,4 +2289,7 @@ export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   gitLab,
   depsLab,
   pkgLab,
+  containerLab,
+  agentLab,
+  agentToolsLab,
 ];
