@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | 6/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | b515a4e |
+| 2 | missing-semester | 9/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1, c3-l2, c4-l1, c4-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 685ec4b |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -653,3 +653,111 @@ Questions: none.
 Gates re-run by Claude: `check-labs` 30 lab(s), 0 problem(s); `check-model-lessons missing-semester` 13 left (expected); `npm run verify` 129 files / 926 tests green; diff = course .ts, labs file, this doc. STEP 0 fix verified (it also caught the `2>&1` keyword defect in c2-l1: good). Ordering tasks have a forced order.
 
 Correction (do at the start of batch 3, own tiny commit): several short-answer keyword pairs exclude natural synonyms. Examples: Vim `x` (c3-l1 variant a) needs `حذف` AND `درج`, so "پاک می‌کند / وارد می‌کند" fails; `di(` vs `da(` (variant c) needs `داخل`, so "درون" fails; `TZ=...` (c2-l2 variant c) needs `فرزند`. Rule: keywords must be the idea's essential stem, and every short-answer must be tested with 2 or 3 correct paraphrases using common synonyms (accepted) as well as with wrong answers (rejected). Where a stem cannot cover the synonyms, reduce to ONE essential stem plus one fixed technical token (for example the literal `di(`/`da(` or `export`), or state the expected vocabulary in the prompt ("از واژه‌ی ... استفاده کن"). Apply to all short-answers written so far in this course.
+
+## missing-semester batch 3 (c3-l2, c4-l1, c4-l2)
+
+STEP 0 commit: `0eea306` — `fix(missing-semester): synonym-safe keywords of the short answers`. The course has six short-answers; all six were re-read against the rule "one essential stem, or one stem plus a fixed technical token, or name the expected vocabulary in the prompt". Changed keywords (the rest kept their set and only gained the naming sentence in the prompt):
+
+| task | before | after | why |
+| --- | --- | --- | --- |
+| `c1-l1`/b (`which cd`) | `['داخل','اجرایی']` | `['داخل']` | `اجرایی` was a second required stem; "چون داخلی است و فایل اجرایی ندارد" now passes on the one essential stem. Prompt says «واژه‌ی «داخلی» را به کار ببر». |
+| `c2-l1`/c (stderr) | `['stderr','2>']` | `['stderr','2>']` | set kept; the prompt now spells out «همان `2>` یا `2>&1`» so the learner knows which spelling is expected (`2>` is a substring of `2>&1`, so both pass). |
+| `c2-l2`/c (`TZ=… date`) | `['فرزند','محیط']` | `['فرزند','export']` | `محیط` was the fragile stem ("environment" / "نشست" failed); `export` is the fixed technical token and the prompt names both words. |
+| `c2-l3`/c (alias) | `['آرگومان','تابع']` | `['آرگومان','تابع']` | set kept; the prompt now names both words, because the natural synonym `پارامتر` would otherwise be rejected. |
+| `c3-l1`/a (Vim `x`) | `['حذف','درج']` | `['پاک','تایپ']` | the pair required both sides of the contrast and rejected «پاک می‌کند / وارد می‌کند». `پاک`/`تایپ` are the words the prompt names, and the reference answer was rewritten to use them. |
+| `c3-l1`/c (`di(`/`da(`) | `['داخل','پرانتز']` | `['داخل','پرانتز']` | set kept; the prompt now names both words, so «درون» is no longer a trap. |
+
+Negative tests for STEP 0 are in `data/tools/ms-step0-keywords.mts` (git-ignored): three correct paraphrases and two wrong answers per short-answer, plus the reference answer and a ZWNJ/space check on every keyword.
+```
+ok   c1-l1/b: correct paraphrase 1 accepted=true
+ok   c1-l1/b: correct paraphrase 2 accepted=true
+ok   c1-l1/b: correct paraphrase 3 accepted=true
+ok   c1-l1/b: wrong answer 1 accepted=false (expected false)
+ok   c1-l1/b: wrong answer 2 accepted=false (expected false)
+     c1-l1/b: keywords ["داخل"]
+ok   c2-l1/c: correct paraphrase 1 accepted=true
+...
+ok   c3-l1/c: wrong answer 2 accepted=false (expected false)
+     c3-l1/c: keywords ["داخل","پرانتز"]
+6 short-answer(s), 0 problem(s)
+```
+Two of the "wrong" rows are deliberately answers that carry exactly one of two keywords (`در Normal پاک می‌کند و در Insert هم پاک می‌کند`): with two keywords the judge needs 60%, so 1/2 must fail, and it does.
+
+Batch commit: `685ec4b` — `feat(missing-semester): lessons c3-l2, c4-l1, c4-l2 in the model format with labs`. Lessons: `missing-semester-c3-l2` (سرورهای زبانی، تکمیل خودکار و عامل‌های کدنویسی), `missing-semester-c4-l1` (دیباگ: از printf و لاگ تا دیباگر و ردیابی فراخوانی سیستم), `missing-semester-c4-l2` (پروفایلینگ: زمان‌سنجی، پایش منابع و گراف شعله). Titles checked by opening each JSON before writing.
+
+```
+$ npm run academy:check-labs
+33 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/build-course.mts missing-semester
+missing-semester: syllabus 9 chapters, 19 lessons
+...................
+missing-semester: 19/19 lessons written
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+check-model-lessons missing-semester: 10 lesson(s) not in the new format
+
+$ npm run verify
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+(exit 0, no `error TS` in the log)
+
+$ npx tsx data/tools/ms-batch3-negatives.mts
+59 negative case(s) checked, 0 problem(s)
+
+$ git show --stat --oneline HEAD
+ .../src/academy/courses/missing-semester.ts        | 173 +++++++++
+ .../content/src/academy/labs/missing-semester.ts   | 407 +++++++++++++++++++++
+ 2 files changed, 580 insertions(+)
+```
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, a true `next` (c3-l2 → debugging, c4-l1 → profiling, c4-l2 → Git), `concepts` 8/11/10. Every transcript I could produce here was produced before it was written: `python -m py_compile bad.py` → `SyntaxError: '(' was never closed`; `python -m py_compile point.py` silent then `python point.py` → `AttributeError: 'Point' object has no attribute 'z'`; `python extract.py` → `['https://example.com', 'https://example.com/r']`; `python avg.py` → `DEBUG total = 15 count = 3` / `result = 5.0`; `python logs.py 2>&1` and `python logs.py -v 2>&1` (four levels, `DEBUG` only with `-v`); `time python -c "pass"` → `0m0.457s/0m0.015s/0m0.109s` and `time python -c "import time; time.sleep(1.0)"` → `0m1.457s/0m0.000s/0m0.140s`; `python bench.py` → `loop 0.028s` vs `built 0.011s`.
+2. Two things in these lessons are the documented behaviour of tools that are not on this machine, and both say so in the body: `strace -e trace=file -f` (there is an MSYS `strace`, but it prints Windows DLL loads — `--- Process 10216 loaded …ntdll.dll` — not `openat(...) = 3`, so I did not use it) and the `perf record` → `stackcollapse` → flame graph chain (`perf` is not installed). The `time` numbers are real; the ~0.45s floor for an empty `python -c "pass"` is Windows process startup on this machine and the lesson says so, so it is not mistaken for tool overhead.
+3. Three labs (33 total):
+   - `c3-l2`: main `applyCompletion` (insert a suggestion at `line`/`column`, multi-line suggestions keep the other lines, an out-of-range line changes nothing), variant a `ordering` (the three forms of AI help from least to most intervention: `completion` → `chat` → `agent`, listed in the prompt as agent، chat، completion), variant b `short-answer` (why `object.` shows nothing while the program runs), variant c `short-answer` (why completion put `import re` inside the function).
+   - `c4-l1`: main `filterLogs` fix-the-bug (the starter compares level names lexicographically, so `ERROR` sorts below `INFO` and is dropped at `minLevel=INFO`; the fix uses a rank array), variant a `ordering` (`reproduce` → `narrow` → `inspect` → `fix` → `verify`), variant b `short-answer` (print vs debugger), variant c `slowestCall` fix-the-bug (the starter returns the last line; the fix takes the max of the `<…>` times, counts failed calls, first wins on a tie).
+   - `c4-l2`: main `flameCounts` (total per frame = the width of the flame graph; the starter counts only the leaf, which is self time), variant a `selfCounts` (collapse format `main;parse;read 812`, leaf weights), variant b `parseTime` (`real/user/sys` → milliseconds, `1m2.500s` → 62500, a missing line is 0), variant c `short-answer` (why measure before optimising).
+4. Concept chain: `C3L2` (+8: `language-server`, `language-server-protocol`, `code-intelligence`, `go-to-definition`, `find-references`, `inline-completion`, `inline-chat`, `coding-agent`), `C4L1` (+11: `debugging`, `printf-debugging`, `structured-logging`, `log-level`, `breakpoint`, `step-debugging`, `call-stack`, `watchpoint`, `record-replay`, `system-call-tracing`, `memory-sanitizer`), `C4L2` (+10: `profiling`, `wall-clock-time`, `user-time`, `sys-time`, `resource-monitoring`, `sampling-profiler`, `tracing-profiler`, `flame-graph`, `heap-profiling`, `benchmarking`). Cumulative 70 / 81 / 91 and, checked one by one, identical to the `allowed_concepts` of the three labs.
+5. Every idea a task uses is named in its lesson: `object.`, `import`, the three forms of AI help, `-e trace=file`, `-f`, `-T`, `<0.000123>`, `INFO`/`DEBUG`/`WARN`/`ERROR`, `real`/`user`/`sys`, `perf record -g` and the collapsed `main;parse;read 812` format all appear in the three lessons' sections, key points or worked examples.
+6. Negative tests (script `data/tools/ms-batch3-negatives.mts`, git-ignored): 19 wrong solutions (2–3 per code task), 6 ordering rows, 20 keyword rows (3 paraphrases + 2 wrong answers per new short-answer) and 14 hygiene rows (no ZWNJ, no spaces).
+```
+ok   language main: appends at the end of the whole text -> solution passes=true, wrong fails 3/5
+ok   language main: inserts at the start of the line, the column is ignored -> solution passes=true, wrong fails 3/5
+ok   language main: drops the rest of the line after the cursor -> solution passes=true, wrong fails 2/5
+ok   debug main: compares levels as strings (ERROR sorts below INFO) -> solution passes=true, wrong fails 3/5
+ok   debug main: the rank comparison is reversed -> solution passes=true, wrong fails 4/5
+ok   debug main: keeps only the exact level -> solution passes=true, wrong fails 3/5
+ok   debug variant c: returns the last call instead of the slowest -> solution passes=true, wrong fails 3/5
+ok   debug variant c: picks the alphabetically largest name -> solution passes=true, wrong fails 3/5
+ok   debug variant c: skips failed calls -> solution passes=true, wrong fails 1/5
+ok   profile main: counts only the leaf of each stack -> solution passes=true, wrong fails 3/4
+ok   profile main: counts only the root of each stack -> solution passes=true, wrong fails 3/4
+ok   profile main: stores the stack depth instead of a count -> solution passes=true, wrong fails 2/4
+ok   profile variant a: counts every frame, not the leaf -> solution passes=true, wrong fails 2/4
+ok   profile variant a: adds one per line and ignores the weight -> solution passes=true, wrong fails 3/4
+ok   profile variant a: takes the root as the leaf -> solution passes=true, wrong fails 2/4
+ok   profile variant b: returns zeros -> solution passes=true, wrong fails 3/3
+ok   profile variant b: ignores the minutes part -> solution passes=true, wrong fails 1/3
+ok   profile variant b: returns strings instead of numbers -> solution passes=true, wrong fails 3/3
+ok   language variant a: completion -> chat -> agent is accepted -> accepted=true (expected true)
+ok   language variant a: agent first is rejected -> accepted=false (expected false)
+ok   debug variant a: reproduce -> narrow -> inspect -> fix -> verify is accepted -> accepted=true (expected true)
+ok   debug variant a: fixing before inspecting is rejected -> accepted=false (expected false)
+ok   language variant b: paraphrase about connecting the project -> accepted=true (expected true)
+ok   language variant b: blames the run step -> accepted=false (expected false)
+ok   profile variant c: paraphrase about the hot path -> accepted=true (expected true)
+ok   profile variant c: says the compiler does it -> accepted=false (expected false)
+ok   missing-semester-c4-l2/c: tokens have no ZWNJ or space ["اندازه"]
+59 negative case(s) checked, 0 problem(s)
+```
+
+Unsure about:
+1. `slowestCall` has two rules a learner could read differently, so both are in the prompt: failed calls (`= -1`) still count, and on equal times the first wins. If you would rather exclude failed calls, one test row has to change with it.
+2. `filterLogs` drops lines that do not start with a known level; that is in the prompt and tested, but it is a decision, not something the lesson states.
+3. The `c3-l2` ordering (completion → chat → agent) is "least to most intervention", which is how the lesson introduces the three forms; a reader could argue chat and agent are not strictly ordered, so the prompt says «کمترین دخالت به بیشترین دخالت» to pin it.
+4. `selfCounts` takes the collapse format (`main;parse;read 812`) rather than a stack array, to differ in surface from `flameCounts`; the format is shown in the c4-l2 worked example because the task needs it.
+5. `npm run verify` still shows 926 tests: the labs are covered by `check-labs` and the three negatives scripts, not by vitest (same as course 1 and batch 2).
+6. Ten lessons remain in this course (`c5-l1`, `c6-l1..l3`, `c7-l1..l2`, `c8-l1..l2`, `c9-l1..l2`), so three more batches of three and a last one with a single lesson.
+Questions: none.
+
