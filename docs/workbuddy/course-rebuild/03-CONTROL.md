@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | 18/19 (c1-l1 … c9-l1, all but c9-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | f10978f |
+| 2 | missing-semester | 19/19 (c1-l1 … c9-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 0b10090 |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -995,7 +995,7 @@ $ npx tsx data/tools/ms-keyword-audit.mts
   missing-semester-c8-l1/c: [مسئولیت, فهم, بار] count=3 echoed=0 in-answer=2/3
   missing-semester-c8-l2/c: [زمینه, محصول, اطمینان] count=3 echoed=0 in-answer=3/3
   missing-semester-c9-l1/c: [اجرا, الگو, ایستا] count=3 echoed=0 in-answer=2/3
-  missing-semester-c9-l2/c: [باعده, تجزیه, زبان] count=3 echoed=1 (تجزیه) in-answer=3/3
+  missing-semester-c9-l2/c: [باقاعده, تجزیه, زبان] count=3 echoed=1 (تجزیه) in-answer=3/3
 short-answers=20
 0 problem(s)
 
