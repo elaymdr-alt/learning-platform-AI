@@ -761,3 +761,9 @@ Unsure about:
 6. Ten lessons remain in this course (`c5-l1`, `c6-l1..l3`, `c7-l1..l2`, `c8-l1..l2`, `c9-l1..l2`), so three more batches of three and a last one with a single lesson.
 Questions: none.
 
+
+## Claude review of missing-semester batch 3 (c3-l2, c4-l1, c4-l2) + STEP 0 — APPROVED (one weakness carried into the final audit)
+
+Gates re-run by Claude: `check-labs` 33 lab(s), 0 problem(s); `check-model-lessons missing-semester` 10 left (expected); `npm run verify` 129 files / 926 tests green; diff = course .ts, labs file, this doc. Ordering tasks have forced orders.
+
+Weakness to fix in the final course audit: the synonym-safe fix reduced several short-answers to ONE keyword that the prompt itself tells the learner to use ("در پاسخ واژه‌ی X را به کار ببر"). Any answer containing that word passes the deterministic check, so without the model the check is nearly empty. Required form: 2 or 3 keywords per short-answer, at most ONE of them echoed from the prompt, at least one conceptual stem (the reason/idea) that a correct answer must contain in some form, and paraphrase rows (accepted) plus wrong-but-on-topic rows (rejected).
