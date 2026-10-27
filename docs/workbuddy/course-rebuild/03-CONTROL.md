@@ -9,7 +9,7 @@ Status values: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_CLAUDE`, `FIXES_NEEDED
 |---|--------|-----------------------|--------|--------|-------------|
 | 0 | programming-foundations (pilot: c1-l2, c1-l3, c3-l2) | 6/24 (c1-l1, c1-l2, c1-l3, c3-l1, c3-l2, c5-l1) | WAITING_FOR_CLAUDE (fixes applied in c544e85) | workbuddy/programming-foundations | c544e85 |
 | 1 | programming-foundations (rest) | 24/24 (all lessons; this batch: c8-l1, c8-l2, c8-l3) | WAITING_FOR_CLAUDE | workbuddy/programming-foundations | b24460d |
-| 2 | missing-semester | 12/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1, c3-l2, c4-l1, c4-l2, c5-l1, c6-l1, c6-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | c835613 |
+| 2 | missing-semester | 15/19 (c1-l1, c1-l2, c2-l1, c2-l2, c2-l3, c3-l1, c3-l2, c4-l1, c4-l2, c5-l1, c6-l1, c6-l2, c6-l3, c7-l1, c7-l2) | WAITING_FOR_CLAUDE | workbuddy/missing-semester | 7c4ea74 |
 | 3 | git | | NOT_STARTED | | |
 | 4 | python | | NOT_STARTED | | |
 | 5 | html-css | | NOT_STARTED | | |
@@ -819,5 +819,74 @@ Unsure about:
 1. `installOrder` accepts any valid topological order, so its tests validate the order instead of comparing arrays; a learner could return a valid order that differs from the reference and still pass, which is intended.
 2. `conflict` and `satisfies` share a version comparator but differ in surface (several constraint groups in, one range in with `~=`), which is close; say if you want them further apart.
 3. `commits` models an empty commit as an empty snapshot; real `git commit` refuses without `--allow-empty`. The prompt says a `commit` always produces a snapshot, so the behaviour is stated, not implied.
+Questions: none.
+
+## missing-semester batch 5 (c6-l3, c7-l1, c7-l2)
+
+Batch commit: `7c4ea74` — `feat(missing-semester): lessons c6-l3, c7-l1, c7-l2 in the model format with labs`. Lessons: `missing-semester-c6-l3` (کانتینر، پیکربندی، سرویس‌ها و انتشار), `missing-semester-c7-l1` (عامل کدنویسی: حلقه، ابزارها، تأیید), `missing-semester-c7-l2` (گردش‌کار عامل: زمینه، موازی‌کاری، مهارت‌ها). Titles confirmed by opening each JSON before writing.
+
+```
+$ npm run academy:check-labs
+39 lab(s) checked, 0 problem(s)
+
+$ npx tsx scripts/academy/build-course.mts missing-semester
+missing-semester: syllabus 9 chapters, 19 lessons
+...................
+missing-semester: 19/19 lessons written
+
+$ npx tsx scripts/academy/check-model-lessons.mts missing-semester
+✗ missing-semester-c8-l1: worked_examples 0/2, try_it 0/3, recap missing, next missing, concepts missing
+✗ missing-semester-c8-l2: worked_examples 0/2, try_it 0/3, recap missing, next missing, concepts missing
+✗ missing-semester-c9-l1: worked_examples 0/2, try_it 0/3, recap missing, next missing, concepts missing
+✗ missing-semester-c9-l2: worked_examples 0/2, try_it 0/3, recap missing, next missing, concepts missing
+check-model-lessons missing-semester: 4 lesson(s) not in the new format
+
+$ npm run typecheck
+TYPECHECK_EXIT=0
+
+$ npm run test
+ Test Files  129 passed (129)
+      Tests  926 passed (926)
+   Duration  101.94s (import 56%, environment 18%, tests 12%, transform 7%, setup 7%)
+
+$ npx tsx data/tools/ms-batch5-negatives.mts
+47 negative case(s) checked, 0 problem(s)
+
+$ npx tsx data/tools/ms-order-audit.mts
+  missing-semester-c6-l3/b: 3 steps, prompt mentions in solution order=false, alphabetical=false, adjacent swaps rejected 2/2, accepted permutations 1/6, prompt tokens found=true
+  missing-semester-c7-l1/b: 5 steps, prompt mentions in solution order=false, alphabetical=false, adjacent swaps rejected 4/4, accepted permutations 1/120, prompt tokens found=true
+  missing-semester-c7-l2/b: 4 steps, prompt mentions in solution order=false, alphabetical=false, adjacent swaps rejected 3/3, accepted permutations 1/24, prompt tokens found=true
+labs=15 task ids=60 duplicate task ids=0
+0 problem(s)
+
+$ git show --stat --oneline 7c4ea74
+ .../src/academy/courses/missing-semester.ts        | 169 ++++++++-
+ .../content/src/academy/labs/missing-semester.ts   | 390 +++++++++++++++++++++
+ 2 files changed, 558 insertions(+), 1 deletion(-)
+```
+
+The gate was run as `npm run verify` first, twice. Both times the log ended with a complete passing summary (`Test Files 129 passed (129)`, `Tests 926 passed (926)`) and then the wrapper never printed its exit code — the process sat after the summary until the tool killed it at the timeout, while `typecheck` (the first half of `verify`) had already exited 0 for the tests to run at all. After the second hang I stopped guessing: I ran the two halves separately, `npm run typecheck` → `TYPECHECK_EXIT=0` with no `error TS` in the log, and `npm run test` → the summary above. The seven `node.exe` processes I suspected of being orphaned workers turned out to be stale WMI entries (`taskkill` reported "no running instance"), so the hang is in this environment's process teardown, not in the tests. Nothing in the suite failed; what is missing is a single clean exit code from the wrapper.
+
+What was built:
+1. Lesson fields: `worked_examples` 3/3/3, `try_it` 4/4/4, `recap`, `next` (c6-l3 → agents, c7-l1 → agent workflow, c7-l2 → contributing), `concepts` 10/6/8. Real runs, all made before writing: `docker build -q -t ms-layers .` → `sha256:...`, `docker run --rm` → `layer one`/`layer two`, `docker history --format '{{.CreatedBy}} | {{.Size}}'` showing `ADD alpine-minirootfs… 9.08MB`, `RUN … 8.19kB` twice and `CMD … 0B`, image size 13MB; `python loop.py` → `inference #1/#2/#3` and two tool calls; `git worktree add ../wt-agent-b -b agent-b` then `git worktree list` showing two directories on two branches from one commit.
+2. Documented behaviour, not runs: `docker compose up` (no compose project in the scratch dir) and the systemd unit shape. Both say so in the body.
+3. Three labs (39 total):
+   - `c6-l3`: main `reusedLayers` (count the common prefix of two instruction lists, a longer `next` reuses only the shared part), variant a `setting` (env beats file, uppercase vs lowercase keys, an empty env value is still a value), variant b `ordering` (`build` → `publish` → `install`), variant c `short-answer` (why instruction order changes build time).
+   - `c7-l1`: main `toolCalls` (stop at the first `answer:`, ignore unrelated events), variant a `approvalNeeded` (tool name must match exactly, order and duplicates preserved), variant b `ordering` (`request` → `approve` → `run` → `observe` → `infer`), variant c `short-answer` (what leaves the machine, and where it is processed).
+   - `c7-l2`: main `keepRecent` (fill from the end, stop at the first message that does not fit, always keep the last one), variant a `overlaps` (unique, sorted intersection of two file lists), variant b `ordering` (`test` → `agent` → `review` → `commit`), variant c `short-answer` (`AGENTS.md` always loaded vs skills opened on demand).
+4. Concept chain: `C6L3` (+9), `C7L1` (+6), `C7L2` (+8); cumulative 127/133/141, each equal to the lab's `allowed_concepts` (`check-labs` enforces the superset, equality checked separately).
+5. Negative tests (`data/tools/ms-batch5-negatives.mts`, shared `ms-neg-lib.mts`): 16 wrong solutions, 7 ordering rows, 15 keyword rows, 6 hygiene rows (strict: 2–3 keywords, at most one echoed from the prompt).
+
+Self-review as a hostile reviewer:
+1. Ordering, second-order test (new reusable script `data/tools/ms-order-audit.mts`, now run over the whole course): every adjacent swap rejected, exactly one accepted permutation out of all permutations, prompt never lists the tokens in solution order. `build`→`publish`→`install` — publishing something unbuilt sends nothing and installing only makes sense from a registry. `request`→`approve`→`run`→`observe`→`infer` — approval before execution only, and a new inference needs the tool result back. `test`→`agent`→`review`→`commit` — the agent needs the failing test, review needs the agent's output, and committing before review skips the gate.
+2. Short-answer paraphrase table: the three short-answers were tested with 3 accepted paraphrases and 2 rejected on-topic answers each, plus the reference answer. The first run of that table failed three rows and they were real defects, not test noise: `c6-l3/c` (`['کش','لایه']`) rejected "…همه‌ی قاب‌های بعدی دوباره ساخته می‌شوند" and `c7-l1/c` (`['زمینه','ابر']`) rejected both "پرامپت … به ابر" and "آنچه بیرون می‌رود … به سرور مدل". With two keywords the judge's 60% rule means *both* are required, so any correct answer that names one idea with a different noun dies. Fixed by widening to three stems (`['کش','لایه','بازساخت']`, `['زمینه','ابر','پرامپت']`), where 2 of 3 passes, and by making the `c7-l1` prompt name exactly one of them (ابر) so the learner still has to supply the other idea.
+3. Worked examples vs tasks: the `c7-l1` lab worked example printed `tool calls: ['read app.py', 'run pytest']`, which was byte-for-byte the expected array of test 1. I re-pointed test 1 at `['tool:read notes.md', 'tool:run make', 'answer:done']`. The lesson-level worked examples overlap with tasks on purpose (rule 9 needs the lab to stay inside the text), and rule 55 only forbids the lab's worked example from being a solved copy of the lab's tasks.
+4. Reading the generated lesson text found a content bug that is not about format: `c6-l3`'s `pro_tip` said to put the fast-changing instructions **lower** ("کمتر عوض می‌شوند پایین‌تر باشند") while the section text and the lab's own answer say stable layers go higher. Fixed in the source JSON and rebuilt.
+5. `git diff --stat` touches only the course `.ts` and the labs file (the other dirty files were already modified when I started; the commit is filtered to my two paths). No duplicate ids: `labs=15 task ids=60 duplicate task ids=0`.
+
+Unsure about:
+1. `reusedLayers` treats `next` as a prefix comparison only; a reordered but identical set of instructions counts as a full rebuild, which matches how Docker actually hashes a layer but is stricter than "same commands".
+2. `approvalNeeded` splits the tool name on the first space, so a request like `read` with no argument works but a tool whose name contains a space cannot be expressed. The prompt shows the `write src/a.py` shape, so the surface is stated.
+3. `c7-l2/c` still has two keywords (`['زمینه','درخواست']`) rather than three; it passed its table, but the final audit should re-check it under the same 2-of-3 rule as the rest.
 Questions: none.
 
