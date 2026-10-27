@@ -186,6 +186,44 @@ const C7L2 = [
   'parallel-agent',
   'agent-risk',
 ];
+const C8L1 = [
+  ...C7L2,
+  'writing-for-others',
+  'why-not-what',
+  'actionable-todo',
+  'readme-funnel',
+  'commit-message-why',
+  'atomic-commit',
+  'bug-report-reproduction',
+  'maintainer-attention',
+  'contributing-guide',
+  'ai-generated-contribution',
+];
+const C8L2 = [
+  ...C8L1,
+  'code-review',
+  'actionable-review-comment',
+  'blocking-versus-nit',
+  'review-scope',
+  'good-question',
+  'admitting-ignorance',
+  'ai-disclosure',
+  'ai-policy',
+  'evaluation-integrity',
+];
+const C9L1 = [
+  ...C8L2,
+  'formatter',
+  'linter',
+  'static-analysis',
+  'code-coverage',
+  'test-levels',
+  'mocked-dependency',
+  'pre-commit-hook',
+  'continuous-integration',
+  'continuous-deployment',
+  'command-runner',
+];
 
 const tsTask = (
   id: string,
@@ -2276,6 +2314,355 @@ const agentToolsLab: LessonLab = {
   allowed_concepts: [...C7L2],
 };
 
+const contributingLab: LessonLab = {
+  lesson_id: 'missing-semester-c8-l1',
+  intro:
+    'مشارکت یعنی نوشتن برای کسی که وقت کم و زمینه‌ی صفر دارد: کامنت، README، پیام کامیت و گزارش باگ. داور پروژه‌ی واقعی ندارد، پس شکستن تغییرها به کامیت‌های منسجم و ساختن متن پیام را روی داده بازسازی می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: یک فایل با دو تغییر بی‌ربط را جدا کن',
+    body: 'مسئله: در یک فایل هم ریفکتور کرده‌ای و هم یک ویژگی اضافه کرده‌ای و می‌خواهی دو کامیت جدا داشته باشی. حل: اول `git add -p` را روی همان فایل اجرا کن؛ git فایل را به تکه‌های جدا می‌شکند. دوم تکه‌ی مربوط به ریفکتور را با `y` بپذیر. سوم تکه‌ی ویژگی را با `n` رد کن تا در کامیت اول نیاید. چهارم کامیت کن و بعد تکه‌ی دوم را در کامیت بعدی بگذار. چون این جلسه تعاملی است، شکل گفت‌وگو را می‌بینی نه اجرای واقعی را.',
+    code: {
+      language: 'console',
+      code: '$ git add -p parser.py\n@@ -12,6 +12,7 @@ def parse(text):\n-    return tokens\n+    tokens = [t for t in tokens if t.kind != "space"]\n+    return tokens\n(1/2) Stage this hunk [y,n,q,a,d,s,e,?]? s\n(1/2) Stage this hunk [y,n,q,a,d,s,e,?]? y\n(2/2) Stage this hunk [y,n,q,a,d,s,e,?]? n',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `atomicCommits(changes)` را export کن که تغییرها را به کامیت‌های منسجم بشکند. هر تغییر رشته‌ای به شکل `concern:item` است. تغییرهای هم‌خانواده باید در یک کامیت بیایند، ترتیب تغییرها داخل هر کامیت مثل ورودی بماند، و ترتیب کامیت‌ها بر اساس اولین باری باشد که آن خانواده دیده می‌شود.',
+    String.raw`export function atomicCommits(changes: string[]): string[][] {
+  return [changes];
+}`,
+    [
+      {
+        name: 'دو خانواده‌ی درهم',
+        code: String.raw`assert.deepEqual(sol.atomicCommits(['refactor:a', 'feature:b', 'refactor:c']), [['refactor:a', 'refactor:c'], ['feature:b']]);`,
+      },
+      {
+        name: 'همه یک خانواده',
+        code: String.raw`assert.deepEqual(sol.atomicCommits(['fix:a', 'fix:b']), [['fix:a', 'fix:b']]);`,
+      },
+      {
+        name: 'فهرست خالی',
+        code: String.raw`assert.deepEqual(sol.atomicCommits([]), []);`,
+      },
+      {
+        name: 'همه جدا',
+        code: String.raw`assert.deepEqual(sol.atomicCommits(['x:a', 'y:b']), [['x:a'], ['y:b']]);`,
+      },
+      {
+        name: 'خانواده‌ی تکراری با فاصله',
+        code: String.raw`assert.deepEqual(sol.atomicCommits(['fix:a', 'docs:b', 'fix:c', 'fix:d']), [['fix:a', 'fix:c', 'fix:d'], ['docs:b']]);`,
+      },
+    ],
+    String.raw`export function atomicCommits(changes: string[]): string[][] {
+  const groups: string[][] = [];
+  const at = new Map<string, number>();
+  for (const change of changes) {
+    const concern = change.slice(0, change.indexOf(':'));
+    const found = at.get(concern);
+    if (found === undefined) {
+      at.set(concern, groups.length);
+      groups.push([change]);
+    } else {
+      groups[found].push(change);
+    }
+  }
+  return groups;
+}`,
+    [
+      'یک نگاشت از نام خانواده به شماره‌ی کامیت نگه دار.',
+      'اولین باری که خانواده را می‌بینی، کامیت تازه بساز.',
+      'برای خانواده‌ی دیده‌شده، به همان کامیت قبلی اضافه کن.',
+    ],
+    ['خانواده‌های هم‌معنی را در یک کامیت جمع می‌کند', 'ترتیب داخل کامیت را حفظ می‌کند', 'ترتیب کامیت‌ها را از اولین ظهور می‌گیرد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `commitBody(problem, solution, implications)` را export کن که متن بدنه‌ی پیام کامیت را با سه برچسب بسازد: `Problem: ` و `Solution: ` و `Implications: `، هر کدام در یک خط و به همین ترتیب. اگر یکی از سه رشته خالی بود، خطش را نگذار؛ اگر هر سه خالی بودند رشته‌ی خالی برگردان.',
+      String.raw`export function commitBody(problem: string, solution: string, implications: string): string {
+  return problem;
+}`,
+      [
+        {
+          name: 'هر سه بخش',
+          code: String.raw`assert.equal(sol.commitBody('crash on empty', 'check before write', 'callers now fail fast'), 'Problem: crash on empty\nSolution: check before write\nImplications: callers now fail fast');`,
+        },
+        {
+          name: 'بدون پیامد',
+          code: String.raw`assert.equal(sol.commitBody('slow query', 'add index', ''), 'Problem: slow query\nSolution: add index');`,
+        },
+        {
+          name: 'فقط مسئله',
+          code: String.raw`assert.equal(sol.commitBody('typo in docs', '', ''), 'Problem: typo in docs');`,
+        },
+        {
+          name: 'هر سه خالی',
+          code: String.raw`assert.equal(sol.commitBody('', '', ''), '');`,
+        },
+        {
+          name: 'ترتیب برچسب‌ها',
+          code: String.raw`assert.equal(sol.commitBody('', 'rename helper', ''), 'Solution: rename helper');`,
+        },
+      ],
+      String.raw`export function commitBody(problem: string, solution: string, implications: string): string {
+  const lines: string[] = [];
+  if (problem !== '') lines.push('Problem: ' + problem);
+  if (solution !== '') lines.push('Solution: ' + solution);
+  if (implications !== '') lines.push('Implications: ' + implications);
+  return lines.join('\n');
+}`,
+      [
+        'سه خط بساز، بعد با `join` به هم بچسبان.',
+        'خط خالی را به فهرست اضافه نکن، نه اینکه بعداً حذفش کنی.',
+        'ترتیب push همان ترتیب برچسب‌هاست.',
+      ],
+      ['برچسب درست هر بخش را می‌گذارد', 'بخش خالی را حذف می‌کند', 'برای هر سه خالی رشته‌ی خالی می‌دهد'],
+    ),
+    orderTask(
+      'b',
+      'چهار بخش README را به ترتیبی بنویس که یک README خوب باید پاسخشان را بدهد: نصب (`install`)، کاربرد (`usage`)، اهمیت (`why`)، این چه کاری می‌کند (`what`).',
+      ['what', 'why', 'usage', 'install'],
+      ['کسی اول باید بفهمد این ابزار چیست، بعد بفهمد به کارش می‌آید.', 'نصب بعد از دیدن کاربرد می‌آید، نه قبلش.'],
+      ['what را اول می‌گذارد', 'install را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا فرستادن کدی که خودت نمی‌توانی توضیح بدهی به نگه‌دارنده آسیب می‌زند؟ با یک یا دو جمله توضیح بده.',
+      ['مسئولیت', 'فهم', 'بار'],
+      'چون بار نگهداری کدی را روی دوش نگه‌دارنده می‌گذارد که حتی نویسنده‌اش آن را نمی‌فهمد؛ او باید سال‌ها بعد چیزی را نگه دارد که کسی دلیلش را نمی‌داند.',
+      ['به کسی فکر کن که بعد از تو این کد را نگه می‌دارد.', 'فرق «کد کار می‌کند» و «کد را می‌شود نگه داشت» چیست؟'],
+      ['بار نگهداری را به نفهمیدن نویسنده وصل می‌کند', 'مسئولیت بلندمدت نگه‌دارنده را می‌بیند'],
+    ),
+  ],
+  allowed_concepts: [...C8L1],
+};
+
+const reviewLab: LessonLab = {
+  lesson_id: 'missing-semester-c8-l2',
+  intro:
+    'بازبینی کد یک دروازه است، نه یک نظر شخصی: بازدارنده را از سلیقه جدا می‌کند و ابزار نمی‌تواند جایش را بگیرد. داور مخزن و pull request ندارد، پس تصمیم دروازه و جدا کردن پیشنهادها را روی داده بازسازی می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: یک کامنت مبهم را قابل اقدام کن',
+    body: 'مسئله: می‌خواهی بنویسی «اینجا از متغیر جهانی استفاده نکن» ولی می‌دانی این جمله به تصمیم نمی‌رسد. حل: اول ببین کامنت به کد اشاره می‌کند یا به آدم؛ «تو همیشه آشغال می‌نویسی» درباره‌ی آدم است و کنار گذاشته می‌شود. دوم جای مطالبه، پیشنهاد مشخص بگذار. سوم دلیل پیشنهاد را در همان جمله بیاور. چهارم اگر مطمئن نیستی، به جای دستور سؤال بپرس. نتیجه جمله‌ای است که نویسنده می‌تواند همان روز اجرا کند.',
+    code: {
+      language: 'text',
+      code: 'before: "do not use a global here"\nafter:  "these three globals could be one config dataclass,\n         so we can set the wait per environment in tests"\nwhen unsure: "what happens here if X is null?"',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `gateDecision(comments)` را export کن که بگوید یک تغییر می‌تواند ادغام شود یا نه. هر کامنت رشته‌ای به شکل `kind:text` است؛ فقط `blocking` مانع ادغام است، `nit` و `praise` و هر نوع ناشناخته‌ی دیگری مانع نیستند.',
+    String.raw`export function gateDecision(comments: string[]): string {
+  return 'merge';
+}`,
+    [
+      {
+        name: 'یک بازدارنده',
+        code: String.raw`assert.equal(sol.gateDecision(['nit:rename x', 'blocking:null check missing']), 'block');`,
+      },
+      {
+        name: 'فقط سلیقه',
+        code: String.raw`assert.equal(sol.gateDecision(['nit:rename x', 'nit:line too long']), 'merge');`,
+      },
+      {
+        name: 'تعریف و سلیقه',
+        code: String.raw`assert.equal(sol.gateDecision(['praise:clean test', 'nit:typo']), 'merge');`,
+      },
+      {
+        name: 'فهرست خالی',
+        code: String.raw`assert.equal(sol.gateDecision([]), 'merge');`,
+      },
+      {
+        name: 'نوع ناشناخته',
+        code: String.raw`assert.equal(sol.gateDecision(['question:why?', 'blocking:secret in diff']), 'block');`,
+      },
+    ],
+    String.raw`export function gateDecision(comments: string[]): string {
+  for (const comment of comments) {
+    if (comment.startsWith('blocking:')) return 'block';
+  }
+  return 'merge';
+}`,
+    [
+      'فقط یک نوع کامنت مانع است؛ بقیه را نادیده بگیر.',
+      'لازم نیست همه را بگردی؛ اولین بازدارنده کافی است.',
+      'پیشوند را دقیق مقایسه کن، نه با جست‌وجوی بخشی از رشته.',
+    ],
+    ['فقط بازدارنده را مانع می‌داند', 'سلیقه و تعریف را نادیده می‌گیرد', 'برای فهرست خالی ادغام می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `nitList(comments)` را export کن که متن پیشنهادهای غیربازدارنده را بدهد: هر کامنت `kind:text` است و فقط `nit`ها را می‌خواهی، با متن بعد از دونقطه و به همان ترتیب ورودی.',
+      String.raw`export function nitList(comments: string[]): string[] {
+  return comments;
+}`,
+      [
+        {
+          name: 'دو پیشنهاد بین یک بازدارنده',
+          code: String.raw`assert.deepEqual(sol.nitList(['nit:rename x', 'blocking:null check', 'nit:shorten y']), ['rename x', 'shorten y']);`,
+        },
+        {
+          name: 'هیچ پیشنهادی نیست',
+          code: String.raw`assert.deepEqual(sol.nitList(['blocking:a', 'praise:b']), []);`,
+        },
+        {
+          name: 'فهرست خالی',
+          code: String.raw`assert.deepEqual(sol.nitList([]), []);`,
+        },
+        {
+          name: 'متن خالی',
+          code: String.raw`assert.deepEqual(sol.nitList(['nit:']), ['']);`,
+        },
+        {
+          name: 'پیشوند شبیه',
+          code: String.raw`assert.deepEqual(sol.nitList(['nitpick:a', 'nit:b']), ['b']);`,
+        },
+      ],
+      String.raw`export function nitList(comments: string[]): string[] {
+  const kept: string[] = [];
+  for (const comment of comments) {
+    if (comment.startsWith('nit:')) kept.push(comment.slice(4));
+  }
+  return kept;
+}`,
+      ['پیشوند `nit:` چهار نویسه است.', 'متن بعد از پیشوند را ببر، نه قبلش.', 'ترتیب ورودی را حفظ کن.'],
+      ['فقط پیشنهادها را برمی‌گرداند', 'متن را از بعد از پیشوند می‌برد', 'ترتیب را حفظ می‌کند'],
+    ),
+    orderTask(
+      'b',
+      'پنج گام یک بازبینی را به ترتیب بنویس: ادغام (`merge`)، تأیید (`approve`)، خواندن تفاوت‌ها (`read`)، رفع کامنت‌ها (`fix`)، نوشتن کامنت (`comment`).',
+      ['read', 'comment', 'fix', 'approve', 'merge'],
+      ['تأیید پیش از ادغام معنا دارد، نه بعد از آن.', 'کامنت دادن پیش از رفع کردن ممکن است، ولی رفع بدون خواندن ممکن نیست.'],
+      ['read را اول می‌گذارد', 'merge را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا بازبینی هوش مصنوعی جای بازبینی انسانی را نمی‌گیرد؟ با یک یا دو جمله توضیح بده.',
+      ['زمینه', 'محصول', 'اطمینان'],
+      'چون زمینه را از دست می‌دهد، الزامات محصول را نمی‌فهمد و می‌تواند با اطمینان چیز غلطی پیشنهاد بدهد؛ پاس اول خوب است ولی جای بازبینی سنجیده را نمی‌گیرد.',
+      ['ابزار چه چیزی از پروژه را نمی‌بیند؟', 'وقتی ابزار اشتباه می‌کند، چطور اشتباه می‌کند؟'],
+      ['از دست دادن زمینه را می‌گوید', 'نفهمیدن الزامات محصول را می‌گوید'],
+    ),
+  ],
+  allowed_concepts: [...C8L2],
+};
+
+const qualityGateLab: LessonLab = {
+  lesson_id: 'missing-semester-c9-l1',
+  intro:
+    'کیفیت را دروازه‌ی خودکار نگه می‌دارد: قالب‌بند ظاهر را یکدست می‌کند، لینتر بدون اجرا معنا را می‌بیند و CI فقط بررسی می‌کند. داور این ابزارها را نصب ندارد، پس قالب‌بندی و پوشش را روی رشته و عدد شبیه‌سازی می‌کنی.',
+  worked_example: {
+    title: 'مثال حل‌شده: تست سبز، ولی یک مسیر ندیده',
+    body: 'مسئله: تست‌ها سبز شده‌اند و می‌خواهی بدانی عدد پوشش چه می‌گوید. حل: اول بشمار کدام خط‌ها هنگام تست اجرا شده‌اند. دوم خط‌هایی را که اجرا نشده‌اند جدا کن؛ اینجا شاخه‌ی صفر هیچ تستی ندارد. سوم نتیجه بگیر عدد پوشش یک اشاره است به مسیرهای ندیده، نه نمره‌ی کیفیت: یک تست بد هم می‌تواند خط را اجرا کند. چهارم برای همان مسیر ندیده تست بنویس، نه اینکه عدد را بالا ببری.',
+    code: {
+      language: 'text',
+      code: 'def classify(n):\n    if n < 0:        # covered by classify(-1)\n        return "neg"\n    if n == 0:       # never executed\n        return "zero"  # never executed\n    return "pos"     # covered by classify(5)\n\nlines executed: 5 of 7 -> the missing ones point at the untested branch',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `formatExpr(expr)` را export کن که فاصله‌گذاری یک عبارت ریاضی را یکدست کند: دقیقاً یک فاصله دور هر یک از عملگرهای `+` و `-` و `*` و `/`، فاصله‌های تکراری جمع شوند و ابتدا و انتهای رشته بی‌فاصله باشد. کاراکتر دیگری عوض نمی‌شود.',
+    String.raw`export function formatExpr(expr: string): string {
+  return expr;
+}`,
+    [
+      {
+        name: 'بدون فاصله',
+        code: String.raw`assert.equal(sol.formatExpr('a+b'), 'a + b');`,
+      },
+      {
+        name: 'فاصله‌ی زیاد',
+        code: String.raw`assert.equal(sol.formatExpr('a   +   b'), 'a + b');`,
+      },
+      {
+        name: 'دو عملگر',
+        code: String.raw`assert.equal(sol.formatExpr('x*y+z'), 'x * y + z');`,
+      },
+      {
+        name: 'رشته‌ی خالی',
+        code: String.raw`assert.equal(sol.formatExpr(''), '');`,
+      },
+      {
+        name: 'تقسیم و تفریق',
+        code: String.raw`assert.equal(sol.formatExpr('a/b-c'), 'a / b - c');`,
+      },
+    ],
+    String.raw`export function formatExpr(expr: string): string {
+  return expr
+    .split(/([+\-*/])/)
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .join(' ');
+}`,
+    [
+      'رشته را با خود عملگرها بشکن، نه با فاصله.',
+      'هر بخش را جدا `trim` کن؛ فاصله‌های اضافی همان‌جا از بین می‌روند.',
+      'بخش‌های خالی را دور بریز و با یک فاصله به هم بچسبان.',
+    ],
+    ['دور عملگرها یک فاصله می‌گذارد', 'فاصله‌های تکراری را جمع می‌کند', 'کاراکترهای دیگر را عوض نمی‌کند'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `coverage(hit, total)` را export کن که درصد پوشش را به عدد صحیح بدهد: حاصل تقسیم ضربدر ۱۰۰، گرد شده به پایین. اگر `total` صفر یا کمتر بود ۱۰۰ برگردان و اگر `hit` از `total` بیشتر بود `total` را در نظر بگیر.',
+      String.raw`export function coverage(hit: number, total: number): number {
+  return 0;
+}`,
+      [
+        {
+          name: 'دو سوم',
+          code: String.raw`assert.equal(sol.coverage(6, 9), 66);`,
+        },
+        {
+          name: 'کامل',
+          code: String.raw`assert.equal(sol.coverage(9, 9), 100);`,
+        },
+        {
+          name: 'هیچ خطی',
+          code: String.raw`assert.equal(sol.coverage(0, 9), 0);`,
+        },
+        {
+          name: 'بدون خط',
+          code: String.raw`assert.equal(sol.coverage(0, 0), 100);`,
+        },
+        {
+          name: 'بیشتر از کل',
+          code: String.raw`assert.equal(sol.coverage(10, 9), 100);`,
+        },
+      ],
+      String.raw`export function coverage(hit: number, total: number): number {
+  if (total <= 0) return 100;
+  const used = hit > total ? total : hit;
+  return Math.floor((used / total) * 100);
+}`,
+      [
+        'حالت صفر را اول جدا کن، وگرنه تقسیم بر صفر می‌گیری.',
+        'برای گرد کردن به پایین `Math.floor` هست.',
+        'سقف را روی `total` بگذار، نه روی ۱۰۰.',
+      ],
+      ['درصد صحیح می‌دهد', 'حالت بدون خط را جدا می‌کند', 'بیشتر از کل را به کل می‌بندد'],
+    ),
+    orderTask(
+      'b',
+      'پنج گام رسیدن یک تغییر به شاخه‌ی اصلی را به ترتیب بنویس: ادغام (`merge`)، اجرای CI (`ci`)، قلاب پیش از کامیت (`hook`)، push (`push`)، کامیت (`commit`).',
+      ['hook', 'commit', 'push', 'ci', 'merge'],
+      ['قلاب پیش از ساخته شدن کامیت اجرا می‌شود، پس پیش از آن است.', 'CI روی چیزی اجرا می‌شود که push شده باشد.'],
+      ['hook را پیش از commit می‌گذارد', 'ci را پیش از merge می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'لینتر چه کاری می‌کند که قالب‌بند نمی‌کند؟ با یک یا دو جمله توضیح بده.',
+      ['اجرا', 'الگو', 'ایستا'],
+      'لینتر بدون اجرای کد آن را تحلیل می‌کند و الگوهای بد و مشکلات احتمالی را پیدا می‌کند، در حالی که قالب‌بند فقط ظاهر را یکدست می‌کند و معنی را نمی‌بیند.',
+      ['به تفاوت «شکل» و «معنا» فکر کن.', 'لینتر برای دیدن مشکل، کد را اجرا می‌کند؟'],
+      ['تحلیل بدون اجرا را می‌گوید', 'پیدا کردن الگوی بد را می‌گوید'],
+    ),
+  ],
+  allowed_concepts: [...C9L1],
+};
+
 export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   shellLab,
   pipeLab,
@@ -2292,4 +2679,7 @@ export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   containerLab,
   agentLab,
   agentToolsLab,
+  contributingLab,
+  reviewLab,
+  qualityGateLab,
 ];
