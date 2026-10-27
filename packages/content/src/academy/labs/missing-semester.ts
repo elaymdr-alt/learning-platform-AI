@@ -224,6 +224,19 @@ const C9L1 = [
   'continuous-deployment',
   'command-runner',
 ];
+const C9L2 = [
+  ...C9L1,
+  'regular-expression',
+  'pattern-matching',
+  'character-class',
+  'quantifier',
+  'anchoring',
+  'capture-group',
+  'word-boundary',
+  'regex-flavour',
+  'regex-limits',
+  'non-regular-language',
+];
 
 const tsTask = (
   id: string,
@@ -978,7 +991,7 @@ assert.equal(sol.hostField(config, 'nope', 'User'), '');`,
     ),
     answerTask(
       'c',
-      'می‌خواهی با `alias` کاری کنی که یک دستور، آرگومانش را وسط دستور دیگری بگذارد. توضیح بده چرا alias از عهده‌ی این کار برنمی‌آید و جایش چه می‌گذاری. در پاسخ واژه‌های «آرگومان» و «تابع» را به کار ببر.',
+      'می‌خواهی با `alias` کاری کنی که یک دستور، آرگومانش را وسط دستور دیگری بگذارد. توضیح بده چرا `alias` از عهده‌ی این کار برنمی‌آید و جایش چه می‌گذاری. در پاسخ واژه‌های «آرگومان» و «تابع» را به کار ببر.',
       ['آرگومان', 'تابع'],
       'چون alias فقط واژه‌ی اول را با یک متن ثابت عوض می‌کند و آرگومان را در میانه‌ی دستور نمی‌پذیرد؛ برای این کار یک تابع شل می‌نویسیم.',
       ['به این فکر کن که alias چه چیزی را و کجا عوض می‌کند.', 'چه ساختاری در شل آرگومان می‌گیرد؟'],
@@ -2663,6 +2676,115 @@ const qualityGateLab: LessonLab = {
   allowed_concepts: [...C9L1],
 };
 
+const regexLab: LessonLab = {
+  lesson_id: 'missing-semester-c9-l2',
+  intro:
+    'regex زبانی برای نمایش مجموعه‌ای از رشته‌هاست: بلوک‌های سازنده، تکرارها، لنگرها و گروه‌ها. داور الگو را با موتور regex خود جاوااسکریپت اجرا می‌کند، پس همان کاری را می‌کنی که در پایتون با `re` می‌کردی.',
+  worked_example: {
+    title: 'مثال حل‌شده: یک الگو را از یک خط نمونه بساز',
+    body: 'مسئله: در خط‌های لاگ دنبال شناسه‌ای مثل `ERR-4821` می‌گردی، نه هر عددی. حل: اول یک خط واقعی بردار و بخش مورد نظر را در آن علامت بزن. دوم الگو را از شکل همان بخش بساز: سه حرف بزرگ، خط تیره، چهار رقم. سوم آن را روی خطی امتحان کن که آن بخش را ندارد؛ اگر تطبیق خورد، الگو شل است. چهارم لنگرها را اضافه کن تا الگو وسط یک کلمه‌ی بزرگ‌تر هم گیر نکند. خروجی زیر شکل کار با موتور است، نه اجرای یک دستور خط فرمان.',
+    code: {
+      language: 'text',
+      code: 'line:  2026-01-14 ERROR request ERR-4821 failed\nloose: /[A-Z]+-\\d+/        also matches the date part in some inputs\ntight: /\\b[A-Z]{3}-\\d{4}\\b/ matches ERR-4821 only',
+    },
+  },
+  main: tsTask(
+    'main',
+    'تابع `monthOf(date)` را export کن که از رشته‌ای به شکل دقیق `YYYY-MM-DD` دو رقم ماه را بدهد و اگر رشته دقیقاً این شکل را نداشت `null` برگرداند. یعنی رشته باید از ابتدا تا انتها همین شکل باشد، نه اینکه چنین بخشی در وسط آن باشد.',
+    String.raw`export function monthOf(date: string): string | null {
+  return null;
+}`,
+    [
+      {
+        name: 'تاریخ درست',
+        code: String.raw`assert.equal(sol.monthOf('2026-01-14'), '01');`,
+      },
+      {
+        name: 'ماه دو رقمی دیگر',
+        code: String.raw`assert.equal(sol.monthOf('2026-12-31'), '12');`,
+      },
+      {
+        name: 'ماه یک رقمی',
+        code: String.raw`assert.equal(sol.monthOf('2026-1-4'), null);`,
+      },
+      {
+        name: 'تاریخ در وسط رشته',
+        code: String.raw`assert.equal(sol.monthOf('x2026-01-14'), null);`,
+      },
+      {
+        name: 'رشته‌ی خالی',
+        code: String.raw`assert.equal(sol.monthOf(''), null);`,
+      },
+    ],
+    String.raw`export function monthOf(date: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  return m === null ? null : m[2];
+}`,
+    [
+      'دو لنگر `^` و `$` می‌خواهی تا رشته دقیقاً همین شکل باشد.',
+      'دور هر بخش پرانتز بگذار؛ گروه دوم همان ماه است.',
+      'اگر تطبیق نخورد `exec` مقدار `null` می‌دهد.',
+    ],
+    ['فقط رشته‌ی کامل را می‌پذیرد', 'ماه را از گروه دوم می‌خواند', 'برای عدم تطبیق `null` می‌دهد'],
+  ),
+  variants: [
+    tsTask(
+      'a',
+      'تابع `hasWord(text, word)` را export کن که بگوید یک واژه‌ی کامل در متن هست یا نه؛ یعنی `word` نباید بخشی از یک واژه‌ی بزرگ‌تر باشد. فرض کن `word` فقط حرف دارد.',
+      String.raw`export function hasWord(text: string, word: string): boolean {
+  return text.includes(word);
+}`,
+      [
+        {
+          name: 'واژه در جمله',
+          code: String.raw`assert.equal(sol.hasWord('missing semester', 'missing'), true);`,
+        },
+        {
+          name: 'بخشی از واژه‌ی بزرگ‌تر',
+          code: String.raw`assert.equal(sol.hasWord('missingness', 'missing'), false);`,
+        },
+        {
+          name: 'واژه پیش از نقطه',
+          code: String.raw`assert.equal(sol.hasWord('a missing.', 'missing'), true);`,
+        },
+        {
+          name: 'متن خالی',
+          code: String.raw`assert.equal(sol.hasWord('', 'x'), false);`,
+        },
+        {
+          name: 'واژه بین خط تیره',
+          code: String.raw`assert.equal(sol.hasWord('a-b', 'b'), true);`,
+        },
+      ],
+      String.raw`export function hasWord(text: string, word: string): boolean {
+  return new RegExp('\\b' + word + '\\b').test(text);
+}`,
+      [
+        'مرز واژه خودش یک بلوک آماده در regex است.',
+        'الگو را از رشته بساز، نه از یک regex ثابت.',
+        'دور واژه در الگو چیزی اضافه نکن؛ خود مرز واژه کافی است.',
+      ],
+      ['واژه‌ی کامل را می‌گیرد', 'زیررشته‌ی واژه‌ی بزرگ‌تر را رد می‌کند', 'مرزهای غیرحرفی مثل نقطه را مرز می‌داند'],
+    ),
+    orderTask(
+      'b',
+      'چهار گام ساختن و آزمودن یک الگو را به ترتیب بنویس: تنگ کردن الگو (`tighten`)، نوشتن الگو (`write`)، آزمودن با آزمونگر (`test`)، برداشتن یک خط نمونه (`sample`).',
+      ['sample', 'write', 'test', 'tighten'],
+      ['بی نمونه نمی‌دانی الگو باید چه چیزی را بگیرد.', 'تنگ کردن پیش از دیدن نتیجه‌ی آزمون حدس است.'],
+      ['sample را اول می‌گذارد', 'tighten را آخر می‌گذارد'],
+    ),
+    answerTask(
+      'c',
+      'چرا regex برای تجزیه‌ی HTML مناسب نیست؟ با یک یا دو جمله توضیح بده.',
+      ['باقاعده', 'تجزیه', 'زبان'],
+      'چون HTML یک زبان باقاعده نیست: ساختار تودرتوی آن جفت‌شدن باز و بسته را می‌خواهد و این از توان یک الگوی باقاعده بیرون است، پس باید با یک تجزیه‌گر واقعی خوانده شود.',
+      ['به تودرتو بودن تگ‌ها فکر کن.', 'یک الگو می‌تواند تعداد باز و بسته را جفت کند؟'],
+      ['نبودِ زبان باقاعده را می‌گوید', 'لزوم تجزیه‌گر واقعی را نتیجه می‌گیرد'],
+    ),
+  ],
+  allowed_concepts: [...C9L2],
+};
+
 export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   shellLab,
   pipeLab,
@@ -2682,4 +2804,5 @@ export const MISSING_SEMESTER_LABS: readonly LessonLab[] = [
   contributingLab,
   reviewLab,
   qualityGateLab,
+  regexLab,
 ];
